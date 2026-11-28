@@ -290,6 +290,12 @@ SELL_SOON = ("Timing: sell within about two hours of this alert. After past exit
              "after the daily close and then slipped: sold eight hours late, the same trades won 71% instead of 76%.")
 BID_AT_CLOSE = ("Timing: place the order when you read this. If the price is already under the limit, a plain limit order buys at the lower "
                 "price; if it is above, the limit rests. Placed this way up to eight hours after the daily close, these setups kept their record.")
+PRE_CLOSE = ("Timing: place this order now, before the daily close at 00:00 UTC, so it is resting when the day turns. Signals taken an hour "
+             "before the close and resting from the close won 77% of 1,070 trades over 400 days (the same book on the close itself: 76%), "
+             "while orders placed two hours after the close missed most of the fills on market-wide flush days.")
+PRE_EXIT = ("An hour before the daily close the price is above its 5-day average, the strategy's exit signal. In testing, selling now did "
+            "as well as waiting for the close on the same day and better when the price slipped back by the close (964 trades over 400 days: "
+            "77% wins against 76%). Sell at market now and cancel the stop and target orders; this call stands even if the close ends lower.")
 BID_UNDER_CLOSE = ("Timing: place this bid as soon as you can. It sits under the close, and on market-wide flush days such bids have mostly "
                    "traded within two hours of the daily close and bounced: a bid placed later often misses the fill it was tested on.")
 
@@ -325,6 +331,8 @@ def check_position(tr: dict, ind, w, part, hourly, px: dict, P: dict, mode: str,
         sig = {"sma5": cl > float(ind["sma5"][tk].iloc[-1]), "prev_high": len(c) > 1 and cl > float(ind["high"][tk].iloc[-2]),
                "high7": cl >= float(ind["max7c"][tk].iloc[-1]), "rsi2_70": float(ind["rsi2"][tk].iloc[-1]) > 70,
                "ema10_lost": c.index[-1] > fill_day and cl < float(ind["ema10"][tk].iloc[-1])}.get(dyn, False)
+        if mode == "preclose" and (dyn != "sma5" or c.index[-1] <= fill_day):
+            sig = False                 # only the tested case is called before the close; everything else waits for the close
     if stop and ex["low"] is not None and ex["low"] <= stop:
         return {**out, "code": "STOP_HIT", "label": "STOP HIT: confirm the sale", "tone": "sell",
                 "detail": f"Price traded down to {ex['low']:.6g}, through your stop at {stop:.6g}. If your stop order filled, record the sale. If you had no stop order resting, sell now at market."}
@@ -332,6 +340,8 @@ def check_position(tr: dict, ind, w, part, hourly, px: dict, P: dict, mode: str,
         return {**out, "code": "TARGET_HIT", "label": "TARGET HIT: confirm the sale", "tone": "good",
                 "detail": f"Price traded up to {ex['high']:.6g}, through your target at {tgt:.6g}. If your limit sell filled, record the sale. If you had none resting, sell now."}
     if sig:
+        if mode == "preclose":
+            return {**out, "code": "EXIT_RULE", "label": "SELL NOW: exit signal before the close", "tone": "sell", "pre": True, "detail": PRE_EXIT}
         return {**out, "code": "EXIT_RULE", "label": "SELL NOW: exit signal", "tone": "sell",
                 "detail": f"The strategy's exit signal fired on the last daily close. {DYN_TEXT.get(dyn, '')} Sell at market and cancel the stop and target orders. {SELL_SOON}"}
     zs = P.get("zones") or {}
@@ -467,7 +477,22 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     now = pd.Timestamp(now).tz_localize(None) if now is not None else pd.Timestamp.now(tz="UTC").tz_localize(None)
-    w, part, meta = D.load_daily(data_dir)
+    # The pre-close scan (23:08 UTC, an hour before the daily close) takes its signals from the forming daily bar,
+    # so entry orders can rest at the close and exit calls come before it. The hourly study of 28 Nov 2026 found the
+    # orders placed after the close missed the best fills; signals taken at 23:00 UTC matched the close's record.
+    pre_note = None
+    if mode == "preclose" or (mode == "check" and now.hour == 23):
+        w, part, meta = D.load_daily(data_dir, drop_partial=False)
+        feed_at = D.naive_ts(meta.get("generated_utc")) if meta.get("generated_utc") else None
+        if len(w["close"]) and w["close"].index[-1] == now.normalize() and feed_at is not None and (now - feed_at).total_seconds() <= 25 * 60:
+            mode, part = "preclose", None
+            hrs = max(1.0, (now - now.normalize()).total_seconds() / 3600)
+            w["volume"].iloc[-1] = w["volume"].iloc[-1] * (24.0 / hrs)          # the forming bar's volume, scaled to a full day
+        else:
+            mode, pre_note = "check", "The pre-close scan could not run: today's forming daily bar was missing or the price feed was over 25 minutes old. This run checked positions and orders only; the daily-close scan follows as usual."
+            w, part, meta = D.load_daily(data_dir)
+    else:
+        w, part, meta = D.load_daily(data_dir)
     hourly, uni = D.load_hourly(data_dir), D.load_universe(data_dir)
     health = D.health(w, meta, now)
     state = load_state(state_dir)
@@ -488,6 +513,10 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                             "so alerts are sent only for strategies with their own A+ record in this zone"
                             + (": " + ", ".join(f"{(S.all_specs(P).get(k.split('|')[0]) or {}).get('label', k.split('|')[0])} ({'core coins' if k.endswith('|core') else 'wider list'})" for k in sorted(((P.get("zones") or {}).get("exempt") or {}).get(mkt["zone"]) or {})) + "." if ((P.get("zones") or {}).get("exempt") or {}).get(mkt["zone"]) else " (none yet).")) if zr else "Danger zone."
     writes, notes, errors = [], list(health["notes"]), []
+    if pre_note:
+        notes.append(pre_note)
+    if mode == "preclose":
+        notes.append("Pre-close scan: signals are taken about an hour before the daily close (00:00 UTC) so buy orders can rest at the close and exit calls come before it. Tickets and sell calls sent here are final: they are not withdrawn if the close ends differently.")
     scan_id = now.strftime("%Y%m%d-%H%M") + f"-{mode}"
 
     # ---- open positions
@@ -500,6 +529,10 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
             basis = {"tier": tr.get("tier") or a0.get("tier"),
                      "zone_cell": tr.get("zone_cell") if tr.get("zone_cell") is not None else a0.get("zone_cell")}
             st = check_position({**tr, **basis}, ind, w, part, hourly, px, P, mode, now)
+            called = [a for a in state["alerts"].values() if a.get("type") == "exit" and a.get("trade_id") == tr.get("id") and a.get("pre") and a.get("status") == "new"]
+            if called and st["code"] == "HOLD":
+                st = {**st, "code": "EXIT_RULE", "label": "SELL NOW: exit signal before the close", "tone": "sell", "pre": True,
+                      "detail": f"The sell call made before the close on {str(called[0].get('created_at'))[:10]} stands. Sell at market and cancel the stop and target orders."}
         except Exception as e:
             st = {"trade_id": tr.get("id"), "ticker": tr.get("ticker"), "code": "ERROR", "label": "CHECK BY HAND", "tone": "act", "detail": f"Could not evaluate this position ({e}). Check its stop and target on your exchange."}
             errors.append(f"position {tr.get('ticker')}: {e}"[:160])
@@ -509,7 +542,7 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
             if aid not in state["alerts"]:
                 doc = {"id": aid, "type": "exit", "status": "new", "code": st["code"], "ticker": st["ticker"], "trade_id": tr.get("id"),
                        "label": st["label"], "detail": st["detail"], "last": st.get("last"), "new_stop": st.get("new_stop"),
-                       "created_at": iso(now), "scan_id": scan_id}
+                       "created_at": iso(now), "scan_id": scan_id, "pre": bool(st.get("pre"))}
                 exit_alerts.append(doc)
                 _write(out, writes, "set", "alerts", aid, doc)
 
@@ -580,18 +613,20 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
     if catch_up:
         mode = "close"
         notes.append(f"Catch-up: no daily-close scan had run for {day_bar.date()} with the current strategy book, so this run looked for new setups too. Setups whose entry price already traded were left out.")
-    if mode == "close":
+    if mode in ("close", "preclose"):
         if not fresh:
             skipped_setups = True
             notes.append("Prices are behind, so no new setups were generated from stale bars. The next run catches up as soon as the feed does.")
         else:
             found, n2 = find_entries(ind, P, uni, mkt["condition"], paused)
             notes += n2
-            for e in found:                                    # re-grade tickets that are still live under the book in force now
+            if mode == "preclose":                             # market orders at the next open cannot rest: they wait for the close scan
+                found = [e for e in found if e["entry_kind"] != "open_next"]
+            for e in (found if mode == "close" else []):       # re-grade tickets that are still live under the book in force now
                 aid0 = f"{(day_bar + pd.Timedelta(days=1)).strftime('%Y%m%d')}-{e['ticker']}-{e['strategy']}"
                 old = state["alerts"].get(aid0)
-                if not old or old.get("status") not in ("new", "placed") or old.get("withdrawn"):
-                    continue
+                if not old or old.get("status") not in ("new", "placed") or old.get("withdrawn") or old.get("preclose"):
+                    continue                                   # a pre-close ticket is final as sent
                 was = float(old.get("win_pct") or 0)
                 if e["grade"] != "A+":
                     why = ("Danger zone: this strategy has no A+ record of its own in the current zone." if e.get("zone_blocked") else "It no longer grades A+ under the current strategy book.")
@@ -629,7 +664,7 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
             near["coins"] = [r for r in near["coins"] if r["ticker"] not in {e["ticker"] for e in found if e["grade"] == "A+"}]
             slots = max(0, int(settings.get("max_open_positions", P["risk"].get("max_open_positions", 4))) - fund["open_count"])
             min_order = float(P["risk"].get("min_order_usd", 25.0))
-            cash, rank = fund["cash"], 0
+            cash, rank, confirmed = fund["cash"], 0, []
             target_now = min(min_week, vf.weekday() + 1)
             aplus = [e for e in found if e["grade"] == "A+" and e["ticker"] not in live_tickers]
             tu = P.get("topup") or {}
@@ -651,10 +686,13 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                     slots -= 1
                 vu = vf + pd.Timedelta(days=e["valid_days"])
                 aid = f"{vf.strftime('%Y%m%d')}-{e['ticker']}-{e['strategy']}"
-                if catch_up and aid in state["alerts"]:
+                if aid in state["alerts"] and (catch_up or state["alerts"][aid].get("preclose")):
                     rank -= 1
+                    if state["alerts"][aid].get("preclose"):
+                        confirmed.append(e["ticker"])
                     continue                      # already served by an earlier scan: its ticket and order check carry on as they are
                 order = (f"Buy {sz['qty']:g} {e['ticker']} at market now (about ${sz['total_cost']:,.2f})" if e["entry_kind"] == "open_next" else
+                         f"Place now, before the daily close at 00:00 UTC: buy limit {sz['qty']:g} {e['ticker']} at {e['entry']:.6g} (about ${sz['total_cost']:,.2f}); it rests through the close, cancel if unfilled by {iso(vu)[:16].replace('T', ' ')} UTC" if mode == "preclose" else
                          f"Buy limit {sz['qty']:g} {e['ticker']} at {e['entry']:.6g} (about ${sz['total_cost']:,.2f}), post-only if offered and the price is above the limit; cancel if unfilled by {iso(vu)[:16].replace('T', ' ')} UTC")
                 tier_txt = "" if e["tier"] == "core" else " This coin is on the wider list (thinner trading): the record shown is for wider-list coins, tested with harsher fills. Use a limit order only and expect a wider spread."
                 why = [f"{e['strategy_label']}: {e['about']}",
@@ -663,7 +701,7 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                        f"Coin: RSI(2) {e['rsi2']}, {e['vs_50d_pct']:+.1f}% vs its 50-day average, 90-day strength rank {e['rs_pct']}/100, daily range about {e['atr_pct']}%.",
                        f"After fees: +{e['net_win_pct']:.1f}% at the target, {e['net_loss_pct']:.1f}% at the stop (reward to risk {e['rr']:.2f})."]
                 if e["entry_kind"] != "open_next":
-                    why.append(BID_UNDER_CLOSE if e.get("last_close") and e["entry"] < 0.997 * float(e["last_close"]) else BID_AT_CLOSE)
+                    why.append(PRE_CLOSE if mode == "preclose" else BID_UNDER_CLOSE if e.get("last_close") and e["entry"] < 0.997 * float(e["last_close"]) else BID_AT_CLOSE)
                 if e.get("zone_cell"):
                     why.insert(1, f"Danger zone ({I.ZONE_LABEL[e['zone']]}): most A+ setups lose here, but this strategy on {'core' if e['tier'] == 'core' else 'wider-list'} coins has its own record in the zone: "
                                   f"{e['win_pct']:.0f}% of {e['cell_n']} trades on {e.get('cell_days')} days. The win odds shown are for this zone.")
@@ -676,13 +714,20 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                     why.insert(1, f"Top-up: grade A, not A+. Sent because the week is behind its pace of {min_week} setups and this rule passed the top-up test on unseen data.")
                 doc = {**e, **sz, "id": aid, "type": "entry", "status": "new", "rank": rank, "also_qualified": not funded, "funded": funded, "topup": is_top,
                        "capacity_note": None if funded else "A+ and fully valid, but the account has no free slot or cash for it right now. The size shown is what it would be with free cash: take it only if you skip a higher-ranked one or a position closes first.",
-                       "valid_from": iso(vf), "valid_until": iso(vu), "created_at": iso(now), "scan_id": scan_id, "order": order, "why": why,
+                       "valid_from": iso(vf), "valid_until": iso(vu), "created_at": iso(now), "scan_id": scan_id, "order": order, "why": why, "preclose": mode == "preclose",
                        "after_fill": f"Once filled: place a stop-loss (stop-market) sell at {e['stop']:.6g} and a limit sell at {e['target']:.6g} for the full size. {e['exit_signal']} Out by the end of day {e['hold_max_days']} regardless.",
                        "risk_note": gov["reason"], "news": {"verdict": "unchecked"}}
                 doc.pop("min_size", None)
                 entries.append(doc)
                 if aid not in state["alerts"]:
                     _write(out, writes, "set", "alerts", aid, doc)
+            if mode == "close":                    # what became of the tickets sent before the close
+                sent = {a["ticker"] for a in state["alerts"].values() if a.get("preclose") and a.get("type") == "entry" and a.get("valid_from") == iso(vf) and not a.get("withdrawn")}
+                confirmed += [e["ticker"] for e in found if e["grade"] == "A+" and (state["alerts"].get(f"{vf.strftime('%Y%m%d')}-{e['ticker']}-{e['strategy']}") or {}).get("preclose")]
+                if confirmed:
+                    notes.append("Sent before the close and confirmed at the close: " + ", ".join(sorted(set(confirmed))) + ". Nothing new to do if the order is placed.")
+                if sent - set(confirmed):
+                    notes.append("Sent before the close and not flagged again at the close: " + ", ".join(sorted(sent - set(confirmed))) + ". These tickets stand as sent: pre-close signals are tested as issued, close or no close.")
     served |= {e["id"] for e in entries if not e["topup"]}
     dow = (now.normalize() - wk0).days if now >= wk0 else 0
     target_now = min(min_week, max(1, min(7, dow + 1)))
@@ -732,7 +777,7 @@ def headline(scan, entries) -> str:
     if c["fills_likely"]:
         bits.append(f"{c['fills_likely']} order{'s' if c['fills_likely'] != 1 else ''} likely filled")
     if not [b for b in bits if not b.startswith("⚠")]:
-        if scan["mode"] == "close":
+        if scan["mode"] in ("close", "preclose"):
             bits.append(("Danger zone: no new A+ setups" if scan["market"].get("zone_blocked") else f"No new A+ setups from {scan['universe']['scanned']} coins") + (f", {c['radar']} close" if c.get("radar") and not scan["market"].get("zone_blocked") else ""))
         else:
             bits.append("No action needed")
@@ -745,7 +790,7 @@ def _size_txt(p: dict) -> str:
 
 def digest(scan, entries, exit_alerts) -> str:
     m, c = scan["market"], scan["counts"]
-    L = [f"CRYPTO SWING DESK | {'DAILY-CLOSE SCAN' if scan['mode'] == 'close' else 'POSITION CHECK'} | {scan['started_at'][:16].replace('T', ' ')} UTC", ""]
+    L = [f"CRYPTO SWING DESK | {'DAILY-CLOSE SCAN' if scan['mode'] == 'close' else 'PRE-CLOSE SCAN' if scan['mode'] == 'preclose' else 'POSITION CHECK'} | {scan['started_at'][:16].replace('T', ' ')} UTC", ""]
     L.append(f"Market: {m['label']}. BTC ${m['btc']:,.0f} ({m['btc_vs_200d_pct']:+.1f}% vs its 200-day, {m['btc_7d_pct']:+.1f}% in 7 days); "
              f"{m['breadth_above_50d_pct']}% of liquid coins above their 50-day" + (f"; Fear & Greed {m['fear_greed']:.0f}" if m.get("fear_greed") is not None else "") + ".")
     L.append(scan["risk"]["reason"])
@@ -768,9 +813,9 @@ def digest(scan, entries, exit_alerts) -> str:
             L += ["", "YOUR OTHER ORDERS"]
             for f in rest:
                 L.append(f"- {f['ticker']}: {f.get('withdraw') or f['text']}")
-    if scan["mode"] == "close":
+    if scan["mode"] in ("close", "preclose"):
         u, pc, rd = scan["universe"], scan["pace"], scan["radar"]
-        L += ["", f"NEW A+ SETUPS ({len(entries)}) from {u['scanned']} Coinbase coins scanned ({u['core']} core, {u['wide']} wider list)"]
+        L += ["", f"{'NEW A+ SETUPS, PLACE BEFORE 00:00 UTC' if scan['mode'] == 'preclose' else 'NEW A+ SETUPS'} ({len(entries)}) from {u['scanned']} Coinbase coins scanned ({u['core']} core, {u['wide']} wider list)"]
         if not entries:
             L.append(scan["market"].get("zone_note") or "No new ones. The filter only passes setups whose record in this market condition is strong in training and on unseen data.")
         for e in entries:
@@ -861,7 +906,7 @@ def apply_news(out_dir, verdicts: list[str], issues: list[str], notes: list[str]
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["run", "news"])
-    ap.add_argument("--mode", default="close", choices=["close", "check"])
+    ap.add_argument("--mode", default="close", choices=["close", "check", "preclose"])
     ap.add_argument("--data")
     ap.add_argument("--state", default=None)
     ap.add_argument("--out", required=True)

@@ -81,6 +81,53 @@ def main():
     assert len([x for x in json.loads((w / "scan1" / "writes.json").read_text()) if x["collection"] == "alerts"]) == 9
     assert js["scan"]["pace"]["served"] == 9 and js["scan"]["universe"]["scanned"] > 0 and len(js["scan"]["watchlist"]) == 1
 
+    # 6b. the pre-close scan (23:08 UTC): signals from the forming bar, orders to rest at the close, tickets final
+    dpre, stp = w / "data_pre", w / "state_pre"
+    shutil.copytree(w / "data", dpre)
+    (stp / "strategy").mkdir(parents=True)
+    now_pre = now.normalize() + pd.Timedelta(hours=23, minutes=8)
+    mj = json.loads((dpre / "meta.json").read_text())
+    mj["generated_utc"] = (now_pre - pd.Timedelta(minutes=6)).tz_localize("UTC").isoformat()
+    (dpre / "meta.json").write_text(json.dumps(mj))
+    wf, _, _ = D.load_daily(dpre, drop_partial=False)
+    cf, s5 = wf["close"], wf["close"].rolling(5).mean()
+    up = [tk for tk in cf.columns if tk.startswith("C") and cf[tk].iloc[-1] > s5[tk].iloc[-1]][0]
+    held = {"id": "tp1", "ticker": up, "status": "open", "entry_price": float(cf[up].iloc[-1]) * 0.9, "qty": 5, "stop": float(cf[up].iloc[-1]) * 0.5, "target": float(cf[up].iloc[-1]) * 3,
+            "hold_max_days": 6, "dyn_exit": "sma5", "entry_at": (now.normalize() - pd.Timedelta(days=2)).isoformat(), "strategy": "DIP_UPTREND"}
+    (stp / "trades").mkdir()
+    (stp / "trades" / "tp1.json").write_text(json.dumps(held))
+    (stp / "trades" / "tp2.json").write_text(json.dumps({**held, "id": "tp2", "dyn_exit": "rsi2_70", "ticker": up}))
+    SC.run("check", dpre, stp, w / "pre1", now_pre)                              # the 23:00 UTC check run is the pre-close scan
+    jp = json.loads((w / "pre1" / "scan.json").read_text())
+    assert jp["scan"]["mode"] == "preclose" and jp["scan"]["signal_date"] == str(now.normalize().date()), jp["scan"]["mode"]
+    pe = jp["entries"]
+    assert len(pe) >= 8 and all(e["preclose"] and e["order"].startswith("Place now") and e["valid_from"][:10] == str((now.normalize() + pd.Timedelta(days=1)).date()) for e in pe)
+    pos = {p_["trade_id"]: p_ for p_ in jp["scan"]["positions"]}
+    assert pos["tp1"]["code"] == "EXIT_RULE" and pos["tp1"].get("pre") and "before the close" in pos["tp1"]["label"], pos["tp1"]
+    assert pos["tp2"]["code"] == "HOLD", pos["tp2"]["code"]                      # only the tested 5-day-average exit is called before the close
+    assert "PRE-CLOSE SCAN" in jp["scan"]["digest"] and "PLACE BEFORE 00:00 UTC" in jp["scan"]["digest"]
+    (stp / "alerts").mkdir()
+    for x in json.loads((w / "pre1" / "writes.json").read_text()):
+        if x["collection"] == "alerts":
+            (stp / "alerts" / f"{x['doc_id']}.json").write_text(pathlib.Path(x["file_path"]).read_text())
+    real_ld = D.load_daily
+    D.load_daily = lambda d, drop_partial=True: real_ld(d, False)                # the next day: today's bar has closed
+    try:
+        SC.run("close", dpre, stp, w / "pre2", now.normalize() + pd.Timedelta(days=1, minutes=8))
+    finally:
+        D.load_daily = real_ld
+    jc = json.loads((w / "pre2" / "scan.json").read_text())
+    assert jc["scan"]["mode"] == "close" and not jc["entries"], len(jc["entries"])   # nothing is re-issued or overwritten
+    assert not [x for x in json.loads((w / "pre2" / "writes.json").read_text()) if x["collection"] == "alerts" and x["op"] == "set" and "-EXIT_RULE-" not in x["doc_id"]]
+    assert any("confirmed at the close" in n_ for n_ in jc["scan"]["notes"]), jc["scan"]["notes"]
+    assert {p_["trade_id"]: p_ for p_ in jc["scan"]["positions"]}["tp1"]["code"] == "EXIT_RULE"   # the sell call made before the close stands
+    # an old or missing forming bar: no pre-close scan, an ordinary check instead
+    mj["generated_utc"] = (now_pre - pd.Timedelta(hours=2)).tz_localize("UTC").isoformat()
+    (dpre / "meta.json").write_text(json.dumps(mj))
+    SC.run("check", dpre, stp, w / "pre3", now_pre)
+    j3 = json.loads((w / "pre3" / "scan.json").read_text())
+    assert j3["scan"]["mode"] != "preclose" and any("pre-close scan could not run" in n_ for n_ in j3["scan"]["notes"])
+
     # 7. a check run catches up when no close scan ran for the bar, and does not repeat it once one has
     out = SC.run("check", w / "data", st, w / "scan2")
     s2 = json.loads((w / "scan2" / "scan.json").read_text())

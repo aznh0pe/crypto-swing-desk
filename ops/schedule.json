@@ -4,12 +4,12 @@
  "tasks": {
   "scan": {
    "id": "trig_01XmDAuDmq7onNrgMfTCVdd3",
-   "cron_utc": "20 1,3,13,19 * * *",
-   "pacific_winter": "4:20 PM (daily close), 5:20 AM, 11:20 AM",
+   "cron_utc": "8 0,3,13,19,23 * * *",
+   "pacific_winter": "3:08 PM (pre-close), 4:08 PM (daily close), 7:08 PM, 5:08 AM, 11:08 AM",
    "prompt": "ops/generated/scan.md",
    "notify": "push",
    "also": "the dashboard's Scan now button fires this task",
-   "note": "Daily-close scan at 01:20 UTC runs after the review (00:15) and recalibration (00:40), so tonight's findings shape tonight's alerts before they go out; 03:20, 13:20, 19:20 are position and order checks. Issued tickets stand as issued."
+   "note": "Since 2026-11-28: the 23:08 UTC run is the pre-close scan (the engine turns a check run in the 23:00 UTC hour into it): signals from the forming daily bar, buy orders to rest at the close, exit calls for 5-day-average exits. 00:08 is the daily-close scan (moved from 01:20; it now runs before the review and recalibration, on the book calibrated the night before). Issued tickets and sell calls stand as issued."
   },
   "learning": {
    "id": "trig_01VmbbGRffU136QgLadHyxzB",
