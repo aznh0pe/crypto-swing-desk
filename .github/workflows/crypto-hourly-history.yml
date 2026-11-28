@@ -1,0 +1,45 @@
+name: crypto-hourly-history
+
+# Hourly price history for timing studies (entry placement, exit timing). Separate from the live feed: its own
+# branch (data-hourly), nothing the scans read depends on it. Rebuilt weekly and whenever its script changes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 0"
+  push:
+    branches: [main]
+    paths: ["research_data/**", ".github/workflows/crypto-hourly-history.yml"]
+
+concurrency:
+  group: crypto-hourly-history
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r pipeline/requirements.txt
+      - name: Get the daily bars
+        run: |
+          mkdir -p out
+          git fetch --depth 1 origin "data:refs/remotes/origin/data"
+          git archive refs/remotes/origin/data daily.csv.gz | tar -x -C out
+      - name: Fetch hourly history
+        run: python research_data/fetch_hourly_history.py
+      - name: Publish the data-hourly branch
+        run: |
+          cd hourly_out
+          git init -q
+          git checkout -q --orphan data-hourly
+          git add -A
+          git -c user.name="crypto-swing-desk-bot" -c user.email="bot@users.noreply.github.com" commit -q -m "hourly history $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-hourly
