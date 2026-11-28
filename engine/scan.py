@@ -763,7 +763,7 @@ def headline(scan, entries) -> str:
     acts = [p for p in scan["positions"] if p["code"] not in ("HOLD",)]
     if c["aplus"]:
         names = [e["ticker"] for e in entries if not e["topup"]]
-        bits.append(f"{c['aplus']} A+ setup{'s' if c['aplus'] != 1 else ''} ({', '.join(names[:8])}{' +' + str(len(names) - 8) + ' more' if len(names) > 8 else ''})")
+        bits.append(("PLACE BEFORE 00:00 UTC: " if scan["mode"] == "preclose" else "") + f"{c['aplus']} A+ setup{'s' if c['aplus'] != 1 else ''} ({', '.join(names[:8])}{' +' + str(len(names) - 8) + ' more' if len(names) > 8 else ''})")
     if c.get("topups"):
         bits.append(f"{c['topups']} top-up")
     if acts:
