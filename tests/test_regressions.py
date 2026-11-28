@@ -204,6 +204,24 @@ def main():
     from engine import research as RS, mine as MN
     nx = RS.cmd_next(st, w / "rsn", w / "data")
     assert nx["focus"].index("PRIORITY 1, every market condition") < nx["focus"].index("PRIORITY 2, the market today")
+    # 10e. every scheduled scan needs its own run: the daily-close scan can't stand in for a missed pre-close scan, or the reverse
+    def _sc(ts, mode):
+        return {"id": ts, "started_at": ts, "mode": mode, "data": {"status": "ok"}}
+    full = {t: _sc(t, m) for t, m in [("2026-11-30T19:09:00Z", "check"), ("2026-11-30T23:09:10Z", "preclose"), ("2026-12-01T00:09:30Z", "close"), ("2026-12-01T03:09:00Z", "check"),
+                                      ("2026-12-01T13:09:00Z", "check"), ("2026-12-01T19:09:00Z", "check"), ("2026-12-01T23:10:00Z", "preclose"),
+                                      ("2026-12-02T00:09:00Z", "close")]}
+    hn, hok = pd.Timestamp("2026-12-02 00:15"), {"status": "ok", "notes": []}
+    rh = L.run_health({"scans": full}, {}, hok, hn)
+    assert rh["missed"] == [] and rh["expected"] == 5 and rh["ok"], rh
+    rh = L.run_health({"scans": {k: v for k, v in full.items() if k != "2026-12-01T23:10:00Z"}}, {}, hok, hn)
+    assert rh["missed"] == ["2026-12-01 23:08 UTC"] and not rh["ok"], rh
+    rh = L.run_health({"scans": {k: v for k, v in full.items() if k != "2026-12-01T00:09:30Z"}}, {}, hok, hn)
+    assert rh["missed"] == ["2026-12-01 00:08 UTC"], rh
+    late = dict(full); late.pop("2026-12-01T00:09:30Z"); late["2026-12-01T00:44:00Z"] = _sc("2026-12-01T00:44:00Z", "close")   # waited for a late feed
+    assert L.run_health({"scans": late}, {}, hok, hn)["missed"] == []
+    old = {t: _sc(t, m) for t, m in [("2026-11-27T19:21:00Z", "check"), ("2026-11-28T01:21:50Z", "close"), ("2026-11-28T03:21:00Z", "check"),
+                                     ("2026-11-28T13:21:00Z", "check"), ("2026-11-28T19:21:00Z", "check")]}     # the night the times moved
+    assert L.run_health({"scans": old}, {}, hok, pd.Timestamp("2026-11-29 00:16"))["missed"] == []
     # 10d. the miner runs end to end and every candidate it returns is a spec the rule language accepts
     mined = MN.mine(w / "data", st, top=3)
     assert {"candidates", "passed", "thinnest_condition"} <= set(mined)

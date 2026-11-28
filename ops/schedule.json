@@ -7,21 +7,22 @@
    "cron_utc": "8 0,3,13,19,23 * * *",
    "pacific_winter": "3:08 PM (pre-close), 4:08 PM (daily close), 7:08 PM, 5:08 AM, 11:08 AM",
    "prompt": "ops/generated/scan.md",
-   "notify": "push",
+   "notify": "push + email after every run (the run's final message is the email; quiet runs too). Checked 2026-11-28: push on, email on, approvals automatic.",
    "also": "the dashboard's Scan now button fires this task",
-   "note": "Since 2026-11-28: the 23:08 UTC run is the pre-close scan (the engine turns a check run in the 23:00 UTC hour into it): signals from the forming daily bar, buy orders to rest at the close, exit calls for 5-day-average exits. 00:08 is the daily-close scan (moved from 01:20; it now runs before the review and recalibration, on the book calibrated the night before). Issued tickets and sell calls stand as issued."
+   "note": "Since 2026-11-28: the 23:08 UTC run is the pre-close scan (the engine turns a check run in the 23:00 UTC hour into it): signals from the forming daily bar, buy orders to rest at the close, exit calls for 5-day-average exits. 00:08 is the daily-close scan (moved from 01:20; it now runs before the review and recalibration, on the book calibrated the night before). Issued tickets and sell calls stand as issued.",
+   "email_note": "Every email names the next scan email and its time, so a missing one shows. The daily review's run check gives each scheduled scan its own window, so a missed pre-close or daily-close scan is reported even when the other one ran."
   },
   "learning": {
    "id": "trig_01VmbbGRffU136QgLadHyxzB",
    "cron_utc": "15 0 * * *",
-   "pacific_winter": "5:25 PM",
+   "pacific_winter": "4:15 PM",
    "prompt": "ops/generated/learning.md",
    "notify": "push on problems only"
   },
   "calibration": {
    "id": "trig_01HJEqLNJWYVW7kUmx2oaHpw",
    "cron_utc": "40 0 * * *",
-   "pacific_winter": "6:10 PM daily, after the daily review",
+   "pacific_winter": "4:40 PM daily, after the daily review",
    "prompt": "ops/generated/weekly.md",
    "notify": "push on problems only",
    "note": "Was weekly until 2026-11-20; now daily so research promoted at 01:25 UTC is graded and can alert the same night. Fires the scan task when the book changed."
@@ -35,7 +36,7 @@
    "note": "Second research session of the day, added 2026-11-28: runs the miner (engine/mine.py), clears backlog seeds, designs for every market condition first and today's market second, promotes what passes. No review, no scan."
   }
  },
- "prompts_synced": "2026-11-28: learning and calibration prompts updated, research task created",
+ "prompts_synced": "2026-11-28 23:34 UTC: scan prompt updated on the live task (email after every run, pre-close wording, next-scan line). Learning and calibration: schedule wording fixed in the generator, live tasks to be synced.",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"

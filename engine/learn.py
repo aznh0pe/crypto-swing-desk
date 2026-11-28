@@ -153,10 +153,13 @@ def run_health(state: dict, meta: dict, health: dict, now: pd.Timestamp) -> dict
             t = (now.normalize() - pd.Timedelta(days=back)) + pd.Timedelta(hours=hh, minutes=8)
             if hh == 23 and t < pd.Timestamp("2026-11-29 12:00"):
                 continue                                          # the pre-close scan started on 29 Nov 2026
-            if since <= t <= now - pd.Timedelta(minutes=45) and scans and t >= (D.naive_ts(scans[0]["started_at"]) or t):
-                slots.append(t)                                   # nothing was due before the desk's first scan
-    for t in slots:
-        if not any(abs(((D.naive_ts(s["started_at"]) or pd.Timestamp(0)) - t).total_seconds()) <= 3 * 3600 for s in recent):
+            # each slot needs its own run: one that started inside the slot's window. The pre-close window ends at
+            # midnight, so the daily-close scan an hour later can't stand in for a missed pre-close scan (or the reverse).
+            lo, hi = t - pd.Timedelta(minutes=5), t + pd.Timedelta(minutes=51 if hh == 23 else 85)
+            if since <= t and hi <= now and scans and t >= (D.naive_ts(scans[0]["started_at"]) or t):
+                slots.append((t, lo, hi))                         # nothing was due before the desk's first scan
+    for t, lo, hi in slots:
+        if not any(lo <= (D.naive_ts(s["started_at"]) or pd.Timestamp(0)) <= hi for s in recent):
             missed.append(t.strftime("%Y-%m-%d %H:%M UTC"))
     problems = [f"{s['id']}: {'; '.join((s.get('errors') or []) + (s.get('run_issues') or []))[:200]}" for s in recent if s.get("errors") or s.get("run_issues")]
     stale = [s["id"] for s in recent if (s.get("data") or {}).get("status") not in (None, "ok")]
