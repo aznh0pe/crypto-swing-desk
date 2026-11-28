@@ -129,12 +129,13 @@ def main():
     assert j3["scan"]["mode"] != "preclose" and any("pre-close scan could not run" in n_ for n_ in j3["scan"]["notes"])
 
     # 7. a check run catches up when no close scan ran for the bar, and does not repeat it once one has
-    out = SC.run("check", w / "data", st, w / "scan2")
+    tnow = now if now.hour != 23 else now - pd.Timedelta(hours=2)      # in the 23:00 UTC hour a check run is the pre-close scan (test 6b)
+    out = SC.run("check", w / "data", st, w / "scan2", tnow)
     s2 = json.loads((w / "scan2" / "scan.json").read_text())
     assert s2["scan"]["catch_up"] and len(s2["entries"]) >= 1
     (st / "scans").mkdir()
     (st / "scans" / "a.json").write_text(json.dumps(s2["scan"]))
-    SC.run("check", w / "data", st, w / "scan3")
+    SC.run("check", w / "data", st, w / "scan3", tnow)
     s3 = json.loads((w / "scan3" / "scan.json").read_text())
     assert not s3["scan"]["catch_up"] and not s3["entries"]
     # 7b. a catch-up run never re-announces a setup an earlier scan already served
@@ -142,7 +143,7 @@ def main():
     (st / "alerts").mkdir()
     for f in (w / "scan1" / "docs" / "alerts").glob("*.json"):
         shutil.copy(f, st / "alerts" / f.name)
-    SC.run("check", w / "data", st, w / "scan3b")
+    SC.run("check", w / "data", st, w / "scan3b", tnow)
     s3b = json.loads((w / "scan3b" / "scan.json").read_text())
     assert s3b["scan"]["catch_up"] and not s3b["entries"] and s3b["scan"]["counts"]["aplus"] == 0, len(s3b["entries"])
     shutil.rmtree(st / "alerts")
