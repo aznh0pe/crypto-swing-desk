@@ -63,22 +63,23 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
         market_now = I.regime_now(ind)
         cover = I.alert_cover(P, market_now["condition"], market_now["zone"])
         can = cover["can_alert"]
-        focus += (f"PRIORITY 1, the market today ({market_now['bar_date']} close): {market_now['label']}, day {market_now['day_of_stretch']} of this stretch"
+        fg = "not available" if market_now.get("fear_greed") is None else f"{market_now['fear_greed']:.0f}"
+        aw = cover["all_weather"]
+        focus += ("PRIORITY 1, every market condition (tested first, every day): "
+                  + (f"{len(aw)} live strategies grade A+ in three or more of the four conditions ({', '.join(lab(s_) for s_ in aw)}). " if aw else "no live strategy grades A+ in three or more of the four conditions; every one is a specialist. ")
+                  + "A+ strategies per condition (core list): " + ", ".join(f"{k} {v}" for k, v in cover["aplus_strategies_per_condition"].items()) + ". "
+                  "Today's first two own designs, from two different trigger families, aim at a trade that wins in at least three of the four conditions in both periods (the test's \"fit\" block counts them); "
+                  "an idea that only wins in one condition is a specialist and is judged under priority 2 or on the thinnest condition. ")
+        focus += (f"PRIORITY 2, the market today ({market_now['bar_date']} close): {market_now['label']}, day {market_now['day_of_stretch']} of this stretch"
                   + (f" (before it: {market_now['previous_condition']})" if market_now.get("previous_condition") else "")
                   + f"; {market_now['zone_label']} (day {market_now['days_in_zone']} in that zone); Bitcoin {100 * (market_now['btc_7d'] or 0):+.1f}% in 7 days, "
-                  f"{100 * (market_now['breadth_above_50d'] or 0):.0f}% of core coins above their 50-day, fear and greed {market_now['fear_greed']:.0f}. "
+                  f"{100 * (market_now['breadth_above_50d'] or 0):.0f}% of core coins above their 50-day, fear and greed {fg}. "
                   + ("Able to send an A+ alert in exactly this market: " + "; ".join(f"{lab(s_)} ({', '.join(f'{t_} {100 * p_:.0f}%' for t_, p_ in v.items())})" for s_, v in sorted(can.items())) + ". "
                      if can else "NOTHING in the live book can send an A+ alert in exactly this market. ")
                   + ("A+ for this condition but benched by the danger zone (no record of their own in it): " + ", ".join(sorted(lab(s_) for s_ in cover["benched_by_zone"])) + ". " if cover["benched_by_zone"] else "")
-                  + "Today's first own design is written for this market: its condition, its zone and where the stretch stands (first days, late, just ended). "
+                  + "Today's third own design is written for this market: its condition, its zone and where the stretch stands (first days, late, just ended). "
                     "Judge it on its record in this market in the training years and on unseen data, win rate first, average trade second. "
                     "If the lessons already show this exact state has no edge, say so in the journal and test the nearest state that has not been tried; never lower the bar to fill a quiet day. ")
-        aw = cover["all_weather"]
-        focus += ("PRIORITY 2, every market condition: "
-                  + (f"{len(aw)} live strategies grade A+ in three or more of the four conditions ({', '.join(lab(s_) for s_ in aw)}). " if aw else "no live strategy grades A+ in three or more of the four conditions; every one is a specialist. ")
-                  + "A+ strategies per condition (core list): " + ", ".join(f"{k} {v}" for k, v in cover["aplus_strategies_per_condition"].items()) + ". "
-                  "Today's second own design aims at a trade that wins in at least three of the four conditions in both periods (the test's \"fit\" block counts them); "
-                  "an idea that only wins in one condition is a specialist and is judged under priority 1 or on the thinnest condition. ")
     focus += ("No A+ strategy trades in: " + ", ".join(I.CONDITION_LABEL[c] for c in thin) + ". Design for those conditions first." if thin else
               "Every market condition has at least one A+ strategy on paper. Raise the win rate: look for a filter or a new trigger that beats the weakest A+ cell.")
     pace = (st["learning"].get("stats") or {}).get("pace") or {}

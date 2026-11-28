@@ -433,7 +433,7 @@ def universe_report(ap: pd.DataFrame, ind: dict, P: dict) -> dict:
     raise_it = bool(low and upper and low["trades"] >= FLOOR_RULE["raise_n"] and low["win_rate"] < FLOOR_RULE["raise_win"])
     return {"min_dv": floor, "core_dv": I.CORE_DV, "scanned_today": int(liq.sum()), "core_today": int(core.sum()),
             "wide_today": int((liq & ~core).sum()), "bands": bands, "raise_to": upper if raise_it else None,
-            "rule": (f"Every Coinbase USD pair that trades normally, with a median daily dollar volume of ${floor / 1000:.0f}K+ over 30 days and 120+ days of history, is scanned; "
+            "rule": (f"Every Coinbase USD pair that trades normally, with a median daily dollar volume of ${floor / 1000:.0f}K+ over 30 days and {I.MIN_AGE}+ days of history, is scanned; "
                      "the list is rebuilt from fresh volumes at every scan. Coins under $2M a day are the wider list: graded on their own record, with stricter fill and slippage assumptions. "
                      "Each weekly calibration re-tests the floor and moves it one step when the evidence says so.")}
 

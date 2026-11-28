@@ -40,7 +40,7 @@ WRAPPED = {"WBTC", "CBBTC", "CBETH", "LSETH", "MSOL", "WAXL", "WCFG", "WLUNA", "
            "JITOSOL", "BSOL", "LBTC", "CBXRP", "CBDOGE", "CBADA", "CBLTC", "PAXG"}
 CORE_DOLLAR_VOL = 2_000_000     # median daily dollar volume over 30 days: the core tier
 MIN_DOLLAR_VOL = 100_000        # floor for the feed to carry hourly bars (the engine applies its own, stricter floor)
-MIN_HISTORY_DAYS = 120
+MIN_HISTORY_DAYS = 60
 RECENT_DAYS = 12
 HISTORY_EVERY_DAYS = 7          # full rebuild (revisions, relistings) once a week, in a quiet hour
 HOURS = 200

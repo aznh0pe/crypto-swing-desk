@@ -285,6 +285,15 @@ def radar(ind, P, uni, cond, paused: dict, limit: int = 14) -> dict:
     return {"coins": coins[:limit], "more": max(0, len(coins) - limit), "waiting": waiting}
 
 
+# Timing notes on the tickets, each from the hourly study of 28 Nov 2026 (967 A+ trades over 400 days; see lessons).
+SELL_SOON = ("Timing: sell within about two hours of this alert. After past exit signals the price held for the first three hours "
+             "after the daily close and then slipped: sold eight hours late, the same trades won 71% instead of 76%.")
+BID_AT_CLOSE = ("Timing: place the order when you read this. If the price is already under the limit, a plain limit order buys at the lower "
+                "price; if it is above, the limit rests. Placed this way up to eight hours after the daily close, these setups kept their record.")
+BID_UNDER_CLOSE = ("Timing: place this bid as soon as you can. It sits under the close, and on market-wide flush days such bids have mostly "
+                   "traded within two hours of the daily close and bounced: a bid placed later often misses the fill it was tested on.")
+
+
 def check_position(tr: dict, ind, w, part, hourly, px: dict, P: dict, mode: str, now: pd.Timestamp) -> dict:
     """What to do now with one open position."""
     tk = tr.get("ticker")
@@ -324,7 +333,7 @@ def check_position(tr: dict, ind, w, part, hourly, px: dict, P: dict, mode: str,
                 "detail": f"Price traded up to {ex['high']:.6g}, through your target at {tgt:.6g}. If your limit sell filled, record the sale. If you had none resting, sell now."}
     if sig:
         return {**out, "code": "EXIT_RULE", "label": "SELL NOW: exit signal", "tone": "sell",
-                "detail": f"The strategy's exit signal fired on the last daily close. {DYN_TEXT.get(dyn, '')} Sell at market and cancel the stop and target orders."}
+                "detail": f"The strategy's exit signal fired on the last daily close. {DYN_TEXT.get(dyn, '')} Sell at market and cancel the stop and target orders. {SELL_SOON}"}
     zs = P.get("zones") or {}
     zone = I.zone_of(ind["market"]["btc_dist200"].iloc[-1])
     # the zone exit is for trades bought while the zone was open; a trade bought on its own record inside
@@ -346,7 +355,7 @@ def check_position(tr: dict, ind, w, part, hourly, px: dict, P: dict, mode: str,
                                   f"Price {last:.6g} is under your break-even after fees ({even:.6g}): sell at market, or rest a sell limit at {even:.6g} for today and sell at market at the daily close if it has not filled. Keep the stop at {stop:.6g} until then."))}
     if hours_left <= 0:
         return {**out, "code": "TIME_STOP", "label": "SELL NOW: time is up", "tone": "sell",
-                "detail": f"Held {days_held} days, the limit for this setup is {hold}. Sell at market and cancel the stop and target orders."}
+                "detail": f"Held {days_held} days, the limit for this setup is {hold}. Sell at market and cancel the stop and target orders. {SELL_SOON}"}
     if mg.get("lock_atr") and atr and done_bar and float(c.iloc[-1]) - entry >= mg["lock_atr"] * atr and stop < entry + mg.get("lock_to", 0.5) * atr:
         ns = round(entry + mg.get("lock_to", 0.5) * atr, 10)
         return {**out, "code": "RAISE_STOP", "label": "RAISE YOUR STOP", "tone": "act", "new_stop": ns,
@@ -646,13 +655,15 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                     rank -= 1
                     continue                      # already served by an earlier scan: its ticket and order check carry on as they are
                 order = (f"Buy {sz['qty']:g} {e['ticker']} at market now (about ${sz['total_cost']:,.2f})" if e["entry_kind"] == "open_next" else
-                         f"Buy limit {sz['qty']:g} {e['ticker']} at {e['entry']:.6g} (about ${sz['total_cost']:,.2f}), post-only if offered; cancel if unfilled by {iso(vu)[:16].replace('T', ' ')} UTC")
+                         f"Buy limit {sz['qty']:g} {e['ticker']} at {e['entry']:.6g} (about ${sz['total_cost']:,.2f}), post-only if offered and the price is above the limit; cancel if unfilled by {iso(vu)[:16].replace('T', ' ')} UTC")
                 tier_txt = "" if e["tier"] == "core" else " This coin is on the wider list (thinner trading): the record shown is for wider-list coins, tested with harsher fills. Use a limit order only and expect a wider spread."
                 why = [f"{e['strategy_label']}: {e['about']}",
                        f"Market now: {mkt['label']}. In this condition the setup won {e['win_pct']:.0f}% of {e['cell_n']} tested trades after fees"
                        + (f" ({100 * e['cell_train']:.0f}% in the training years, {100 * e['cell_oos']:.0f}% on unseen data)." if e.get("cell_train") is not None and e.get("cell_oos") is not None else ".") + tier_txt,
                        f"Coin: RSI(2) {e['rsi2']}, {e['vs_50d_pct']:+.1f}% vs its 50-day average, 90-day strength rank {e['rs_pct']}/100, daily range about {e['atr_pct']}%.",
                        f"After fees: +{e['net_win_pct']:.1f}% at the target, {e['net_loss_pct']:.1f}% at the stop (reward to risk {e['rr']:.2f})."]
+                if e["entry_kind"] != "open_next":
+                    why.append(BID_UNDER_CLOSE if e.get("last_close") and e["entry"] < 0.997 * float(e["last_close"]) else BID_AT_CLOSE)
                 if e.get("zone_cell"):
                     why.insert(1, f"Danger zone ({I.ZONE_LABEL[e['zone']]}): most A+ setups lose here, but this strategy on {'core' if e['tier'] == 'core' else 'wider-list'} coins has its own record in the zone: "
                                   f"{e['win_pct']:.0f}% of {e['cell_n']} trades on {e.get('cell_days')} days. The win odds shown are for this zone.")
@@ -678,7 +689,7 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
     pace = {"week_start": str(wk0.date()), "min_week": min_week, "served": len(served), "target_by_now": target_now,
             "behind": len(served) < target_now, "topups_on": bool((P.get("topup") or {}).get("ok")),
             "note": None if len(served) >= target_now else ("Behind the weekly pace. Top-ups are off because lower-grade setups lost money in testing, so the gap is closed only by finding more genuine A+ setups: "
-                                                           "the daily research run is pointed at the current market condition.")}
+                                                           "two research runs a day hunt for them, strategies for every market condition first, then today's market.")}
     counts = {"aplus": len([e for e in entries if not e["topup"]]), "funded": len([e for e in entries if e["funded"]]), "also_qualified": len([e for e in entries if e["also_qualified"]]),
               "topups": len([e for e in entries if e["topup"]]), "watchlist": len(watch), "radar": len(near["coins"]) + near["more"], "exit_alerts": len(exit_alerts), "open_positions": len(positions),
               "orders_checked": len(fill_checks), "fills_likely": len([f for f in fill_checks if f.get("filled")]),

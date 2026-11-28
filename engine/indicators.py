@@ -6,7 +6,8 @@ import pandas as pd
 
 CORE_DV = 2_000_000    # median 30-day dollar volume of the core list (the most liquid coins)
 MIN_DV = 150_000       # ... and of the wider list: every coin at or above this is scanned; below it nothing is
-MIN_AGE = 120          # days of history before a coin can signal
+MIN_AGE = 60           # days of history before a coin can signal. 120 until 2026-11-28: A+ trades on coins listed 60 to
+                       # 119 days won 79% of 442 (core) and 85% of 189 (wider list), no worse than older coins in either period
 N_MAJORS = 12
 CONDITIONS = ("bull_calm", "bull_stress", "bear_calm", "bear_stress")
 CONDITION_LABEL = {"bull_calm": "Calm bull market", "bull_stress": "Shake-out in a bull market",

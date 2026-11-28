@@ -152,6 +152,17 @@ def main():
     L.review(w / "data", st, w / "learn3")
     assert not (w / "learn3" / "docs" / "learning" / "lessons.json").exists()
 
+    # 10c. the research focus puts every-condition strategies first, then today's market (the user's order, 28 Nov)
+    from engine import research as RS, mine as MN
+    nx = RS.cmd_next(st, w / "rsn", w / "data")
+    assert nx["focus"].index("PRIORITY 1, every market condition") < nx["focus"].index("PRIORITY 2, the market today")
+    # 10d. the miner runs end to end and every candidate it returns is a spec the rule language accepts
+    mined = MN.mine(w / "data", st, top=3)
+    assert {"candidates", "passed", "thinnest_condition"} <= set(mined)
+    for cnd in mined["candidates"]:
+        assert not rules.validate({"id": "R_MINED_X", "label": "x", "family": "Mean reversion", "about": "x", "universe": "all", "valid_days": 1,
+                                   "source": {"title": "t", "url": "https://github.com/aznh0pe/crypto-swing-desk"}, "conditions": cnd["spec_conditions"], **cnd["spec_plan"]})
+
     # 11. the radar explains what is missing in plain words
     assert rules.plain_condition("ret7 <= -0.3")[0] == "7-day change at or below -30.0%" and rules.plain_condition("rsi2 < 8")[0] == "RSI(2) below 8"
     # 12. danger zones: the middle of a bear market is its own zone, and a blocked zone sends no A+ alert (2026-11-17)

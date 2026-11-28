@@ -1,0 +1,151 @@
+[
+ {
+  "universe": "all",
+  "stop": {
+   "atr": 2.5
+  },
+  "target": {
+   "atr": 2.5
+  },
+  "exit": "sma5",
+  "max_hold": 6,
+  "valid_days": 1,
+  "source": {
+   "title": "Crypto Swing Desk own design, found by the miner (2026-11-28)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  },
+  "id": "R_WEEKEND_WEAK_CLOSE_BULL",
+  "label": "Weekend Close at the Day's Low while Bitcoin Surges, Deep Bid",
+  "family": "Calendar",
+  "about": "On a Saturday or Sunday a coin closes in the bottom of its day's range while Bitcoin is up 12%+ over 30 days. Weekend selling in a strong market tends to be bought back when the week opens: bid under the close and sell the first close back above the 5-day average. A calendar trigger, a family the desk has not used; aimed at calm bull markets, the condition with the fewest A+ strategies.",
+  "conditions": [
+   "dow >= 5",
+   "ibs < {i}",
+   "btc_ret30 >= {m}"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - {k}*atr10"
+  },
+  "params": {
+   "i": 0.15,
+   "m": 0.12,
+   "k": 0.5
+  },
+  "grid": {
+   "i": [
+    0.15,
+    0.25
+   ],
+   "m": [
+    0.1,
+    0.12,
+    0.15
+   ],
+   "k": [
+    0.25,
+    0.5
+   ]
+  }
+ },
+ {
+  "universe": "all",
+  "stop": {
+   "atr": 2.5
+  },
+  "target": {
+   "atr": 2.5
+  },
+  "exit": "sma5",
+  "max_hold": 6,
+  "valid_days": 1,
+  "source": {
+   "title": "Crypto Swing Desk own design, found by the miner (2026-11-28)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  },
+  "id": "R_RUNNER_CRASH_DAY_BULL",
+  "label": "Recent Runner's One-Day Crash while Bitcoin Surges, Deep Bid",
+  "family": "Momentum pullback",
+  "about": "A coin that rose 30%+ in a week within the last five days drops 8%+ in one day while Bitcoin is up 12%+ over 30 days. Bid half an ATR under the close and sell the first close back above the 5-day average.",
+  "conditions": [
+   "ret1 <= {c}",
+   "rmax(ret7, 5) >= {m}",
+   "btc_ret30 >= 0.12"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - {k}*atr10"
+  },
+  "params": {
+   "c": -0.08,
+   "m": 0.3,
+   "k": 0.5
+  },
+  "grid": {
+   "c": [
+    -0.06,
+    -0.08,
+    -0.1
+   ],
+   "m": [
+    0.25,
+    0.3
+   ],
+   "k": [
+    0.5
+   ]
+  }
+ },
+ {
+  "universe": "all",
+  "stop": {
+   "atr": 2.5
+  },
+  "target": {
+   "atr": 2.5
+  },
+  "exit": "sma5",
+  "max_hold": 6,
+  "valid_days": 1,
+  "source": {
+   "title": "Crypto Swing Desk own design, found by the miner (2026-11-28)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  },
+  "id": "R_RUNNER_WEAK_CLOSE_HOT_BTC",
+  "label": "Recent Runner Closing at the Day's Low while Bitcoin Runs Hot, Deep Bid",
+  "family": "Momentum pullback",
+  "about": "A coin that rose 30%+ in a week within the last five days closes in the bottom of its day's range while Bitcoin is 10%+ above its 50-day average. Bid under the close and sell the first close back above the 5-day average. Aimed at calm bull markets, the condition with the fewest A+ strategies.",
+  "conditions": [
+   "ibs < {i}",
+   "rmax(ret7, 5) >= {m}",
+   "btc_dist50 >= {b}"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - {k}*atr10"
+  },
+  "params": {
+   "i": 0.15,
+   "m": 0.3,
+   "b": 0.1,
+   "k": 0.5
+  },
+  "grid": {
+   "i": [
+    0.15,
+    0.25
+   ],
+   "m": [
+    0.25,
+    0.3
+   ],
+   "b": [
+    0.08,
+    0.1
+   ],
+   "k": [
+    0.5
+   ]
+  }
+ }
+]

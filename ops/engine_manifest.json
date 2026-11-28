@@ -1,5 +1,5 @@
 {
- "fingerprint": "517059fcb66a",
+ "fingerprint": "065625656f5d",
  "files": [
   "engine/__init__.py",
   "engine/backtest.py",
@@ -8,6 +8,7 @@
   "engine/indicators.py",
   "engine/learn.py",
   "engine/lessons.py",
+  "engine/mine.py",
   "engine/portfolio.py",
   "engine/research.py",
   "engine/rules.py",
@@ -16,6 +17,7 @@
   "engine/version.py",
   "engine/params.json",
   "engine/research_seed.json",
+  "engine/research_seed_mined.json",
   "engine/strategies.json"
  ],
  "published": [
@@ -26,6 +28,7 @@
   "engine/indicators.py.txt",
   "engine/learn.py.txt",
   "engine/lessons.py.txt",
+  "engine/mine.py.txt",
   "engine/portfolio.py.txt",
   "engine/research.py.txt",
   "engine/rules.py.txt",
@@ -34,6 +37,7 @@
   "engine/version.py.txt",
   "engine/params.json",
   "engine/research_seed.json",
+  "engine/research_seed_mined.json",
   "engine/strategies.json"
  ],
  "about": "Crypto Swing Desk engine, identical to engine/ in the GitHub repo. Scheduled runs read the \"published\" files with the Artifact tool, drop the .txt from the Python files and run them."

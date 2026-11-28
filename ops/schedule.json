@@ -25,9 +25,17 @@
    "prompt": "ops/generated/weekly.md",
    "notify": "push on problems only",
    "note": "Was weekly until 2026-11-20; now daily so research promoted at 01:25 UTC is graded and can alert the same night. Fires the scan task when the book changed."
+  },
+  "research": {
+   "id": "trig_011jXmxrN4w8GuMN76dQEpu2",
+   "cron_utc": "40 9 * * *",
+   "pacific_winter": "1:40 AM",
+   "prompt": "ops/generated/research.md",
+   "notify": "push on problems only",
+   "note": "Second research session of the day, added 2026-11-28: runs the miner (engine/mine.py), clears backlog seeds, designs for every market condition first and today's market second, promotes what passes. No review, no scan."
   }
  },
- "prompts_synced": "2026-11-20: scan and calibration prompts updated",
+ "prompts_synced": "2026-11-28: learning and calibration prompts updated, research task created",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
