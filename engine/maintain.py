@@ -1,18 +1,19 @@
 """Weekly maintenance and the monthly report: what keeps the desk healthy with no end date.
 
-  python -m engine.maintain run --data D --state S --out O
+  python -m engine.maintain run    --data D --state S --out O [--db-docs N --db-bytes B --db-max-docs M --db-max-bytes X]
+  python -m engine.maintain report --data D --state S --out O [--month YYYY-MM]
 
-Every week: measure how big the records have grown, pack old rejected research into monthly archive documents, and say
-whether the lessons are due for consolidation into principles. In the first week of a month it also writes the report
-for the month that just ended: real trades, the paper record of every alert, win odds promised against delivered,
-research output, the strategy book and Bitcoin as the yardstick. The reports are the desk's long-term scoreboard.
+run (weekly): measure how big the records have grown and how long the database lasts at the present rate, pack old
+rejected research and old daily journals into monthly archive documents, and say whether the lessons are due for
+consolidation into principles. report (on the 1st of a month): the report for the month that just ended: real trades,
+the paper record of every alert, win odds promised against delivered, research output, the strategy book and Bitcoin
+as the yardstick. The reports are the desk's long-term scoreboard and are kept for good.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import pathlib
-import shutil
 
 import pandas as pd
 
@@ -25,6 +26,10 @@ from . import research as R
 from . import strategies as S
 
 CONSOLIDATE_AT = 25       # lessons waiting since the last consolidation
+JOURNAL_KEEP_DAYS = 90    # daily journals older than this are packed into monthly archive documents
+JOURNAL_CHUNK = 45        # journal entries per archive document
+USE_WARN = 0.5            # warn when the database is this full
+RUNWAY_WARN_MONTHS = 12   # or when it would be 70% full within this many months at the present rate
 
 
 def _rec(rows: list, pnl_key: str | None = None) -> dict:
@@ -120,44 +125,119 @@ def report_lines(rep: dict) -> list:
     return out
 
 
-def run(data_dir, state_dir, out_dir, today: str | None = None, force_month: str | None = None) -> dict:
+def report(data_dir, state_dir, out_dir, month: str | None = None, today: str | None = None) -> dict:
+    """The report for one month (default: the month before today's). Run on the 1st; running it again refreshes it."""
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     st = PF.load_state(state_dir)
     P = S.load_params(st["params"])
     now = pd.Timestamp(today or C.now_iso()[:10])
+    month = month or str((now.replace(day=1) - pd.Timedelta(days=1)).date())[:7]
+    btc = None
+    try:
+        w, _, _ = D.load_daily(data_dir)
+        btc = w["close"]["BTC"] if "BTC" in w["close"].columns else None
+    except Exception:
+        pass
+    rep = month_report(st, P, month, btc)
+    lines = report_lines(rep)
+    jid = f"{month}-month"
+    C.write_docs_coll(out, [("journal", jid, {"id": jid, "date": str(now.date()), "created_at": C.now_iso(), "market_label": f"Monthly report, {month}", "insights": lines, "report": rep})])
+    (out / "report.md").write_text(f"# Crypto Swing Desk, {month}\n\n" + "\n".join(f"- {x}" for x in lines) + "\n")
+    res = {"month": month, "journal_id": jid, "lines": lines, "report_file": str((out / "report.md").resolve())}
+    (out / "report.json").write_text(json.dumps(res, indent=1))
+    return res
+
+
+JOURNAL_FIELDS = ["id", "date", "created_at", "market_label", "market_condition", "notes", "improvement", "lessons", "promotion", "changes", "issues", "live", "pace"]
+
+
+def archive_journal(st: dict, out: pathlib.Path, now: pd.Timestamp) -> dict:
+    """Daily journals older than JOURNAL_KEEP_DAYS are packed into monthly archive documents (journal/_archive-YYYY-MM).
+    What a day decided and learned is kept in full (notes, improvement, lessons, promotion, changes, issues, each
+    research verdict, the first insights); the blocks any run can recompute from prices and alerts are dropped.
+    Monthly reports are never archived."""
+    cut = now - pd.Timedelta(days=JOURNAL_KEEP_DAYS)
+    live = {k: j for k, j in st["journal"].items() if not j.get("archive")}
+    months, moved = {}, []
+    for j in st["journal"].values():
+        if j.get("archive"):
+            months.setdefault(str(j.get("month")), []).extend(j.get("items") or [])
+    for k, j in sorted(live.items()):
+        day = str(j.get("date") or "")[:10]
+        if not day or str(k).endswith("-month") or pd.Timestamp(day) > cut:
+            continue
+        e = {f: j[f] for f in JOURNAL_FIELDS if j.get(f) not in (None, "", [], {})}
+        e["insights"] = list(j.get("insights") or [])[:4]
+        e["research"] = [x if isinstance(x, str) else {"id": x.get("id"), "label": x.get("label"), "verdict": x.get("verdict"), "summary": str(x.get("summary") or "")[:200]} for x in (j.get("research") or [])]
+        months.setdefault(day[:7], []).append(e)
+        moved.append((k, day[:7]))
+    docs = []
+    for m in sorted({m for _, m in moved}):
+        items = sorted({i["id"]: i for i in months[m]}.values(), key=lambda i: (str(i.get("date")), str(i["id"])))
+        for c in range(0, len(items), JOURNAL_CHUNK):
+            did = f"_archive-{m}" + (f"-{c // JOURNAL_CHUNK + 1}" if c else "")
+            part = items[c:c + JOURNAL_CHUNK]
+            docs.append(("journal", did, {"id": did, "archive": True, "month": m, "date": str(part[-1].get("date"))[:10], "market_label": f"Archive, {m}", "items": part, "count": len(part), "updated_at": C.now_iso()}))
+    return {"docs": docs, "deletes": [{"collection": "journal", "doc_id": k} for k, _ in moved], "archived": len(moved), "archive_docs": [d[1] for d in docs]}
+
+
+def database(st: dict, now: pd.Timestamp, docs_n=None, bytes_n=None, max_docs=None, max_bytes=None) -> tuple:
+    """The whole database against its limits, logged every week, with the months left at the present rate of growth."""
+    log = dict(st["learning"].get("capacity_log") or {"id": "capacity_log", "items": []})
+    items = [i for i in (log.get("items") or []) if i.get("date") != str(now.date())]
+    if docs_n is None or bytes_n is None:
+        return None, {"known": False, "note": "The run could not read the database's usage this week."}
+    items.append({"date": str(now.date()), "documents": int(docs_n), "bytes": int(bytes_n)})
+    items = sorted(items, key=lambda i: i["date"])[-520:]
+    log.update({"id": "capacity_log", "items": items, "max_documents": max_docs, "max_bytes": max_bytes, "updated_at": C.now_iso()})
+    res = {"known": True, "documents": int(docs_n), "bytes": int(bytes_n), "max_documents": max_docs, "max_bytes": max_bytes, "warnings": []}
+    base = next((i for i in items if pd.Timestamp(i["date"]) >= now - pd.Timedelta(days=92)), items[0])
+    days = max(1, (now - pd.Timestamp(base["date"])).days)
+    for key, used, cap, label in (("documents", docs_n, max_docs, "documents"), ("bytes", bytes_n, max_bytes, "storage")):
+        if not cap:
+            continue
+        share = used / cap
+        res[f"{key}_used"] = round(share, 4)
+        grow = (used - base[key]) / days * 30.4 if len(items) > 1 and base["date"] != str(now.date()) else None
+        res[f"{key}_per_month"] = None if grow is None else round(grow)
+        months = None if not grow or grow <= 0 else round(max(0.0, 0.7 * cap - used) / grow, 1)
+        res[f"{key}_months_to_70pct"] = months
+        if share >= USE_WARN:
+            res["warnings"].append(f"The database is {share:.0%} full on {label} ({used:,} of {cap:,}): open the Crypto Swing Desk chat to move old records to the next storage tier.")
+        elif months is not None and months < RUNWAY_WARN_MONTHS and days >= 28:
+            res["warnings"].append(f"At the present rate the database reaches 70% of its {label} limit in about {months} months ({used:,} of {cap:,} now): open the Crypto Swing Desk chat to plan the next storage tier.")
+    return log, res
+
+
+def run(data_dir, state_dir, out_dir, today: str | None = None, usage: dict | None = None) -> dict:
+    out = pathlib.Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    st = PF.load_state(state_dir)
+    now = pd.Timestamp(today or C.now_iso()[:10])
     docs, res = [], {"today": str(now.date())}
-    # 1. the monthly report, in the first week of a month (writing it again in the same week just refreshes it)
-    month = force_month or (str((now.replace(day=1) - pd.Timedelta(days=1)).date())[:7] if now.day <= 7 else None)
-    if month:
-        btc = None
-        try:
-            w, _, _ = D.load_daily(data_dir)
-            btc = w["close"]["BTC"] if "BTC" in w["close"].columns else None
-        except Exception:
-            pass
-        rep = month_report(st, P, month, btc)
-        lines = report_lines(rep)
-        jid = f"{month}-month"
-        docs.append(("journal", jid, {"id": jid, "date": str(now.date()), "created_at": C.now_iso(), "market_label": f"Monthly report, {month}", "insights": lines, "report": rep}))
-        (out / "report.md").write_text(f"# Crypto Swing Desk, {month}\n\n" + "\n".join(f"- {x}" for x in lines) + "\n")
-        res["monthly"] = {"month": month, "journal_id": jid, "lines": lines, "report_file": str((out / "report.md").resolve())}
-    else:
-        res["monthly"] = None
-    # 2. how big the records are
+    # 1. how big the records are, and how long the database lasts
     res["capacity"] = L.capacity(state_dir)
+    u = usage or {}
+    log, res["database"] = database(st, now, u.get("docs"), u.get("bytes"), u.get("max_docs"), u.get("max_bytes"))
+    if log:
+        docs.append(("learning", "capacity_log", log))
+    # 2. pack old daily journals
+    ja = archive_journal(st, out, now)
+    docs += ja["docs"]
+    res["journal_archive"] = {k: ja[k] for k in ("archived", "archive_docs")}
     # 3. pack old research
     arch = R.archive(state_dir, out / "archive", str(now.date()))
     res["archive"] = arch
     writes = json.loads((out / "archive" / "writes.json").read_text())
-    shutil.copy(out / "archive" / "deletes.json", out / "deletes.json")
+    (out / "deletes.json").write_text(json.dumps(json.loads((out / "archive" / "deletes.json").read_text()) + ja["deletes"], indent=1))
     # 4. are the lessons due for consolidation?
     reg = (st["learning"].get("lessons") or {}).get("items") or []
     through = int((st["learning"].get("principles") or {}).get("consolidated_through") or 0)
     waiting = [i for i in reg if int(i.get("n") or 0) > through]
     (out / "lessons_waiting.json").write_text(json.dumps(waiting, indent=1))
     (out / "principles_now.json").write_text(json.dumps((st["learning"].get("principles") or {}).get("items") or [], indent=1))
-    res["consolidate"] = {"due": len(waiting) >= CONSOLIDATE_AT or (bool(month) and len(waiting) >= 5), "waiting": len(waiting), "through_now": through,
+    res["consolidate"] = {"due": len(waiting) >= CONSOLIDATE_AT or (now.day <= 7 and len(waiting) >= 5), "waiting": len(waiting), "through_now": through,
                           "through_next": max([int(i.get("n") or 0) for i in reg] or [0]), "lessons_file": str((out / "lessons_waiting.json").resolve()),
                           "principles_file": str((out / "principles_now.json").resolve())}
     if docs:
@@ -165,17 +245,23 @@ def run(data_dir, state_dir, out_dir, today: str | None = None, force_month: str
         writes = json.loads((out / "writes.json").read_text()) + writes
     (out / "writes.json").write_text(json.dumps(writes, indent=1))
     res["writes"] = len(writes)
-    res["deletes"] = arch["deletes"]
+    res["deletes"] = arch["deletes"] + len(ja["deletes"])
+    res["confirm_before_deleting"] = [f"research/{d}" for d in arch["archive_docs"]] + [f"journal/{d}" for d in ja["archive_docs"]]
     (out / "maintain.json").write_text(json.dumps(res, indent=1))
     return res
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["run"])
+    ap.add_argument("cmd", choices=["run", "report"])
     ap.add_argument("--data", required=True)
     ap.add_argument("--state", default=None)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--month", default=None, help="write the report for this month (YYYY-MM) whatever the date")
+    ap.add_argument("--month", default=None, help="report: the month to report on (YYYY-MM); default is last month")
+    for k in ("docs", "bytes", "max-docs", "max-bytes"):
+        ap.add_argument(f"--db-{k}", type=int, default=None)
     a = ap.parse_args()
-    print(json.dumps(run(a.data, a.state, a.out, force_month=a.month), indent=1))
+    if a.cmd == "report":
+        print(json.dumps(report(a.data, a.state, a.out, a.month), indent=1))
+    else:
+        print(json.dumps(run(a.data, a.state, a.out, usage={"docs": a.db_docs, "bytes": a.db_bytes, "max_docs": a.db_max_docs, "max_bytes": a.db_max_bytes}), indent=1))

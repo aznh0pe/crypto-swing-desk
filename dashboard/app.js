@@ -675,7 +675,7 @@ setInterval(() => { if (pending && !busy()) { pending = false; render(); } }, 15
   db.collection("trades").onSnapshot((s) => { S.trades = list(s); rerender(); }, onErr("trades"));
   db.collection("ledger").onSnapshot((s) => { S.ledger = list(s); rerender(); }, onErr("funds"));
   db.collection("scans").orderBy("started_at", "desc").limit(40).onSnapshot((s) => { S.scans = list(s); mergeAlerts(); rerender(); }, onErr("scans"));
-  db.collection("journal").orderBy("date", "desc").limit(40).onSnapshot((s) => { S.journal = list(s); rerender(); }, onErr("journal"));
+  db.collection("journal").orderBy("date", "desc").limit(40).onSnapshot((s) => { S.journal = list(s).filter((d) => !d.archive); rerender(); }, onErr("journal"));   // older days are packed into monthly archive documents
   db.collection("research").limit(300).onSnapshot((s) => { S.research = list(s); rerender(); }, onErr("research"));
   db.collection("learning").limit(20).onSnapshot((s) => { S.learning = Object.fromEntries(list(s).map((d) => [d.id, d])); rerender(); }, onErr("learning record"));
   db.doc("strategy/params").onSnapshot((d) => { S.params = d.exists ? d.data() : null; rerender(); }, onErr("strategy settings"));

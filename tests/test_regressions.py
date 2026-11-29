@@ -264,14 +264,29 @@ def main():
     (lt / "learning" / "big.json").unlink()
     assert L.desk_checkin({"learning": {}}, hn) is None and L.desk_checkin({"learning": {"desk_checkin": {"last_at": "2026-12-01T00:33:00Z"}}}, hn) is None
     assert "restart the daily check-in" in L.desk_checkin({"learning": {"desk_checkin": {"last_at": "2026-11-28T00:33:00Z"}}}, hn)
-    # 10h. the weekly maintenance run writes the month's report in the first week of a month
+    # 10h. the monthly report, and the weekly maintenance run: journals packed, database runway measured
     (lt / "trades").mkdir(exist_ok=True)
     (lt / "trades" / "t_m1.json").write_text(json.dumps({"id": "t_m1", "status": "closed", "ticker": "AAA", "strategy": "DIP_UPTREND", "exit_at": "2026-11-20T01:00:00Z", "exit_price": 11, "pnl": 12.5, "pnl_pct": 4.1, "fee_in": 0.5, "fee_out": 0.5}))
     (lt / "trades" / "t_m2.json").write_text(json.dumps({"id": "t_m2", "status": "closed", "ticker": "BBB", "strategy": "DIP_UPTREND", "exit_at": "2026-11-22T01:00:00Z", "exit_price": 9, "pnl": -4.0, "pnl_pct": -2.0, "fee_in": 0.5, "fee_out": 0.5}))
-    mr = MT.run(w / "data", lt, w / "mt", today="2026-12-03")
-    assert mr["monthly"]["month"] == "2026-11" and any("1 of 2 won" in x and "+8.50" in x for x in mr["monthly"]["lines"]), mr["monthly"]
+    mr = MT.report(w / "data", lt, w / "mt", today="2026-12-01")
+    assert mr["month"] == "2026-11" and any("1 of 2 won" in x and "+8.50" in x for x in mr["lines"]), mr
     assert (w / "mt" / "report.md").exists() and json.loads((w / "mt" / "writes.json").read_text())[0]["doc_id"] == "2026-11-month"
-    assert MT.run(w / "data", lt, w / "mt2", today="2026-12-17")["monthly"] is None
+    (lt / "journal").mkdir(exist_ok=True)
+    for did, date in [("2026-11-20", "2026-11-20"), ("2026-11-20-calibration", "2026-11-20"), ("2027-02-25", "2027-02-25"), ("2026-11-month", "2026-12-01")]:
+        (lt / "journal" / f"{did}.json").write_text(json.dumps({"id": did, "date": date, "notes": "What the day decided.", "lessons": ["kept"], "regime": {"x": "y" * 4000},
+                                                               "research": [{"id": "R_X", "label": "X", "verdict": "rejected", "summary": "z" * 900}], "insights": [str(k) for k in range(9)]}))
+    (lt / "learning" / "capacity_log.json").write_text(json.dumps({"id": "capacity_log", "items": [{"date": "2026-12-01", "documents": 1000, "bytes": 5_000_000}]}))
+    wk = MT.run(w / "data", lt, w / "wk", today="2027-03-01", usage={"docs": 4000, "bytes": 17_000_000, "max_docs": 25000, "max_bytes": 100_000_000})
+    assert "monthly" not in wk and wk["journal_archive"] == {"archived": 2, "archive_docs": ["_archive-2026-11"]}, wk["journal_archive"]      # the recent day and the monthly report stay
+    ja = json.loads((w / "wk" / "docs" / "journal" / "_archive-2026-11.json").read_text())
+    assert ja["archive"] and len(ja["items"]) == 2 and ja["items"][0]["notes"] and "regime" not in ja["items"][0] and len(ja["items"][0]["insights"]) == 4 and len(ja["items"][0]["research"][0]["summary"]) == 200
+    assert {d["doc_id"] for d in json.loads((w / "wk" / "deletes.json").read_text()) if d["collection"] == "journal"} == {"2026-11-20", "2026-11-20-calibration"}
+    assert "journal/_archive-2026-11" in wk["confirm_before_deleting"]
+    db = wk["database"]
+    assert db["documents_per_month"] == round(3000 / 90 * 30.4) and db["documents_months_to_70pct"] == round((17500 - 4000) / (3000 / 90 * 30.4), 1) and not db["warnings"], db
+    assert json.loads((w / "wk" / "docs" / "learning" / "capacity_log.json").read_text())["items"][-1] == {"date": "2027-03-01", "documents": 4000, "bytes": 17_000_000}
+    assert MT.run(w / "data", lt, w / "wk2", today="2027-03-01", usage={"docs": 13000, "bytes": 17_000_000, "max_docs": 25000, "max_bytes": 100_000_000})["database"]["warnings"]
+    assert MT.run(w / "data", lt, w / "wk3", today="2027-03-01")["database"]["known"] is False
     # 10d. the miner runs end to end and every candidate it returns is a spec the rule language accepts
     mined = MN.mine(w / "data", st, top=3)
     assert {"candidates", "passed", "thinnest_condition"} <= set(mined)
