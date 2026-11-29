@@ -67,10 +67,24 @@ def load_collection(state_dir, name) -> dict:
     return out
 
 
+def split_research(docs: dict) -> dict:
+    """Old rejected ideas are packed into monthly archive documents (research/_archive-YYYY-MM, see research.archive) so the
+    database and every run's export stay small. Here they are unpacked again: every idea ever tested stays known to the
+    duplicate check and the research digest. A live document always wins over an archived copy of the same idea."""
+    live = {k: d for k, d in docs.items() if not d.get("archive")}
+    arch = {k: d for k, d in docs.items() if d.get("archive")}
+    old = {}
+    for d in arch.values():
+        for it in d.get("items") or []:
+            if it.get("id") and it["id"] not in live:
+                old[it["id"]] = {**it, "archived": True}
+    return {"research": {**old, **live}, "research_archives": arch}
+
+
 def load_state(state_dir) -> dict:
     sd = pathlib.Path(state_dir) if state_dir else None
     empty = {"settings": dict(DEFAULT_SETTINGS), "trades": {}, "ledger": {}, "alerts": {}, "scans": {}, "learning": {},
-             "research": {}, "results": {}, "journal": {}, "params": None, "versions": {}}
+             "research": {}, "research_archives": {}, "results": {}, "journal": {}, "params": None, "versions": {}}
     if sd is None or not sd.exists():
         return empty
     g = lambda n: load_collection(sd, n)
@@ -80,7 +94,7 @@ def load_state(state_dir) -> dict:
         st["settings"].update({k: v for k, v in cfg["settings"]["doc"].items() if v is not None})
     st.update({"trades": {k: v["doc"] for k, v in g("trades").items()}, "ledger": {k: v["doc"] for k, v in g("ledger").items()},
                "alerts": {k: v["doc"] for k, v in g("alerts").items()}, "scans": {k: v["doc"] for k, v in g("scans").items()},
-               "learning": {k: v["doc"] for k, v in learn.items()}, "research": {k: v["doc"] for k, v in g("research").items()},
+               "learning": {k: v["doc"] for k, v in learn.items()}, **split_research({k: v["doc"] for k, v in g("research").items()}),
                "results": {k: v["doc"] for k, v in g("research_results").items()}, "journal": {k: v["doc"] for k, v in g("journal").items()},
                "params": strat.get("params", {}).get("doc"),
                "versions": {**{f"strategy/{k}": v["version"] for k, v in strat.items()}, **{f"learning/{k}": v["version"] for k, v in learn.items()},

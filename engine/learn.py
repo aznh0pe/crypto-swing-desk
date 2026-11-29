@@ -169,6 +169,39 @@ def run_health(state: dict, meta: dict, health: dict, now: pd.Timestamp) -> dict
             "last_scan": scans[-1]["started_at"] if scans else None}
 
 
+EXPORT_LIMIT = 1000       # a run exports at most this many documents of a collection
+DOC_WARN_KB = 400         # one document this large is close to what a single read or write carries comfortably
+
+
+def capacity(state_dir) -> dict:
+    """How big the desk's records have grown, from the state a run exported. The desk runs with no end date, so growth
+    is measured every night and reported long before a limit is reached (database: 25,000 documents, 100 MB)."""
+    sd = pathlib.Path(state_dir) if state_dir else None
+    rows, big, warn = {}, [], []
+    if sd and sd.exists():
+        for c in sorted(p for p in sd.iterdir() if p.is_dir()):
+            files = list(c.glob("*.json"))
+            sizes = [(f.stat().st_size, f"{c.name}/{f.stem}") for f in files]
+            rows[c.name] = {"docs": len(files), "kb": round(sum(s for s, _ in sizes) / 1024)}
+            big += sizes
+            if c.name not in ("alerts", "scans") and len(files) >= 0.8 * EXPORT_LIMIT:     # those two are exported newest-first on purpose
+                warn.append(f"The {c.name} collection holds {len(files)} documents and a run exports at most {EXPORT_LIMIT}: run the maintenance task (it archives old research) or open the Crypto Swing Desk chat.")
+    big.sort(reverse=True)
+    for s, name in big[:5]:
+        if s >= DOC_WARN_KB * 1024:
+            warn.append(f"The document {name} has grown to {round(s / 1024)} KB: it needs compacting before it becomes too large to save; open the Crypto Swing Desk chat.")
+    return {"collections": rows, "exported_kb": round(sum(s for s, _ in big) / 1024), "largest": [{"doc": n, "kb": round(s / 1024)} for s, n in big[:5]], "warnings": warn}
+
+
+def desk_checkin(state: dict, now: pd.Timestamp) -> str | None:
+    """The desk's engineering check-in (the chat session that reads the journal and makes engine changes) stamps
+    learning/desk_checkin every day. If the stamp goes stale the chain has stopped, and the user is told."""
+    last = D.naive_ts((state["learning"].get("desk_checkin") or {}).get("last_at"))
+    if last is not None and now - last > pd.Timedelta(hours=50):
+        return f"The desk's daily engineering check-in last ran on {last.strftime('%Y-%m-%d %H:%M')} UTC and has stopped. Open the Crypto Swing Desk chat and say \"restart the daily check-in\"; scans, reviews and research keep running meanwhile."
+    return None
+
+
 def review(data_dir, state_dir, out_dir) -> dict:
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -255,6 +288,7 @@ def review(data_dir, state_dir, out_dir) -> dict:
                 "joined_7d": sorted(now_set - old_set)[:30], "left_7d": sorted(old_set - now_set)[:30], "just_below": [t for t, _ in just_below[:15]]}
     pace = pace_stats(state["alerts"], now, int((P.get("pace") or {}).get("min_week", 5)))
     runs = run_health(state, meta, health, now)
+    cap, stale_desk = capacity(state_dir), desk_checkin(state, now)
     insights = []
     a_all = agg(feat)
     if a_all["n"]:
@@ -282,6 +316,10 @@ def review(data_dir, state_dir, out_dir) -> dict:
             opps.append({"area": "Reliability", "text": f"Scheduled scans did not run at: {', '.join(runs['missed'])}. Check the scheduled task before trusting 'no alerts'."})
         if runs["feed_status"] != "ok":
             opps.append({"area": "Reliability", "text": "The price feed is behind: " + " ".join(runs["feed_notes"])})
+    for wtxt in cap["warnings"]:
+        opps.append({"area": "Reliability", "text": "Capacity: " + wtxt})
+    if stale_desk:
+        opps.append({"area": "Reliability", "text": stale_desk})
         for pr in runs["problems"]:
             opps.append({"area": "Reliability", "text": "A scan reported a problem: " + pr})
     if not aplus_here:
@@ -310,7 +348,7 @@ def review(data_dir, state_dir, out_dir) -> dict:
                "graded_today": newly, "shadow": {"featured": a_all, "all": agg(rows)}, "live": live, "by_strategy": by("strategy", rows),
                "by_condition": by("condition", rows), "changes": changes, "insights": insights, "active_here": active_here, "regime": regime, "can_alert_now": can_now, "benched_by_zone": benched,
                "all_weather": [specs.get(s_, {}).get("label", s_) for s_ in cover["all_weather"]], "aplus_strategies_per_condition": cover["aplus_strategies_per_condition"],
-               "bar_date": str(w["close"].index[-1].date()), "run_at": now_iso(), "opportunities": opps, "pace": pace, "universe": universe, "runs": runs,
+               "bar_date": str(w["close"].index[-1].date()), "run_at": now_iso(), "opportunities": opps, "pace": pace, "universe": universe, "runs": runs, "capacity": cap,
                "account": {"capital": fund["capital"], "cash": fund["cash"], "open": fund["open_count"], "risk": gov["reason"]},
                "notes": "", "research": [], "lessons": []}
     stats = {"id": "stats", "updated_at": now_iso(), "alerts": dict(sorted(graded.items())[-600:]), "featured": a_all, "all": agg(rows),

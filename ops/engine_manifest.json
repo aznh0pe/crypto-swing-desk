@@ -1,5 +1,5 @@
 {
- "fingerprint": "c197702e346c",
+ "fingerprint": "d36bb55d345f",
  "files": [
   "engine/__init__.py",
   "engine/backtest.py",
@@ -8,6 +8,7 @@
   "engine/indicators.py",
   "engine/learn.py",
   "engine/lessons.py",
+  "engine/maintain.py",
   "engine/mine.py",
   "engine/portfolio.py",
   "engine/research.py",
@@ -28,6 +29,7 @@
   "engine/indicators.py.txt",
   "engine/learn.py.txt",
   "engine/lessons.py.txt",
+  "engine/maintain.py.txt",
   "engine/mine.py.txt",
   "engine/portfolio.py.txt",
   "engine/research.py.txt",

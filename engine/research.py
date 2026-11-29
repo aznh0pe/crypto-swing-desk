@@ -5,6 +5,7 @@ and promote what passes. Ideas are JSON rule specs (see rules.py), so none of th
   python -m engine.research test    --spec F --data D --state S --out O
   python -m engine.research states  --spec F --data D --out O      where does this simple trade win? (design aid)
   python -m engine.research promote --data D --state S --out O     put passing candidates into the live book
+  python -m engine.research archive --state S --out O              pack old rejected ideas into monthly archive documents
 """
 from __future__ import annotations
 
@@ -95,11 +96,103 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
     focus += (" What is already known (see lessons): dip-buying only clears the bar in stressed markets or when Bitcoin is surging; plain dips, range lows, deep resting bids, streaks and rebound-confirmation entries all failed in calm bull and quiet bear markets at 0.5%/0.9% fees. "
               "New quiet-market ideas should use a different trigger family or a much larger edge per trade; lower fees also move calm-bull dips over the bar.")
     res = {"next_seed": seed["id"] if seed else None, "spec_file": str((out / "seed_spec.json").resolve()) if seed else None,
-           "backlog_left": [s["id"] for s in todo[1:]], "tested": [{"id": k, "label": v.get("label") or (v.get("spec") or {}).get("label"), "family": v.get("family") or (v.get("spec") or {}).get("family"),
-                                                                     "verdict": v.get("verdict"), "summary": v.get("summary")} for k, v in sorted(tested.items())],
-           "families_covered": fam, "a_plus_by_condition": live_conds, "market_now": market_now, "cover": cover, "focus": focus, "fields": sorted(rules.FRAME_NAMES), "market_fields": sorted(rules.MARKET_NAMES),
-           "lessons": (st["learning"].get("lessons") or {}).get("items", [])}
+           "backlog_left": [s["id"] for s in todo[1:]], **digest(st, out),
+           "families_covered": fam, "a_plus_by_condition": live_conds, "market_now": market_now, "cover": cover, "focus": focus, "fields": sorted(rules.FRAME_NAMES), "market_fields": sorted(rules.MARKET_NAMES)}
     (out / "next.json").write_text(json.dumps(res, indent=1))
+    return res
+
+
+RECENT_DAYS = 21          # ideas tested this recently are listed one by one in the digest
+LESSON_DAYS = 30          # lessons this recent are always shown, consolidated or not
+
+
+def _idea(k, v, cut=None) -> dict:
+    d = {"id": k, "label": v.get("label") or (v.get("spec") or {}).get("label"), "family": v.get("family") or (v.get("spec") or {}).get("family"),
+         "verdict": v.get("verdict"), "summary": v.get("summary"), "tested_at": str(v.get("tested_at") or "")[:10]}
+    if cut and d["summary"] and len(d["summary"]) > cut:
+        d["summary"] = d["summary"][:cut].rstrip() + "..."
+    return d
+
+
+def digest(st: dict, out: pathlib.Path, today: str | None = None) -> dict:
+    """What a research run is shown of the desk's memory. The record grows every day with no end date, so the run gets
+    a digest that stays the same size: the principles (lessons consolidated each month), the lessons not yet
+    consolidated, every idea still open, the ideas of the last three weeks and counts for everything older. Nothing is
+    dropped: the full lists are written next to it (tested_all.json, lessons_all.json) to search before designing."""
+    now = pd.Timestamp(today or C.now_iso()[:10])
+    out = pathlib.Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    tested = st.get("research") or {}
+    full = [_idea(k, v) for k, v in sorted(tested.items())]
+    (out / "tested_all.json").write_text(json.dumps(full, indent=0))
+    recent_cut = str((now - pd.Timedelta(days=RECENT_DAYS)).date())
+    by_fam = {}
+    for d in full:
+        f = by_fam.setdefault(d["family"] or "Other", {})
+        f[d["verdict"] or "unknown"] = f.get(d["verdict"] or "unknown", 0) + 1
+    open_ = [_idea(k, v, 220) for k, v in sorted(tested.items()) if v.get("verdict") in ("candidate", "watch")]
+    recent = [_idea(k, v, 220) for k, v in sorted(tested.items()) if str(v.get("tested_at") or "")[:10] >= recent_cut and v.get("verdict") not in ("candidate", "watch")]
+    reg = (st["learning"].get("lessons") or {}).get("items", [])
+    (out / "lessons_all.json").write_text(json.dumps(reg, indent=0))
+    pr = st["learning"].get("principles") or {}
+    through, lesson_cut = int(pr.get("consolidated_through") or 0), str((now - pd.Timedelta(days=LESSON_DAYS)).date())
+    shown = [{"n": i.get("n"), "date": i.get("date"), "topic": i.get("topic"), "lesson": i.get("lesson")} for i in reg
+             if int(i.get("n") or 0) > through or str(i.get("date") or "") >= lesson_cut]
+    return {"tested": {"count": len(full), "by_family": by_fam, "open": open_, "recent": recent,
+                       "all_file": str((out / "tested_all.json").resolve()),
+                       "how": f"Every idea ever tested is in all_file (one line each: id, label, family, verdict, summary). Listed here: every candidate and watch idea, and the ideas of the last {RECENT_DAYS} days. "
+                              "Before designing, grep all_file for your trigger's key words so no idea is tested twice; the test also refuses exact duplicates."},
+            "principles": pr.get("items") or [],
+            "lessons": shown,
+            "lessons_note": f"{len(reg)} lessons kept for good; shown here: the {len(shown)} not yet consolidated into the principles or from the last {LESSON_DAYS} days. "
+                            f"The full registry with its evidence is in {str((out / 'lessons_all.json').resolve())}: grep it for the state or trigger you are about to test."}
+
+
+ARCHIVE_AFTER = {"rejected": 14, "redundant": 14, "watch": 90}     # days after the test; candidates and live strategies are never archived
+ARCHIVE_CHUNK = 400                                                # ideas per archive document
+
+
+def archive(state_dir, out_dir, today: str | None = None) -> dict:
+    """Pack old rejected, redundant and stale watch ideas into monthly archive documents and list their own documents
+    for deletion. Each keeps its id, label, family, verdict, summary, test date and rule signature, so the duplicate
+    check and the digest still know it. Writes: out/writes.json (archive documents to set, in the research
+    collection) and out/deletes.json (documents to delete AFTER the writes are confirmed saved)."""
+    st = load_state(state_dir)
+    out = pathlib.Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    now = pd.Timestamp(today or C.now_iso()[:10])
+    P = S.load_params(st["params"])
+    keep = set(S.all_specs(P)) | set(P.get("custom") or {})
+    move = []
+    for k, v in st["research"].items():
+        days = ARCHIVE_AFTER.get(v.get("verdict"))
+        ts = str(v.get("tested_at") or "")[:10]
+        if v.get("archived") or days is None or k in keep or not ts or pd.Timestamp(ts) > now - pd.Timedelta(days=days):
+            continue
+        move.append({**_idea(k, v, 300), "signature": v.get("signature") or (rules.signature(v["spec"]) if v.get("spec") else None),
+                     "own_design": "own design" in str(((v.get("spec") or {}).get("source") or {}).get("title") or "").lower()})
+    months = {}
+    for d in st["research_archives"].values():
+        months.setdefault(str(d.get("month")), []).extend(d.get("items") or [])
+    for it in move:
+        months.setdefault(it["tested_at"][:7], []).append(it)
+    docs, touched = [], {it["tested_at"][:7] for it in move}
+    for m in sorted(touched):
+        items = sorted({i["id"]: i for i in months[m]}.values(), key=lambda i: (i["tested_at"], i["id"]))
+        for c in range(0, len(items), ARCHIVE_CHUNK):
+            did = f"_archive-{m}" + (f"-{c // ARCHIVE_CHUNK + 1}" if c else "")
+            docs.append(("research", did, {"id": did, "archive": True, "month": m, "items": items[c:c + ARCHIVE_CHUNK], "count": len(items[c:c + ARCHIVE_CHUNK]), "updated_at": C.now_iso()}))
+    ids = {it["id"] for it in move}
+    deletes = [{"collection": "research", "doc_id": i} for i in sorted(ids)]
+    deletes += [{"collection": "research_results", "doc_id": k} for k, r in sorted(st["results"].items()) if r.get("idea") in ids]
+    if docs:
+        C.write_docs_coll(out, docs)
+    else:
+        (out / "writes.json").write_text("[]")
+    (out / "deletes.json").write_text(json.dumps(deletes, indent=1))
+    res = {"archived": len(move), "archive_docs": [d[1] for d in docs], "deletes": len(deletes), "kept_live": len(st["research"]) - len([1 for v in st["research"].values() if v.get("archived")]) - len(move),
+           "archived_total": sum(len(v) for v in months.values())}
+    (out / "archive_report.json").write_text(json.dumps(res, indent=1))
     return res
 
 
@@ -299,7 +392,7 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["next", "test", "states", "promote"])
+    ap.add_argument("cmd", choices=["next", "test", "states", "promote", "archive"])
     ap.add_argument("--spec")
     ap.add_argument("--data")
     ap.add_argument("--state", default=None)
@@ -311,6 +404,8 @@ def main():
         cmd_test(a.spec, a.data, a.state, a.out)
     elif a.cmd == "states":
         cmd_states(a.spec, a.data, a.out)
+    elif a.cmd == "archive":
+        print(json.dumps(archive(a.state, a.out), indent=1))
     else:
         cmd_promote(a.data, a.state, a.out)
 

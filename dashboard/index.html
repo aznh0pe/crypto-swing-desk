@@ -387,6 +387,8 @@ const signCls = (v) => (num(v) > 0 ? "pnl-up" : num(v) < 0 ? "pnl-dn" : "pnl-fla
 const nowIso = () => new Date().toISOString();
 const fmtDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
 const todayPT = () => fmtDay.format(new Date());
+// Every run is fixed to the 00:00 UTC daily close; the Pacific time of a UTC slot is worked out for today, so it follows the clock changes.
+function ptClock(h, m) { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), h, m)).toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" }); }
 function dtPT(iso) { if (!iso) return "–"; const t = new Date(iso); return isNaN(t) ? esc(iso) : t.toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " PT"; }
 function dPT(iso) { if (!iso) return "–"; const t = new Date(String(iso).length <= 10 ? iso + "T12:00:00Z" : iso); return isNaN(t) ? esc(iso) : t.toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "short", month: "short", day: "numeric" }); }
 function span(ms) { if (ms <= 0) return "0m"; const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
@@ -457,7 +459,7 @@ function healthPanel() {
     <div class="tbl-wrap"><table><thead><tr><th>Scheduled</th><th>Run</th><th>Ran</th><th>Prices at the scan</th><th>Result</th></tr></thead><tbody>
     ${rows.length ? rows.slice().reverse().map((r) => `<tr><td>${dtPT(r.at)}</td><td>${esc(r.name)}</td><td>${r.scan ? pill(r.scan.status === "ok" && !(r.scan.run_issues || []).length ? "good" : "warn", dtPT(r.scan.started_at)) : pill("crit", "did not run")}</td>
       <td class="small">${r.scan ? (r.scan.data?.status === "ok" ? "fresh" : `<b class="caution-word">behind</b>`) + (r.scan.data?.feed_age_min != null ? ` · feed ${esc(r.scan.data.feed_age_min)} min old` : "") : "–"}</td><td class="small">${esc(r.scan?.headline || "")}</td></tr>`).join("") : `<tr><td colspan="5" class="muted">No scheduled scan was due in the last day.</td></tr>`}</tbody></table></div>
-    <div class="small muted">Scans run every day at 3:08 PM Pacific (pre-close: buy orders to rest at the 4 PM close, early exit calls), 4:08 PM (daily close), 7:08 PM, 5:08 AM and 11:08 AM (winter time; an hour later in summer). Prices come from Coinbase and refresh every 10 minutes${feed != null ? ` (${esc(feed)} minutes old at the last scan)` : ""}. If a daily-close scan is missed or prices are late, the next run catches up on new setups by itself.${runs && !runs.ok && runs.missed?.length ? ` The daily review flagged: ${esc(runs.missed.join(", "))}.` : ""}</div></div>`;
+    <div class="small muted">Scans run every day at ${ptClock(23, 8)} Pacific (pre-close: buy orders to rest at the ${ptClock(0, 0)} close, early exit calls), ${ptClock(0, 8)} (daily close), ${ptClock(3, 8)}, ${ptClock(13, 8)} and ${ptClock(19, 8)}. Every run is fixed to the 00:00 UTC daily close, so these Pacific times move by an hour when the clocks change. Prices come from Coinbase and refresh every 10 minutes${feed != null ? ` (${esc(feed)} minutes old at the last scan)` : ""}. If a daily-close scan is missed or prices are late, the next run catches up on new setups by itself.${runs && !runs.ok && runs.missed?.length ? ` The daily review flagged: ${esc(runs.missed.join(", "))}.` : ""}</div></div>`;
 }
 function pacePanel() {
   const sc = S.scans.find((x) => x.pace), B = S.backtest, pc = sc?.pace, u = S.scans.find((x) => x.universe)?.universe, rd = S.scans.find((x) => x.mode === "close" && x.radar)?.radar;
@@ -580,7 +582,7 @@ function viewOverview() {
     ${live.length ? `<div class="tbl-wrap"><table><thead><tr><th>Coin</th><th>Strategy</th><th class="n">Win est.</th><th class="n">Buy limit</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Size</th><th>Time left to fill</th><th></th></tr></thead><tbody>
       ${live.map((a) => `<tr><td><span class="t">${esc(a.ticker)}</span>${tierTag(a)}${a.topup ? ` <span class="tag">top-up</span>` : ""}</td><td class="small">${esc(a.strategy_label)}</td><td class="n">${pct(a.win_pct, 0)}</td><td class="n">${fp(a.entry)}</td><td class="n">${fp(a.stop)}</td><td class="n">${fp(a.target)}</td><td class="n">${money(a.total_cost)}</td>
         <td class="small">${windowOpen(a) ? span(Date.parse(a.valid_until) - Date.now()) + " left" : "opens " + dtPT(a.valid_from)}${a.status === "placed" ? " · " + pill("info", "placed") : ""}${a.also_qualified && a.status !== "placed" ? " · " + pill("neutral", "no free slot or cash") : ""}</td><td><button class="btn small" type="button" data-tab="alerts">Open</button></td></tr>`).join("")}</tbody></table></div>`
-      : `<div class="empty"><b>No A+ setup is live.</b> New setups land right after the daily bar closes (4:00 PM PT in winter). A day with none means nothing cleared the bar in this market condition; the radar below shows what is close.</div>`}</section>`;
+      : `<div class="empty"><b>No A+ setup is live.</b> New setups land in the pre-close scan (${ptClock(23, 8)} PT) and right after the daily bar closes (${ptClock(0, 0)} PT). A day with none means nothing cleared the bar in this market condition; the radar below shows what is close.</div>`}</section>`;
   h += pacePanel() + positionsSection();
   h += `<section class="section"><div class="section-head"><h2>Performance</h2><span class="meta">Your real fills, after fees</span></div>
     <div class="grid g-kpi">
@@ -869,9 +871,10 @@ function learningSection() {
     <p class="small muted">Each graded alert counts double a backtest trade when the win odds are re-estimated, so the grading follows what is working now.</p></section>`;
 }
 function researchSection() {
-  const R = [...S.research].sort((a, b) => String(b.tested_at).localeCompare(String(a.tested_at)));
+  const R = S.research.filter((r) => !r.archive).sort((a, b) => String(b.tested_at).localeCompare(String(a.tested_at)));
+  const old = S.research.filter((r) => r.archive).reduce((n, r) => n + (r.items || []).length, 0);
   const tone = { candidate: "good", watch: "info", redundant: "neutral", rejected: "neutral", superseded: "warn" };
-  return `<section class="section"><div class="section-head"><h2>Research log</h2><span class="meta">${R.length} idea${R.length === 1 ? "" : "s"} tested · new ones every day, including the desk's own designs</span></div>
+  return `<section class="section"><div class="section-head"><h2>Research log</h2><span class="meta">${R.length + old} idea${R.length + old === 1 ? "" : "s"} tested${old ? ` (${old} older rejected ones archived, still checked for duplicates)` : ""} · new ones every day, including the desk's own designs</span></div>
     ${R.length ? `<div class="grid g-research">${R.map((r) => `<div class="panel idea"><div class="row"><h3>${esc(r.label || r.id)}</h3>${pill(tone[r.verdict] || "neutral", r.verdict)}${r.own_design ? `<span class="tag">Own design</span>` : ""}${S.params?.custom?.[r.id] && !S.params?.retired?.[r.id] ? `<span class="tag">Live</span>` : ""}${S.params?.retired?.[r.id] ? `<span class="tag">Retired</span>` : ""}</div>
       <div class="small">${esc(r.about || r.spec?.about || "")}</div><div class="small muted">${esc(r.summary || "")}</div><div class="small muted">${esc(r.family || "")} · tested ${dPT(r.tested_at)}</div></div>`).join("")}</div>`
       : `<div class="empty">The daily learning run tests its first ideas after the next daily close: a backlog of ten is queued, and at least one new own design is added every day.</div>`}</section>`;

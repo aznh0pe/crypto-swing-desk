@@ -222,6 +222,56 @@ def main():
     old = {t: _sc(t, m) for t, m in [("2026-11-27T19:21:00Z", "check"), ("2026-11-28T01:21:50Z", "close"), ("2026-11-28T03:21:00Z", "check"),
                                      ("2026-11-28T13:21:00Z", "check"), ("2026-11-28T19:21:00Z", "check")]}     # the night the times moved
     assert L.run_health({"scans": old}, {}, hok, pd.Timestamp("2026-11-29 00:16"))["missed"] == []
+    # 10f. long-term memory: the research digest stays small, old rejected ideas are archived, and nothing is forgotten
+    from engine import lessons as LS, maintain as MT
+    lt = pathlib.Path(tempfile.mkdtemp()) / "state"
+    shutil.copytree(st, lt)
+    (lt / "research").mkdir(exist_ok=True)
+    day = lambda k: str((pd.Timestamp("2026-12-20") - pd.Timedelta(days=k)).date()) + "T00:20:00Z"
+    ideas = {"R_OLD_REJECT": ("rejected", 40), "R_OLD_REDUNDANT": ("redundant", 25), "R_NEW_REJECT": ("rejected", 3), "R_OLD_WATCH": ("watch", 40), "R_OLD_CANDIDATE": ("candidate", 60)}
+    for k, (v, age) in ideas.items():
+        (lt / "research" / f"{k}.json").write_text(json.dumps({"id": k, "label": k.title(), "family": "Dip", "verdict": v, "summary": "s " * 200, "tested_at": day(age), "signature": "sig-" + k}))
+    (lt / "research_results").mkdir(exist_ok=True)
+    (lt / "research_results" / "R_OLD_REJECT-2026-11-10.json").write_text(json.dumps({"id": "R_OLD_REJECT-2026-11-10", "idea": "R_OLD_REJECT"}))
+    (lt / "learning" / "lessons.json").write_text(json.dumps({"id": "lessons", "items": [{"n": n, "date": "2026-10-01" if n < 4 else "2026-12-19", "topic": "research method",
+                                                                                         "lesson": f"Lesson number {n} about dips.", "evidence": "e " * 300} for n in range(1, 6)]}))
+    dg = RS.digest(PF.load_state(lt), w / "dg", "2026-12-20")
+    assert dg["tested"]["count"] >= 5 and {i["id"] for i in dg["tested"]["open"]} >= {"R_OLD_WATCH", "R_OLD_CANDIDATE"}
+    assert [i["id"] for i in dg["tested"]["recent"]] == ["R_NEW_REJECT"] and len(dg["tested"]["recent"][0]["summary"]) < 240
+    assert len(dg["lessons"]) == 5 and "evidence" not in dg["lessons"][0] and len(json.loads((w / "dg" / "tested_all.json").read_text())) == dg["tested"]["count"]
+    bad = w / "pr_bad.json"; bad.write_text(json.dumps([{"topic": "research method", "principle": "Plain dips need stress or a surging Bitcoin to clear the bar.", "from": [1, 2]}]))
+    assert not LS.principles(lt, w / "pr0", bad, 3)["saved"]                                    # lesson 3 would be dropped: refused
+    good = w / "pr_good.json"; good.write_text(json.dumps([{"topic": "research method", "principle": "Plain dips need stress or a surging Bitcoin to clear the bar.", "from": [1, 2, 3]}]))
+    assert LS.principles(lt, w / "pr1", good, 3)["saved"]
+    shutil.copy(w / "pr1" / "docs" / "learning" / "principles.json", lt / "learning" / "principles.json")
+    dg = RS.digest(PF.load_state(lt), w / "dg2", "2026-12-20")
+    assert len(dg["principles"]) == 1 and [i["n"] for i in dg["lessons"]] == [4, 5]          # consolidated lessons give way to their principle
+    ar = RS.archive(lt, w / "ar", "2026-12-20")
+    assert ar["archived"] == 2 and ar["archive_docs"] == ["_archive-2026-11"] and ar["deletes"] == 3, ar      # the watch idea is 40 days old (90 needed), the candidate is never archived
+    for wr in json.loads((w / "ar" / "writes.json").read_text()):
+        shutil.copy(wr["file_path"], lt / wr["collection"] / f"{wr['doc_id']}.json")
+    for d in json.loads((w / "ar" / "deletes.json").read_text()):
+        (lt / d["collection"] / f"{d['doc_id']}.json").unlink()
+    after = PF.load_state(lt)
+    assert after["research"]["R_OLD_REJECT"]["archived"] and after["research"]["R_OLD_REJECT"]["signature"] == "sig-R_OLD_REJECT" and "R_OLD_CANDIDATE" in after["research"]
+    assert RS.digest(after, w / "dg3", "2026-12-20")["tested"]["count"] == dg["tested"]["count"]              # every idea is still known
+    assert RS.archive(lt, w / "ar2", "2026-12-20")["archived"] == 0                                           # and nothing is archived twice
+    # 10g. growth is measured every night, and a stalled check-in is reported
+    cp = L.capacity(lt)
+    assert cp["collections"]["research"]["docs"] >= 3 and not cp["warnings"], cp
+    (lt / "learning" / "big.json").write_text(json.dumps({"id": "big", "x": "y" * 500_000}))
+    assert any("big" in x for x in L.capacity(lt)["warnings"])
+    (lt / "learning" / "big.json").unlink()
+    assert L.desk_checkin({"learning": {}}, hn) is None and L.desk_checkin({"learning": {"desk_checkin": {"last_at": "2026-12-01T00:33:00Z"}}}, hn) is None
+    assert "restart the daily check-in" in L.desk_checkin({"learning": {"desk_checkin": {"last_at": "2026-11-28T00:33:00Z"}}}, hn)
+    # 10h. the weekly maintenance run writes the month's report in the first week of a month
+    (lt / "trades").mkdir(exist_ok=True)
+    (lt / "trades" / "t_m1.json").write_text(json.dumps({"id": "t_m1", "status": "closed", "ticker": "AAA", "strategy": "DIP_UPTREND", "exit_at": "2026-11-20T01:00:00Z", "exit_price": 11, "pnl": 12.5, "pnl_pct": 4.1, "fee_in": 0.5, "fee_out": 0.5}))
+    (lt / "trades" / "t_m2.json").write_text(json.dumps({"id": "t_m2", "status": "closed", "ticker": "BBB", "strategy": "DIP_UPTREND", "exit_at": "2026-11-22T01:00:00Z", "exit_price": 9, "pnl": -4.0, "pnl_pct": -2.0, "fee_in": 0.5, "fee_out": 0.5}))
+    mr = MT.run(w / "data", lt, w / "mt", today="2026-12-03")
+    assert mr["monthly"]["month"] == "2026-11" and any("1 of 2 won" in x and "+8.50" in x for x in mr["monthly"]["lines"]), mr["monthly"]
+    assert (w / "mt" / "report.md").exists() and json.loads((w / "mt" / "writes.json").read_text())[0]["doc_id"] == "2026-11-month"
+    assert MT.run(w / "data", lt, w / "mt2", today="2026-12-17")["monthly"] is None
     # 10d. the miner runs end to end and every candidate it returns is a spec the rule language accepts
     mined = MN.mine(w / "data", st, top=3)
     assert {"candidates", "passed", "thinnest_condition"} <= set(mined)
