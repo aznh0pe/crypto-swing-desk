@@ -36,10 +36,13 @@
    "note": "Second research session of the day, added 2026-11-28: runs the miner (engine/mine.py), clears backlog seeds, designs for every market condition first and today's market second, promotes what passes. No review, no scan."
   }
  },
- "prompts_synced": "2026-11-28 23:34 UTC: scan prompt updated on the live task (email after every run, pre-close wording, next-scan line). Learning and calibration: schedule wording fixed in the generator, live tasks to be synced.",
+ "prompts_synced": "2026-11-29: scan (23:34 UTC Nov 28), calibration (01:08 UTC) and learning (04:32 UTC) live prompts all match ops/generated.",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
  },
- "scan_task_note": "2026-11-17: scan task recreated with email notifications on (push + email); the old task trig_01Ep68rdKc8UqGnPGLMPKNzU is disabled, kept for its run history."
+ "scan_task_note": "2026-11-17: scan task recreated with email notifications on (push + email); the old task trig_01Ep68rdKc8UqGnPGLMPKNzU is disabled, kept for its run history.",
+ "open_items": [
+  "The live learning and calibration tasks are scheduled in Pacific time (CRON_TZ=America/Los_Angeles 15 16 / 40 16), the scans in UTC. Same moment in winter; from the March 2027 clock change they would run an hour early against the 00:00 UTC close (before the daily-close scan). Switch both to UTC crons (15 0 / 40 0) before then; needs the user's yes, since it changes a task's schedule."
+ ]
 }
