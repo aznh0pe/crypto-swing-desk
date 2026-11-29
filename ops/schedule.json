@@ -41,16 +41,24 @@
    "cron_utc": "20 12 * * 0",
    "pacific_winter": "Sunday 4:20 AM",
    "prompt": "ops/generated/maintain.md",
-   "notify": "push on problems and when a monthly report is ready",
-   "note": "Added 2026-11-29: packs old rejected research into monthly archive documents, measures the size of the records, consolidates lessons into principles, writes the monthly report in the first week of a month."
+   "notify": "push on problems only",
+   "note": "Added 2026-11-29: packs old rejected research (14 days) and old daily journals (90 days) into monthly archive documents, logs the whole database and its months of runway, consolidates lessons into principles."
   },
   "checkin": {
    "id": "a one-shot message into the Crypto Swing Desk chat, rescheduled by each check-in",
    "utc": "00:32 daily",
    "heartbeat": "learning/desk_checkin.last_at; the review alerts the user when it is over 50 hours old"
+  },
+  "monthly": {
+   "id": "trig_01LFLkQ5gLFmGtf3dWBAC3us",
+   "cron_utc": "40 11 1 * *",
+   "pacific_winter": "3:40 AM on the 1st",
+   "prompt": "ops/generated/monthly.md",
+   "notify": "push + email (the final message is the report)",
+   "note": "Added 2026-11-29 at the user's request: the report for the month just ended, emailed. Email can only be chosen when a task is created, hence its own task."
   }
  },
- "prompts_synced": "2026-11-29: scan, learning, calibration, research and maintenance live prompts all match ops/generated.",
+ "prompts_synced": "2026-11-29 06:21 UTC: scan, learning, calibration, research, maintenance and monthly live prompts all match ops/generated.",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
