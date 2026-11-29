@@ -1,5 +1,5 @@
 {
- "about": "Every scheduled task of the Crypto Swing Desk. Cron times are UTC, so the runs stay aligned with the 00:00 UTC daily close all year (Pacific times shift an hour in summer). After changing a prompt in ops/build_prompts.py, run it and update the task with the generated file.",
+ "about": "Every scheduled task of the Crypto Swing Desk. Every cron is UTC, so the runs stay aligned with the 00:00 UTC daily close all year; Pacific times are worked out from these wherever they are shown and move an hour with the clocks. After changing a prompt in ops/build_prompts.py, run it and update the live task with the generated file in the same sitting.",
  "dashboard": "https://claude.ai/artifact/WegWWtq9MtYa7uVz3FLiH3",
  "tasks": {
   "scan": {
@@ -17,15 +17,16 @@
    "cron_utc": "15 0 * * *",
    "pacific_winter": "4:15 PM",
    "prompt": "ops/generated/learning.md",
-   "notify": "push on problems only"
+   "notify": "push on problems only",
+   "note": "Live cron switched from Pacific time to UTC on 2026-11-29."
   },
   "calibration": {
    "id": "trig_01HJEqLNJWYVW7kUmx2oaHpw",
    "cron_utc": "40 0 * * *",
-   "pacific_winter": "4:40 PM daily, after the daily review",
+   "pacific_winter": "4:40 PM",
    "prompt": "ops/generated/weekly.md",
    "notify": "push on problems only",
-   "note": "Was weekly until 2026-11-20; now daily so research promoted at 01:25 UTC is graded and can alert the same night. Fires the scan task when the book changed."
+   "note": "Daily since 2026-11-20. Live cron switched from Pacific time to UTC on 2026-11-29. Tickets already sent are never changed by it."
   },
   "research": {
    "id": "trig_011jXmxrN4w8GuMN76dQEpu2",
@@ -34,15 +35,27 @@
    "prompt": "ops/generated/research.md",
    "notify": "push on problems only",
    "note": "Second research session of the day, added 2026-11-28: runs the miner (engine/mine.py), clears backlog seeds, designs for every market condition first and today's market second, promotes what passes. No review, no scan."
+  },
+  "maintenance": {
+   "id": "trig_01SooBM3DtS9MVqhQUAWm5K4",
+   "cron_utc": "20 12 * * 0",
+   "pacific_winter": "Sunday 4:20 AM",
+   "prompt": "ops/generated/maintain.md",
+   "notify": "push on problems and when a monthly report is ready",
+   "note": "Added 2026-11-29: packs old rejected research into monthly archive documents, measures the size of the records, consolidates lessons into principles, writes the monthly report in the first week of a month."
+  },
+  "checkin": {
+   "id": "a one-shot message into the Crypto Swing Desk chat, rescheduled by each check-in",
+   "utc": "00:32 daily",
+   "heartbeat": "learning/desk_checkin.last_at; the review alerts the user when it is over 50 hours old"
   }
  },
- "prompts_synced": "2026-11-29: scan (23:34 UTC Nov 28), calibration (01:08 UTC) and learning (04:32 UTC) live prompts all match ops/generated.",
+ "prompts_synced": "2026-11-29: scan, learning, calibration, research and maintenance live prompts all match ops/generated.",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
  },
  "scan_task_note": "2026-11-17: scan task recreated with email notifications on (push + email); the old task trig_01Ep68rdKc8UqGnPGLMPKNzU is disabled, kept for its run history.",
- "open_items": [
-  "The live learning and calibration tasks are scheduled in Pacific time (CRON_TZ=America/Los_Angeles 15 16 / 40 16), the scans in UTC. Same moment in winter; from the March 2027 clock change they would run an hour early against the 00:00 UTC close (before the daily-close scan). Switch both to UTC crons (15 0 / 40 0) before then; needs the user's yes, since it changes a task's schedule."
- ]
+ "open_items": [],
+ "plan": "docs/OPERATING_PLAN.md (project doc: Long-Term Operating Plan) and docs/ROADMAP.md"
 }
