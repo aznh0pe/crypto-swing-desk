@@ -286,7 +286,9 @@ def main():
     assert db["documents_per_month"] == round(3000 / 90 * 30.4) and db["documents_months_to_70pct"] == round((17500 - 4000) / (3000 / 90 * 30.4), 1) and not db["warnings"], db
     assert json.loads((w / "wk" / "docs" / "learning" / "capacity_log.json").read_text())["items"][-1] == {"date": "2027-03-01", "documents": 4000, "bytes": 17_000_000}
     assert MT.run(w / "data", lt, w / "wk2", today="2027-03-01", usage={"docs": 13000, "bytes": 17_000_000, "max_docs": 25000, "max_bytes": 100_000_000})["database"]["warnings"]
-    assert MT.run(w / "data", lt, w / "wk3", today="2027-03-01")["database"]["known"] is False
+    r3 = MT.run(w / "data", lt, w / "wk3", today="2027-03-01")                                  # no usage figures: counted from the export, so the log has no gap
+    assert r3["database"]["estimated"] and r3["database"]["documents"] == sum(c["docs"] for c in r3["capacity"]["collections"].values()) and r3["database"]["max_documents"] == 25000
+    assert json.loads((w / "wk3" / "docs" / "learning" / "capacity_log.json").read_text())["items"][-1]["estimated"] is True
     # 10d. the miner runs end to end and every candidate it returns is a spec the rule language accepts
     mined = MN.mine(w / "data", st, top=3)
     assert {"candidates", "passed", "thinnest_condition"} <= set(mined)

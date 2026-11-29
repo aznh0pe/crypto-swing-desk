@@ -30,6 +30,7 @@ JOURNAL_KEEP_DAYS = 90    # daily journals older than this are packed into month
 JOURNAL_CHUNK = 45        # journal entries per archive document
 USE_WARN = 0.5            # warn when the database is this full
 RUNWAY_WARN_MONTHS = 12   # or when it would be 70% full within this many months at the present rate
+DB_MAX_DOCS, DB_MAX_BYTES = 25_000, 100_000_000     # the database's limits (as reported on 29 Nov 2026), used when a run cannot read them
 
 
 def _rec(rows: list, pnl_key: str | None = None) -> dict:
@@ -182,13 +183,13 @@ def archive_journal(st: dict, out: pathlib.Path, now: pd.Timestamp) -> dict:
     return {"docs": docs, "deletes": [{"collection": "journal", "doc_id": k} for k, _ in moved], "archived": len(moved), "archive_docs": [d[1] for d in docs]}
 
 
-def database(st: dict, now: pd.Timestamp, docs_n=None, bytes_n=None, max_docs=None, max_bytes=None) -> tuple:
+def database(st: dict, now: pd.Timestamp, docs_n=None, bytes_n=None, max_docs=None, max_bytes=None, estimated: bool = False) -> tuple:
     """The whole database against its limits, logged every week, with the months left at the present rate of growth."""
     log = dict(st["learning"].get("capacity_log") or {"id": "capacity_log", "items": []})
     items = [i for i in (log.get("items") or []) if i.get("date") != str(now.date())]
     if docs_n is None or bytes_n is None:
         return None, {"known": False, "note": "The run could not read the database's usage this week."}
-    items.append({"date": str(now.date()), "documents": int(docs_n), "bytes": int(bytes_n)})
+    items.append({"date": str(now.date()), "documents": int(docs_n), "bytes": int(bytes_n), **({"estimated": True} if estimated else {})})
     items = sorted(items, key=lambda i: i["date"])[-520:]
     log.update({"id": "capacity_log", "items": items, "max_documents": max_docs, "max_bytes": max_bytes, "updated_at": C.now_iso()})
     res = {"known": True, "documents": int(docs_n), "bytes": int(bytes_n), "max_documents": max_docs, "max_bytes": max_bytes, "warnings": []}
@@ -218,8 +219,14 @@ def run(data_dir, state_dir, out_dir, today: str | None = None, usage: dict | No
     docs, res = [], {"today": str(now.date())}
     # 1. how big the records are, and how long the database lasts
     res["capacity"] = L.capacity(state_dir)
-    u = usage or {}
-    log, res["database"] = database(st, now, u.get("docs"), u.get("bytes"), u.get("max_docs"), u.get("max_bytes"))
+    u, est = dict(usage or {}), False
+    if (u.get("docs") is None or u.get("bytes") is None) and res["capacity"]["collections"]:
+        # the run could not read the database's own usage figures: count what it exported instead, so the weekly log never has a gap
+        u.update({"docs": sum(c["docs"] for c in res["capacity"]["collections"].values()), "bytes": res["capacity"]["exported_kb"] * 1024})
+        est = True
+    log, res["database"] = database(st, now, u.get("docs"), u.get("bytes"), u.get("max_docs") or DB_MAX_DOCS, u.get("max_bytes") or DB_MAX_BYTES, est)
+    if est:
+        res["database"].update({"estimated": True, "note": "Counted from this run's export because the database's own usage figures could not be read: scans (at most 200 documents) and alerts beyond the newest 1,000 are not in the count."})
     if log:
         docs.append(("learning", "capacity_log", log))
     # 2. pack old daily journals
