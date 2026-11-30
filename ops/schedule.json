@@ -58,7 +58,7 @@
    "note": "Added 2026-11-29 at the user's request: the report for the month just ended, emailed. Email can only be chosen when a task is created, hence its own task."
   }
  },
- "prompts_synced": "2026-11-29 06:21 UTC: scan, learning, calibration, research, maintenance and monthly live prompts all match ops/generated.",
+ "prompts_synced": "2026-11-30 04:29 UTC: scan prompt (Pacific times only in the email) synced; all live prompts match ops/generated.",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
