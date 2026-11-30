@@ -89,9 +89,20 @@ def main():
     mj = json.loads((dpre / "meta.json").read_text())
     mj["generated_utc"] = (now_pre - pd.Timedelta(minutes=6)).tz_localize("UTC").isoformat()
     (dpre / "meta.json").write_text(json.dumps(mj))
+    # the synthetic prices change with the calendar day, so the position this test needs (a coin whose forming bar is
+    # above its 5-day average) is made, not hoped for: C00's forming bar is set 10% above its last four closes
+    for fn, key in (("daily.csv.gz", "date"), ("hourly.csv.gz", "time")):
+        dfp = pd.read_csv(dpre / fn)
+        c0 = dfp[dfp["ticker"] == "C00"]
+        lift = 1.10 * float(pd.read_csv(dpre / "daily.csv.gz").query("ticker == 'C00'")["close"].iloc[-5:-1].mean()) if fn == "daily.csv.gz" else lift
+        last = c0.index[c0[key] == c0[key].max()]
+        dfp.loc[last, ["close", "high"]] = [lift, lift * 1.01]
+        dfp.loc[last, "low"] = dfp.loc[last, ["low", "open"]].min(axis=1).clip(upper=lift)
+        dfp.to_csv(dpre / fn, index=False, compression="gzip")
     wf, _, _ = D.load_daily(dpre, drop_partial=False)
     cf, s5 = wf["close"], wf["close"].rolling(5).mean()
-    up = [tk for tk in cf.columns if tk.startswith("C") and cf[tk].iloc[-1] > s5[tk].iloc[-1]][0]
+    up = "C00"
+    assert cf[up].iloc[-1] > s5[up].iloc[-1]
     held = {"id": "tp1", "ticker": up, "status": "open", "entry_price": float(cf[up].iloc[-1]) * 0.9, "qty": 5, "stop": float(cf[up].iloc[-1]) * 0.5, "target": float(cf[up].iloc[-1]) * 3,
             "hold_max_days": 6, "dyn_exit": "sma5", "entry_at": (now.normalize() - pd.Timedelta(days=2)).isoformat(), "strategy": "DIP_UPTREND"}
     (stp / "trades").mkdir()
@@ -386,6 +397,28 @@ def main():
     src = pathlib.Path(CB.__file__).read_text()
     assert "settled_mask" in src and "passes(x[settled_mask(x)])" in src and "any(verdicts)" in src
     assert "aside.add((zone" in src and "in aside for z_" in src      # near-miss winners never lift the rest of the book
+    # 18b. a zone's record must hold without its best signal days: one or two market-wide bounce days cannot reopen it
+    #      (2026-11-30: a washout day's 93 trades turned eight days old and the zone reopened on 67% unseen, 38% without its two best days)
+    from engine import calibrate as CAL
+    def zframe(unseen_days):
+        rows = []
+        def day(d, n, wins, up, down):
+            for i in range(n):
+                rows.append({"signal_date": pd.Timestamp(d), "ticker": f"C{i}", "strategy": "S1", "tier": "core", "grade": "A+", "filled": True, "reason": "signal",
+                             "ret": up if i < wins else -down, "score": 70.0, "p": 0.7})
+        for k, d in enumerate(pd.bdate_range("2022-01-03", periods=40)):
+            day(d, 10, 4 if k % 2 else 5, 0.02, 0.045)                     # training years: 45% wins, losing
+        for d, (n, wins, up, down) in zip(pd.bdate_range("2025-01-06", periods=len(unseen_days)), unseen_days):
+            day(d, n, wins, up, down)
+        gz = pd.DataFrame(rows)
+        distz = pd.Series(-0.20, index=pd.DatetimeIndex(sorted(gz["signal_date"].unique())))
+        return CAL.apply_zones(gz, {"market": {"btc_dist200": distz}}, {**P0, "split": "2023-01-01"})[1]
+    carried = zframe([(5, 2, 0.03, 0.05)] * 10 + [(100, 90, 0.07, 0.03)] * 2 + [(5, 2, 0.03, 0.05)] * 10)      # 22 days, two bounce days carry it
+    rz = carried["table"]["slide"]
+    assert rz["unseen"]["win_rate"] > 0.66 and rz["unseen"]["avg_ret"] > 0.004 and rz["robust_unseen"]["win_rate"] < 0.5, rz
+    assert carried["blocked"] == ["slide"], carried["blocked"]
+    broad = zframe([(10, 7, 0.05, 0.03)] * 22)                                                                  # the same zone winning on every unseen day stays open
+    assert broad["blocked"] == [] and broad["table"]["slide"]["robust_unseen"]["win_rate"] >= 0.66, broad["table"]["slide"]
     # 19. the regime is read from the newest bar, and cover respects a blocked zone
     import engine.indicators as II
     dd = pd.date_range("2026-01-01", periods=6, freq="D")

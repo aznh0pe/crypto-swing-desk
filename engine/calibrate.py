@@ -235,7 +235,16 @@ def confluence_report(ap: pd.DataFrame, split: str) -> list:
     return out
 
 
-ZONE_RULE = {"min_n": 150, "min_days": 30, "win": 0.58, "avg": 0.004}
+ZONE_RULE = {"min_n": 150, "min_days": 30, "win": 0.58, "avg": 0.004, "drop_days": 0.10}
+
+
+def without_best_days(y: pd.DataFrame, share: float) -> pd.DataFrame:
+    """The same trades without their best signal days: the top `share` of days by total return, at least one day.
+    A market-wide bounce day can carry a hundred trades; a record that only holds with those days is not an edge."""
+    if not len(y):
+        return y
+    d = y.groupby("signal_date")["ret"].sum().sort_values(ascending=False)
+    return y[~y["signal_date"].isin(d.index[:max(1, int(round(share * len(d))))])]
 
 
 def apply_zones(g: pd.DataFrame, ind: dict, P: dict) -> tuple[pd.DataFrame, dict]:
@@ -300,7 +309,15 @@ def apply_zones(g: pd.DataFrame, ind: dict, P: dict) -> tuple[pd.DataFrame, dict
                 row[tag + key] = stat(y)
             verdicts.append(row[tag + "all"]["trades"] >= R["min_n"] and row[tag + "all"]["days"] >= R["min_days"]
                             and bad(row[tag + "all"]) and bad(row[tag + "train"]) and bad(row[tag + "unseen"]))
-        row["blocked"] = bool(any(verdicts))          # blocked if either view says no edge
+        # Third view: the settled record without its best signal days. On 2026-11-30 the zone reopened because one
+        # washout bounce day (93 trades, 90% winners) turned eight days old: unseen data read 67% of 330, but 59% and
+        # a losing average without its best day and 38% without its best two, with the training years at 47%.
+        xs = x[settled_mask(x)]
+        for key, y in (("all", xs), ("train", xs[xs["signal_date"] < cut]), ("unseen", xs[xs["signal_date"] >= cut])):
+            row["robust_" + key] = stat(without_best_days(y, R["drop_days"]))
+        verdicts.append(row["settled_all"]["trades"] >= R["min_n"] and row["settled_all"]["days"] >= R["min_days"]
+                        and bad(row["robust_all"]) and bad(row["robust_train"]) and bad(row["robust_unseen"]))
+        row["blocked"] = bool(any(verdicts))          # blocked if any view says no edge
         if row["blocked"]:
             blocked.append(name)
         table[name] = row
@@ -308,7 +325,7 @@ def apply_zones(g: pd.DataFrame, ind: dict, P: dict) -> tuple[pd.DataFrame, dict
     keep = pd.Series([f"{s}|{t}" in (exempt.get(z) or {}) for z, s, t in zip(g["zone"], g["strategy"], g["tier"])], index=g.index)
     g.loc[(g["grade"] == "A+") & g["zone"].isin(blocked) & ~keep, "grade"] = "A"
     return g, {"blocked": blocked, "table": table, "exempt": exempt, "set_aside": sorted(f"{z}: {k}" for z, k in aside),
-               "rule": f"A zone is blocked when A+ setups there make no real edge (an average trade under +{100 * R['avg']:.1f}% that either loses money or wins under {100 * R['win']:.0f}%), in the training years and on unseen data alike, on {R['min_n']}+ trades over {R['min_days']}+ days. A strategy still trades a blocked zone on a coin tier where its own record there clears the full A+ bar (40+ trades on 15+ days, both periods). Re-tested at every calibration."}
+               "rule": f"A zone is blocked when A+ setups there make no real edge (an average trade under +{100 * R['avg']:.1f}% that either loses money or wins under {100 * R['win']:.0f}%), in the training years and on unseen data alike, on {R['min_n']}+ trades over {R['min_days']}+ days. The record is read three ways (all trades, settled trades, and settled trades without their best tenth of signal days) and the strictest answer wins, so one bounce day cannot reopen a zone. A strategy still trades a blocked zone on a coin tier where its own record there clears the full A+ bar (40+ trades on 15+ days, both periods). Re-tested at every calibration."}
 
 
 def one_per_coin(t: pd.DataFrame) -> pd.DataFrame:
