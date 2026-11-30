@@ -17,6 +17,7 @@ import datetime as dt
 import json
 import math
 import pathlib
+import re
 import traceback
 
 import numpy as np
@@ -33,6 +34,42 @@ from .learn import apply_live
 from .portfolio import funds, load_state, risk_governor, size_position
 
 UTC = dt.timezone.utc
+
+# Everything the user reads is shown in Pacific time (their clock), worked out from UTC so it follows the clock changes.
+# The engine keeps computing in UTC; this runs over the finished text. Stored ISO fields (...T...Z) are left alone.
+_PT = None
+_RE_SPAN = re.compile(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d) to (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC")
+_RE_FULL = re.compile(r"(\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC")
+_RE_BARE = re.compile(r"\b(\d\d:\d\d) UTC")
+
+
+def _pt(day: str, clock: str, with_day: bool = True) -> str:
+    global _PT
+    if _PT is None:
+        from zoneinfo import ZoneInfo
+        _PT = ZoneInfo("America/Los_Angeles")
+    t = dt.datetime.strptime(f"{day} {clock}", "%Y-%m-%d %H:%M").replace(tzinfo=UTC).astimezone(_PT)
+    return t.strftime("%-I:%M %p %Z, %a %b %-d" if with_day else "%-I:%M %p %Z")
+
+
+def pacific(x, ref_day: str | None = None):
+    """Rewrite every UTC time in user-facing text as Pacific time: "2026-12-01 00:00 UTC" becomes "4:00 PM PST, Mon Nov 30",
+    a bare "00:00 UTC" becomes "4:00 PM PST" (for the scan's own day). Works through dicts and lists; the digest's
+    title line keeps its UTC stamp, which the email step reads."""
+    if isinstance(x, dict):
+        return {k: pacific(v, ref_day) for k, v in x.items()}
+    if isinstance(x, list):
+        return [pacific(v, ref_day) for v in x]
+    if not isinstance(x, str) or " UTC" not in x:
+        return x
+    ref = ref_day or dt.datetime.now(UTC).strftime("%Y-%m-%d")
+    def line(l):
+        if l.startswith("CRYPTO SWING DESK |"):
+            return l
+        l = _RE_SPAN.sub(lambda m: f"{_pt(m.group(1), m.group(2))} to {_pt(m.group(3), m.group(4))}", l)
+        l = _RE_FULL.sub(lambda m: _pt(m.group(1), m.group(2)), l)
+        return _RE_BARE.sub(lambda m: _pt(ref, m.group(1), False), l)
+    return "\n".join(line(l) for l in x.split("\n"))
 DYN_TEXT = {"sma5": "Sell at market after any daily close above the 5-day average.",
             "prev_high": "Sell at market after any daily close above the previous day's high.",
             "high7": "Sell at market after a daily close at a 7-day closing high.",
@@ -57,6 +94,7 @@ def _tick(x: float, tick) -> float:
 
 
 def _write(out, writes, op, coll, did, data):
+    data = pacific(data)
     p = out / "docs" / coll / f"{did}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     prev = next((x for x in writes if x["collection"] == coll and x["doc_id"] == did), None)
@@ -745,8 +783,10 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
             "radar": near, "pace": pace, "universe": universe, "catch_up": catch_up, "skipped_setups": skipped_setups, "book": book,
             "notes": notes, "errors": errors, "risk": gov, "funds": fund, "strategies_active": active, "strategies_paused": paused,
             "signal_date": str(day_bar.date()), "engine": version.info(), "params_version": P.get("rev")}
-    scan["headline"] = headline(scan, entries)
-    scan["digest"] = digest(scan, entries, exit_alerts)
+    entries, exit_alerts = pacific(entries), pacific(exit_alerts)
+    scan = pacific(scan)
+    scan["headline"] = pacific(headline(scan, entries))
+    scan["digest"] = pacific(digest(scan, entries, exit_alerts))
     _write(out, writes, "set", "scans", scan_id, scan)
     (out / "scan.json").write_text(json.dumps(clean({"scan": scan, "entries": entries, "exit_alerts": exit_alerts}), indent=1, default=str))
     (out / "writes.json").write_text(json.dumps(writes, indent=1))
@@ -892,6 +932,8 @@ def apply_news(out_dir, verdicts: list[str], issues: list[str], notes: list[str]
         scan["digest"] += "\n\nWithdrawn after the news check: " + "; ".join(f"{e['ticker']} ({e['withdrawn_reason']})" for e in wd)
     if scan.get("run_notes"):
         scan["digest"] += "\n\nHow this run went (nothing to act on): " + " ".join(scan["run_notes"])
+    scan["headline"], scan["digest"] = pacific(scan["headline"]), pacific(scan["digest"])
+    entries = pacific(entries)
     for e in entries:
         f = out / "docs" / "alerts" / f"{e['id']}.json"
         if f.exists():

@@ -116,7 +116,13 @@ def main():
     pos = {p_["trade_id"]: p_ for p_ in jp["scan"]["positions"]}
     assert pos["tp1"]["code"] == "EXIT_RULE" and pos["tp1"].get("pre") and "before the close" in pos["tp1"]["label"], pos["tp1"]
     assert pos["tp2"]["code"] == "HOLD", pos["tp2"]["code"]                      # only the tested 5-day-average exit is called before the close
-    assert "PRE-CLOSE SCAN" in jp["scan"]["digest"] and "PLACE BEFORE 00:00 UTC" in jp["scan"]["digest"]
+    assert "PRE-CLOSE SCAN" in jp["scan"]["digest"] and "PLACE BEFORE" in jp["scan"]["digest"]
+    # 6c. every time the user reads is in Pacific time (user, 29 Nov): no UTC after the digest's title line, in the headline or in a ticket
+    assert " UTC" not in jp["scan"]["digest"].split("\n", 1)[1] and " UTC" not in jp["scan"]["headline"] and jp["scan"]["digest"].split("\n")[0].endswith(" UTC")
+    assert all(" UTC" not in json.dumps([e["order"], e.get("after_fill"), e.get("why")]) and (" PST" in e["order"] or " PDT" in e["order"]) for e in jp["entries"])
+    assert SC.pacific("cancel if unfilled by 2026-12-01 00:00 UTC; close at 00:00 UTC", "2026-11-30") == "cancel if unfilled by 4:00 PM PST, Mon Nov 30; close at 4:00 PM PST"
+    assert SC.pacific("Order good from 2026-07-01 00:00 to 2026-07-02 00:00 UTC.") == "Order good from 5:00 PM PDT, Tue Jun 30 to 5:00 PM PDT, Wed Jul 1."
+    assert SC.pacific({"valid_until": "2026-12-01T00:00:00Z"}) == {"valid_until": "2026-12-01T00:00:00Z"}
     (stp / "alerts").mkdir()
     for x in json.loads((w / "pre1" / "writes.json").read_text()):
         if x["collection"] == "alerts":
