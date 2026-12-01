@@ -1,6 +1,6 @@
 # Crypto Swing Desk - Long-Term Operating Plan
 
-How the desk runs, learns and keeps its records with no end date. Written 29 Nov 2026. This is the first document a new session should read, followed by "Mistakes and Standing Rules". The Playbook's rules for trading still hold; its sections "The nightly order", "Standing research priorities" and "The book" date from 22 Nov 2026 and are replaced by this plan (schedule, research order) and by the dashboard's Strategy lab (the live book) until the Playbook is rewritten (roadmap item 0).
+How the desk runs, learns and keeps its records with no end date. Written 29 Nov 2026. This is the first document a new session should read, followed by "Mistakes and Standing Rules". The Playbook holds the trading rules and was rewritten on 1 Dec 2026 to match this plan.
 
 ## 1. What the desk is for
 
