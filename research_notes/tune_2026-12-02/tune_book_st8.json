@@ -1,0 +1,1507 @@
+{
+ "holdout_from": "2026-03-01",
+ "split": "2023-01-01",
+ "variants_tried": 520,
+ "leads": [
+  {
+   "id": "R_TUNED_MARKET_WASHOUT_N053",
+   "parent": "R_MARKET_WASHOUT",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "open|t0.5/s3/3d",
+   "gained": [
+    "core|bear_stress",
+    "wide|bear_stress"
+   ],
+   "holdout": {
+    "n": 376,
+    "days": 3,
+    "win": 0.782,
+    "avg": 0.019,
+    "day_win": 1.0
+   },
+   "held": true,
+   "already_tested": false,
+   "score": 10.744,
+   "cells": {
+    "core|bear_stress": {
+     "train": {
+      "n": 967,
+      "days": 51,
+      "win": 0.723,
+      "avg": 0.0209,
+      "day_win": 0.608
+     },
+     "unseen": {
+      "n": 591,
+      "days": 16,
+      "win": 0.723,
+      "avg": 0.0061,
+      "day_win": 0.75
+     },
+     "holdout": {
+      "n": 90,
+      "days": 3,
+      "win": 0.9,
+      "avg": 0.0282,
+      "day_win": 1.0
+     },
+     "robust_unseen_win": 0.681
+    },
+    "wide|bear_stress": {
+     "train": {
+      "n": 956,
+      "days": 33,
+      "win": 0.694,
+      "avg": 0.0137,
+      "day_win": 0.636
+     },
+     "unseen": {
+      "n": 1538,
+      "days": 16,
+      "win": 0.743,
+      "avg": 0.0137,
+      "day_win": 0.75
+     },
+     "holdout": {
+      "n": 286,
+      "days": 3,
+      "win": 0.745,
+      "avg": 0.016,
+      "day_win": 1.0
+     },
+     "robust_unseen_win": 0.708
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_MARKET_WASHOUT_N053",
+    "label": "Whole-Market Washout, Tuned: The next open, a 0.5 ATR target",
+    "family": "Market-stress reversal",
+    "about": "Tuned from R_MARKET_WASHOUT (Whole-Market Washout) by engine.tune on 2026-12-01: the same signal traded with the next open and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Bear-market selloff: training 72% of 967, unseen 72% of 591; wide Bear-market selloff: training 69% of 956, unseen 74% of 1538. Holdout from 2026-03-01, never seen while choosing: 376 trades won 78% at +1.9% a trade.",
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_MARKET_WASHOUT (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    },
+    "universe": "all",
+    "conditions": [
+     "washed >= {w}",
+     "rsi2 < 15",
+     "ret3 <= -0.06"
+    ],
+    "entry": {
+     "kind": "open_next"
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "exit": "none",
+    "max_hold": 3,
+    "valid_days": 1,
+    "params": {
+     "w": 0.85,
+     "k": 0.5
+    },
+    "grid": {},
+    "market_conditions": [
+     "bear_stress"
+    ]
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_BEAR_OVERSOLD_MAJORS_O053",
+   "parent": "R_BEAR_OVERSOLD_MAJORS",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "own|t0.5/s3/3d",
+   "gained": [
+    "core|bear_stress"
+   ],
+   "holdout": {
+    "n": 38,
+    "days": 7,
+    "win": 0.789,
+    "avg": 0.0209,
+    "day_win": 0.429
+   },
+   "held": true,
+   "already_tested": false,
+   "score": 4.234,
+   "cells": {
+    "core|bear_stress": {
+     "train": {
+      "n": 220,
+      "days": 80,
+      "win": 0.732,
+      "avg": 0.0272,
+      "day_win": 0.675
+     },
+     "unseen": {
+      "n": 104,
+      "days": 19,
+      "win": 0.74,
+      "avg": 0.0318,
+      "day_win": 0.632
+     },
+     "holdout": {
+      "n": 38,
+      "days": 7,
+      "win": 0.789,
+      "avg": 0.0209,
+      "day_win": 0.429
+     },
+     "robust_unseen_win": 0.675
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_BEAR_OVERSOLD_MAJORS_O053",
+    "label": "Bear-Market Oversold Majors, Tuned: Its own entry, a 0.5 ATR target",
+    "family": "Mean reversion",
+    "about": "Tuned from R_BEAR_OVERSOLD_MAJORS (Bear-Market Oversold Majors) by engine.tune on 2026-12-01: the same signal traded with its own entry and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Bear-market selloff: training 73% of 220, unseen 74% of 104. Holdout from 2026-03-01, never seen while choosing: 38 trades won 79% at +2.1% a trade.",
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_BEAR_OVERSOLD_MAJORS (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    },
+    "universe": "majors",
+    "conditions": [
+     "btc_above200 < 0.5",
+     "dist20 <= {d}",
+     "rsi2 < 10",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - {k}*atr10"
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "exit": "none",
+    "max_hold": 3,
+    "valid_days": 1,
+    "params": {
+     "d": -0.15,
+     "k": 0.25
+    },
+    "grid": {},
+    "market_conditions": [
+     "bear_stress"
+    ]
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_SELLOFF_CALMS_STRETCHED_N053",
+   "parent": "R_SELLOFF_CALMS_STRETCHED",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "open|t0.5/s3/3d",
+   "gained": [
+    "core|bear_calm"
+   ],
+   "holdout": {
+    "n": 15,
+    "days": 4,
+    "win": 0.867,
+    "avg": 0.0274,
+    "day_win": 0.75
+   },
+   "held": true,
+   "already_tested": false,
+   "score": 3.472,
+   "cells": {
+    "core|bear_calm": {
+     "train": {
+      "n": 58,
+      "days": 15,
+      "win": 0.776,
+      "avg": 0.022,
+      "day_win": 0.8
+     },
+     "unseen": {
+      "n": 50,
+      "days": 11,
+      "win": 0.74,
+      "avg": 0.0291,
+      "day_win": 0.727
+     },
+     "holdout": {
+      "n": 15,
+      "days": 4,
+      "win": 0.867,
+      "avg": 0.0274,
+      "day_win": 0.75
+     },
+     "robust_unseen_win": 0.636
+    }
+   },
+   "spec": {
+    "conditions": [
+     "stress < 0.5",
+     "rsum(stress, 5) >= 3",
+     "btc_above200 < 0.5",
+     "rsi2 < {r}",
+     "dist20 <= {d}",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "family": "Regime shift",
+    "grid": {},
+    "label": "Stretched Coin as a Bear Selloff Calms, Tuned: The next open, a 0.5 ATR target",
+    "max_hold": 3,
+    "params": {
+     "d": -0.2,
+     "r": 20
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "universe": "all",
+    "valid_days": 1,
+    "id": "R_TUNED_SELLOFF_CALMS_STRETCHED_N053",
+    "about": "Tuned from R_SELLOFF_CALMS_STRETCHED (Stretched Coin as a Bear Selloff Calms) by engine.tune on 2026-12-01: the same signal traded with the next open and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Quiet bear market: training 78% of 58, unseen 74% of 50. Holdout from 2026-03-01, never seen while choosing: 15 trades won 87% at +2.7% a trade.",
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_SELLOFF_CALMS_STRETCHED (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    },
+    "market_conditions": [
+     "bear_calm"
+    ]
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_POWER_DAY_D053",
+   "parent": "POWER_DAY",
+   "parent_kind": "book",
+   "parent_enabled": false,
+   "variant": "deep|t0.5/s3/3d",
+   "gained": [
+    "core|bull_stress"
+   ],
+   "holdout": {
+    "n": 18,
+    "days": 7,
+    "win": 0.722,
+    "avg": 0.0227,
+    "day_win": 0.857
+   },
+   "held": true,
+   "already_tested": false,
+   "score": 3.469,
+   "cells": {
+    "core|bull_stress": {
+     "train": {
+      "n": 29,
+      "days": 16,
+      "win": 0.793,
+      "avg": 0.0293,
+      "day_win": 0.875
+     },
+     "unseen": {
+      "n": 72,
+      "days": 35,
+      "win": 0.75,
+      "avg": 0.0367,
+      "day_win": 0.686
+     },
+     "holdout": {
+      "n": 18,
+      "days": 7,
+      "win": 0.722,
+      "avg": 0.0227,
+      "day_win": 0.857
+     },
+     "robust_unseen_win": 0.71
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_POWER_DAY_D053",
+    "label": "Power-Day Pullback, Tuned: A bid 0.3 ATR under the close, a 0.5 ATR target",
+    "family": "Momentum ignition",
+    "about": "Tuned from POWER_DAY (Power-Day Pullback) by engine.tune on 2026-12-01: the same signal traded with a bid 0.3 ATR under the close and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Shake-out in a bull market: training 79% of 29, unseen 75% of 72. Holdout from 2026-03-01, never seen while choosing: 18 trades won 72% at +2.3% a trade.",
+    "universe": "all",
+    "conditions": [
+     "rmax(ret1, 4) >= {pop}",
+     "ret1 < 0.03",
+     "close > sma50",
+     "close > rmin(low, 4) + 0.5*(rmax(high, 4) - rmin(low, 4))",
+     "rmax(vol_ratio, 4) >= 2.5",
+     "btc_above50 > 0.5",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "exit": "none",
+    "max_hold": 3,
+    "valid_days": 1,
+    "params": {
+     "pop": 0.15,
+     "k": 0.75,
+     "tgt": 2.0
+    },
+    "grid": {},
+    "market_conditions": [
+     "bull_stress"
+    ],
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from POWER_DAY (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    }
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_STRONG_BULL_DIP_N053",
+   "parent": "R_STRONG_BULL_DIP",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "open|t0.5/s3/3d",
+   "gained": [
+    "wide|bull_stress"
+   ],
+   "holdout": {
+    "n": 47,
+    "days": 7,
+    "win": 0.426,
+    "avg": -0.0352,
+    "day_win": 0.143
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 5.066,
+   "cells": {
+    "wide|bull_stress": {
+     "train": {
+      "n": 35,
+      "days": 15,
+      "win": 0.857,
+      "avg": 0.02,
+      "day_win": 0.733
+     },
+     "unseen": {
+      "n": 374,
+      "days": 26,
+      "win": 0.842,
+      "avg": 0.0289,
+      "day_win": 0.731
+     },
+     "holdout": {
+      "n": 47,
+      "days": 7,
+      "win": 0.426,
+      "avg": -0.0352,
+      "day_win": 0.143
+     },
+     "robust_unseen_win": 0.707
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_STRONG_BULL_DIP_N053",
+    "label": "Dip in a Surging Bull, Tuned: The next open, a 0.5 ATR target",
+    "family": "Mean reversion",
+    "about": "Tuned from R_STRONG_BULL_DIP (Dip in a Surging Bull) by engine.tune on 2026-12-01: the same signal traded with the next open and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: wide Shake-out in a bull market: training 86% of 35, unseen 84% of 374. Holdout from 2026-03-01, never seen while choosing: 47 trades won 43% at -3.5% a trade.",
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_STRONG_BULL_DIP (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    },
+    "universe": "all",
+    "conditions": [
+     "rsi2 < {r}",
+     "ret3 <= -0.05",
+     "btc_ret30 >= {m}",
+     "btc_above200 > 0.5",
+     "btc_dist50 <= {cap}",
+     "is_core < 0.5"
+    ],
+    "entry": {
+     "kind": "open_next"
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "exit": "none",
+    "max_hold": 3,
+    "valid_days": 1,
+    "params": {
+     "r": 20,
+     "m": 0.18,
+     "k": 0.25,
+     "cap": 0.25
+    },
+    "grid": {},
+    "rev": 2,
+    "market_conditions": [
+     "bull_stress"
+    ]
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_ALT_CAPITULATION_CX",
+   "parent": "R_ALT_CAPITULATION",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "close|own",
+   "gained": [
+    "core|bull_stress"
+   ],
+   "holdout": {
+    "n": 0,
+    "days": 0,
+    "win": null,
+    "avg": null,
+    "day_win": null
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 4.746,
+   "cells": {
+    "core|bull_stress": {
+     "train": {
+      "n": 205,
+      "days": 11,
+      "win": 0.766,
+      "avg": 0.0504,
+      "day_win": 1.0
+     },
+     "unseen": {
+      "n": 285,
+      "days": 9,
+      "win": 0.8,
+      "avg": 0.0617,
+      "day_win": 0.889
+     },
+     "holdout": {
+      "n": 0,
+      "days": 0,
+      "win": null,
+      "avg": null,
+      "day_win": null
+     },
+     "robust_unseen_win": 0.786
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_ALT_CAPITULATION_CX",
+    "label": "Alt-Market Capitulation, Tuned: A bid at the close, its own exit",
+    "family": "Market-stress reversal",
+    "about": "Tuned from R_ALT_CAPITULATION (Alt-Market Capitulation) by engine.tune on 2026-12-01: the same signal traded with a bid at the close and its own exit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Shake-out in a bull market: training 77% of 205, unseen 80% of 285. Holdout from 2026-03-01, never seen while choosing: 0 trades won 0% at +0.0% a trade.",
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_ALT_CAPITULATION (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    },
+    "universe": "all",
+    "conditions": [
+     "alt_ret7 <= {a}",
+     "rsi2 < 15",
+     "ret3 <= -0.08",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "stop": {
+     "atr": "{stop}"
+    },
+    "target": {
+     "atr": 2.5
+    },
+    "exit": "sma5",
+    "max_hold": 6,
+    "valid_days": 1,
+    "params": {
+     "a": -0.23,
+     "k": 0.5,
+     "stop": 2.0
+    },
+    "grid": {},
+    "market_conditions": [
+     "bull_stress"
+    ]
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_FLUSH_WITH_MARKET_CX",
+   "parent": "R_FLUSH_WITH_MARKET",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "close|own",
+   "gained": [
+    "core|bull_stress"
+   ],
+   "holdout": {
+    "n": 0,
+    "days": 0,
+    "win": null,
+    "avg": null,
+    "day_win": null
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 4.559,
+   "cells": {
+    "core|bull_stress": {
+     "train": {
+      "n": 99,
+      "days": 20,
+      "win": 0.848,
+      "avg": 0.083,
+      "day_win": 0.95
+     },
+     "unseen": {
+      "n": 126,
+      "days": 18,
+      "win": 0.841,
+      "avg": 0.093,
+      "day_win": 0.833
+     },
+     "holdout": {
+      "n": 0,
+      "days": 0,
+      "win": null,
+      "avg": null,
+      "day_win": null
+     },
+     "robust_unseen_win": 0.828
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_FLUSH_WITH_MARKET_CX",
+    "label": "Deep Flush with the Market, Tuned: A bid at the close, its own exit",
+    "family": "Capitulation reversal",
+    "about": "Tuned from R_FLUSH_WITH_MARKET (Deep Flush with the Market) by engine.tune on 2026-12-01: the same signal traded with a bid at the close and its own exit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Shake-out in a bull market: training 85% of 99, unseen 84% of 126. Holdout from 2026-03-01, never seen while choosing: 0 trades won 0% at +0.0% a trade.",
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_FLUSH_WITH_MARKET (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    },
+    "universe": "all",
+    "conditions": [
+     "ret7 <= {r}",
+     "rsi2 < 15",
+     "flush7 >= {f}",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "stop": {
+     "atr": 2.0
+    },
+    "target": {
+     "atr": 2.5
+    },
+    "exit": "sma5",
+    "max_hold": 6,
+    "valid_days": 1,
+    "params": {
+     "r": -0.3,
+     "f": 0.35
+    },
+    "grid": {},
+    "market_conditions": [
+     "bull_stress"
+    ]
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_DEEP_BEAR_DIP_DX",
+   "parent": "R_DEEP_BEAR_DIP",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "deep|own",
+   "gained": [
+    "core|bear_calm"
+   ],
+   "holdout": {
+    "n": 1,
+    "days": 1,
+    "win": 1.0,
+    "avg": 0.1072,
+    "day_win": 1.0
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 4.342,
+   "cells": {
+    "core|bear_calm": {
+     "train": {
+      "n": 248,
+      "days": 35,
+      "win": 0.77,
+      "avg": 0.0355,
+      "day_win": 0.714
+     },
+     "unseen": {
+      "n": 32,
+      "days": 9,
+      "win": 0.812,
+      "avg": 0.0703,
+      "day_win": 0.778
+     },
+     "holdout": {
+      "n": 1,
+      "days": 1,
+      "win": 1.0,
+      "avg": 0.1072,
+      "day_win": 1.0
+     },
+     "robust_unseen_win": 0.667
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_DEEP_BEAR_DIP_DX",
+    "label": "Dip in a Deep Bear, Tuned: A bid 0.3 ATR under the close, its own exit",
+    "family": "Mean reversion",
+    "about": "Tuned from R_DEEP_BEAR_DIP (Dip in a Deep Bear) by engine.tune on 2026-12-01: the same signal traded with a bid 0.3 ATR under the close and its own exit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Quiet bear market: training 77% of 248, unseen 81% of 32. Holdout from 2026-03-01, never seen while choosing: 1 trades won 100% at +10.7% a trade.",
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_DEEP_BEAR_DIP (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    },
+    "universe": "all",
+    "conditions": [
+     "btc_dist200 <= {b}",
+     "rsi2 < 15",
+     "ret3 <= -0.06",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "target": {
+     "atr": 2.5
+    },
+    "exit": "sma5",
+    "max_hold": 6,
+    "valid_days": 1,
+    "params": {
+     "b": -0.3,
+     "k": 0.5
+    },
+    "grid": {},
+    "market_conditions": [
+     "bear_calm"
+    ]
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_DEEP_STRETCH_ANY_MARKET_D053",
+   "parent": "R_DEEP_STRETCH_ANY_MARKET",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "deep|t0.5/s3/3d",
+   "gained": [
+    "wide|bear_stress"
+   ],
+   "holdout": {
+    "n": 43,
+    "days": 15,
+    "win": 0.535,
+    "avg": -0.0306,
+    "day_win": 0.467
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 4.232,
+   "cells": {
+    "wide|bear_stress": {
+     "train": {
+      "n": 282,
+      "days": 49,
+      "win": 0.688,
+      "avg": 0.0176,
+      "day_win": 0.673
+     },
+     "unseen": {
+      "n": 186,
+      "days": 32,
+      "win": 0.801,
+      "avg": 0.084,
+      "day_win": 0.688
+     },
+     "holdout": {
+      "n": 43,
+      "days": 15,
+      "win": 0.535,
+      "avg": -0.0306,
+      "day_win": 0.467
+     },
+     "robust_unseen_win": 0.65
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_DEEP_STRETCH_ANY_MARKET_D053",
+    "label": "Coin a Quarter Below Its 20-Day Average, Any Market, Tuned: A bid 0.3 ATR under the close, a 0.5 ATR target",
+    "family": "Capitulation reversal",
+    "about": "Tuned from R_DEEP_STRETCH_ANY_MARKET (Coin a Quarter Below Its 20-Day Average, Any Market) by engine.tune on 2026-12-01: the same signal traded with a bid 0.3 ATR under the close and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: wide Bear-market selloff: training 69% of 282, unseen 80% of 186. Holdout from 2026-03-01, never seen while choosing: 43 trades won 54% at -3.1% a trade.",
+    "conditions": [
+     "rsi2 < {r}",
+     "dist20 <= {d}",
+     "is_core < 0.5"
+    ],
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "grid": {},
+    "max_hold": 3,
+    "params": {
+     "d": -0.28,
+     "r": 20
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "universe": "all",
+    "valid_days": 1,
+    "market_conditions": [
+     "bear_stress"
+    ],
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_DEEP_STRETCH_ANY_MARKET (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    }
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_FAIR_VALUE_N053",
+   "parent": "FAIR_VALUE",
+   "parent_kind": "book",
+   "parent_enabled": false,
+   "variant": "open|t0.5/s3/3d",
+   "gained": [
+    "core|bull_stress"
+   ],
+   "holdout": {
+    "n": 27,
+    "days": 6,
+    "win": 0.333,
+    "avg": -0.0546,
+    "day_win": 0.167
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 4.137,
+   "cells": {
+    "core|bull_stress": {
+     "train": {
+      "n": 124,
+      "days": 42,
+      "win": 0.718,
+      "avg": 0.014,
+      "day_win": 0.667
+     },
+     "unseen": {
+      "n": 193,
+      "days": 49,
+      "win": 0.788,
+      "avg": 0.0222,
+      "day_win": 0.673
+     },
+     "holdout": {
+      "n": 27,
+      "days": 6,
+      "win": 0.333,
+      "avg": -0.0546,
+      "day_win": 0.167
+     },
+     "robust_unseen_win": 0.698
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_FAIR_VALUE_N053",
+    "label": "Below Fair Value (VWAP-20), Tuned: The next open, a 0.5 ATR target",
+    "family": "Fair value",
+    "about": "Tuned from FAIR_VALUE (Below Fair Value (VWAP-20)) by engine.tune on 2026-12-01: the same signal traded with the next open and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Shake-out in a bull market: training 72% of 124, unseen 79% of 193. Holdout from 2026-03-01, never seen while choosing: 27 trades won 33% at -5.5% a trade.",
+    "universe": "all",
+    "conditions": [
+     "close > sma200",
+     "close < vwap20 - {z}*vstd20",
+     "rsi2 < 25",
+     "btc_above200 > 0.5",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "open_next"
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "exit": "none",
+    "max_hold": 3,
+    "valid_days": 1,
+    "params": {
+     "z": 2.0,
+     "k": 0.5,
+     "hold": 8
+    },
+    "grid": {},
+    "market_conditions": [
+     "bull_stress"
+    ],
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from FAIR_VALUE (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    }
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_SLIDE_FLUSH_AT_CLOSE_N053",
+   "parent": "R_SLIDE_FLUSH_AT_CLOSE",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "open|t0.5/s3/3d",
+   "gained": [
+    "wide|bear_stress"
+   ],
+   "holdout": {
+    "n": 21,
+    "days": 7,
+    "win": 0.667,
+    "avg": -0.0055,
+    "day_win": 0.714
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 4.108,
+   "cells": {
+    "wide|bear_stress": {
+     "train": {
+      "n": 42,
+      "days": 11,
+      "win": 0.833,
+      "avg": 0.0435,
+      "day_win": 0.909
+     },
+     "unseen": {
+      "n": 106,
+      "days": 15,
+      "win": 0.821,
+      "avg": 0.0396,
+      "day_win": 0.733
+     },
+     "holdout": {
+      "n": 21,
+      "days": 7,
+      "win": 0.667,
+      "avg": -0.0055,
+      "day_win": 0.714
+     },
+     "robust_unseen_win": 0.62
+    }
+   },
+   "spec": {
+    "conditions": [
+     "ret7 <= {r}",
+     "rsi2 < 15",
+     "flush7 >= 0.35",
+     "btc_dist200 <= -0.10",
+     "btc_dist200 > {b}",
+     "is_core < 0.5"
+    ],
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "family": "Capitulation reversal",
+    "grid": {},
+    "label": "Danger-Zone Flush, Bought at the Close, Tuned: The next open, a 0.5 ATR target",
+    "max_hold": 3,
+    "params": {
+     "b": -0.25,
+     "k": 0,
+     "r": -0.3
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "universe": "all",
+    "valid_days": 1,
+    "id": "R_TUNED_SLIDE_FLUSH_AT_CLOSE_N053",
+    "about": "Tuned from R_SLIDE_FLUSH_AT_CLOSE (Danger-Zone Flush, Bought at the Close) by engine.tune on 2026-12-01: the same signal traded with the next open and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: wide Bear-market selloff: training 83% of 42, unseen 82% of 106. Holdout from 2026-03-01, never seen while choosing: 21 trades won 67% at -0.5% a trade.",
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_SLIDE_FLUSH_AT_CLOSE (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    },
+    "market_conditions": [
+     "bear_stress"
+    ]
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_BROAD_SURGE_DIP_D053",
+   "parent": "R_BROAD_SURGE_DIP",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "deep|t0.5/s3/3d",
+   "gained": [
+    "core|bull_calm"
+   ],
+   "holdout": {
+    "n": 7,
+    "days": 4,
+    "win": 0.714,
+    "avg": -0.006,
+    "day_win": 0.75
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 3.696,
+   "cells": {
+    "core|bull_calm": {
+     "train": {
+      "n": 37,
+      "days": 29,
+      "win": 0.73,
+      "avg": 0.0285,
+      "day_win": 0.655
+     },
+     "unseen": {
+      "n": 120,
+      "days": 34,
+      "win": 0.75,
+      "avg": 0.0214,
+      "day_win": 0.647
+     },
+     "holdout": {
+      "n": 7,
+      "days": 4,
+      "win": 0.714,
+      "avg": -0.006,
+      "day_win": 0.75
+     },
+     "robust_unseen_win": 0.655
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_BROAD_SURGE_DIP_D053",
+    "label": "Sharp Dip above the 20-Day Average after a Market-Wide Surge, Tuned: A bid 0.3 ATR under the close, a 0.5 ATR target",
+    "family": "Momentum pullback",
+    "about": "Tuned from R_BROAD_SURGE_DIP (Sharp Dip above the 20-Day Average after a Market-Wide Surge) by engine.tune on 2026-12-01: the same signal traded with a bid 0.3 ATR under the close and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Calm bull market: training 73% of 37, unseen 75% of 120. Holdout from 2026-03-01, never seen while choosing: 7 trades won 71% at -0.6% a trade.",
+    "conditions": [
+     "rmax(up7, 5) >= {u}",
+     "rsi2 < {r}",
+     "dist20 > {d}",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "grid": {},
+    "max_hold": 3,
+    "params": {
+     "u": 0.5,
+     "r": 10,
+     "d": 0
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.5
+    },
+    "universe": "all",
+    "valid_days": 1,
+    "market_conditions": [
+     "bull_calm"
+    ],
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from R_BROAD_SURGE_DIP (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    }
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_LEADER_PULLBACK_OS56",
+   "parent": "LEADER_PULLBACK",
+   "parent_kind": "book",
+   "parent_enabled": true,
+   "variant": "own|sma5",
+   "gained": [
+    "core|bull_stress"
+   ],
+   "holdout": {
+    "n": 2,
+    "days": 2,
+    "win": 0.5,
+    "avg": -0.0404,
+    "day_win": 0.5
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 3.424,
+   "cells": {
+    "core|bull_stress": {
+     "train": {
+      "n": 43,
+      "days": 31,
+      "win": 0.837,
+      "avg": 0.08,
+      "day_win": 0.839
+     },
+     "unseen": {
+      "n": 77,
+      "days": 32,
+      "win": 0.714,
+      "avg": 0.0409,
+      "day_win": 0.656
+     },
+     "holdout": {
+      "n": 2,
+      "days": 2,
+      "win": 0.5,
+      "avg": -0.0404,
+      "day_win": 0.5
+     },
+     "robust_unseen_win": 0.621
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_LEADER_PULLBACK_OS56",
+    "label": "Leader 7-Day Pullback, Tuned: Its own entry, the 5-day-average exit",
+    "family": "Momentum pullback",
+    "about": "Tuned from LEADER_PULLBACK (Leader 7-Day Pullback) by engine.tune on 2026-12-01: the same signal traded with its own entry and the 5-day-average exit, 6-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Shake-out in a bull market: training 84% of 43, unseen 71% of 77. Holdout from 2026-03-01, never seen while choosing: 2 trades won 50% at -4.0% a trade.",
+    "universe": "all",
+    "conditions": [
+     "rs_pct >= {rs}",
+     "close > sma50",
+     "sma50 > sma200",
+     "close <= min7c",
+     "rsi2 < 20",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - {k}*atr10"
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "target": {
+     "atr": 2.5
+    },
+    "exit": "sma5",
+    "max_hold": 6,
+    "valid_days": 1,
+    "params": {
+     "rs": 0.8,
+     "k": 0.25,
+     "tgt": 2.0,
+     "hold": 10
+    },
+    "grid": {},
+    "market_conditions": [
+     "bull_stress"
+    ],
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from LEADER_PULLBACK (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    }
+   },
+   "spec_errors": []
+  },
+  {
+   "id": "R_TUNED_BREAKOUT_RETEST_N0754",
+   "parent": "BREAKOUT_RETEST",
+   "parent_kind": "book",
+   "parent_enabled": false,
+   "variant": "open|t0.75/s3/4d",
+   "gained": [
+    "core|bear_calm"
+   ],
+   "holdout": {
+    "n": 17,
+    "days": 14,
+    "win": 0.706,
+    "avg": -0.015,
+    "day_win": 0.786
+   },
+   "held": false,
+   "already_tested": false,
+   "score": 3.351,
+   "cells": {
+    "core|bear_calm": {
+     "train": {
+      "n": 32,
+      "days": 24,
+      "win": 0.812,
+      "avg": 0.0071,
+      "day_win": 0.792
+     },
+     "unseen": {
+      "n": 29,
+      "days": 17,
+      "win": 0.828,
+      "avg": 0.0056,
+      "day_win": 0.765
+     },
+     "holdout": {
+      "n": 17,
+      "days": 14,
+      "win": 0.706,
+      "avg": -0.015,
+      "day_win": 0.786
+     },
+     "robust_unseen_win": 0.773
+    }
+   },
+   "spec": {
+    "id": "R_TUNED_BREAKOUT_RETEST_N0754",
+    "label": "20-Day Breakout Retest, Tuned: The next open, a 0.75 ATR target",
+    "family": "Breakout",
+    "about": "Tuned from BREAKOUT_RETEST (20-Day Breakout Retest) by engine.tune on 2026-12-01: the same signal traded with the next open and a 0.75 ATR target, 3.0 ATR stop and 4-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Quiet bear market: training 81% of 32, unseen 83% of 29. Holdout from 2026-03-01, never seen while choosing: 17 trades won 71% at -1.5% a trade.",
+    "universe": "all",
+    "conditions": [
+     "close > hh20[1]",
+     "vol_ratio > {vol}",
+     "close > sma50",
+     "btc_above50 > 0.5",
+     "(hh20[1] - ll20[1]) / close < {base}",
+     "is_core > 0.5"
+    ],
+    "entry": {
+     "kind": "open_next"
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "target": {
+     "atr": 0.75
+    },
+    "exit": "none",
+    "max_hold": 4,
+    "valid_days": 3,
+    "params": {
+     "vol": 2.5,
+     "base": 0.25,
+     "tgt": 3.0
+    },
+    "grid": {},
+    "market_conditions": [
+     "bear_calm"
+    ],
+    "source": {
+     "title": "Crypto Swing Desk own design, tuned from BREAKOUT_RETEST (2026-12-01)",
+     "url": "https://github.com/aznh0pe/crypto-swing-desk"
+    }
+   },
+   "spec_errors": []
+  }
+ ],
+ "upgrades": [
+  {
+   "id": "R_DEEP_STRETCH_ANY_MARKET",
+   "tier": "core",
+   "condition": "bear_stress",
+   "variant": "open|t0.5/s3/3d",
+   "parent": {
+    "train": {
+     "n": 623,
+     "days": 86,
+     "win": 0.717,
+     "avg": 0.0538,
+     "day_win": 0.581
+    },
+    "unseen": {
+     "n": 121,
+     "days": 35,
+     "win": 0.719,
+     "avg": 0.0578,
+     "day_win": 0.771
+    },
+    "holdout": {
+     "n": 18,
+     "days": 8,
+     "win": 0.611,
+     "avg": 0.0137,
+     "day_win": 0.375
+    }
+   },
+   "variant_record": {
+    "train": {
+     "n": 626,
+     "days": 86,
+     "win": 0.797,
+     "avg": 0.0518,
+     "day_win": 0.616
+    },
+    "unseen": {
+     "n": 126,
+     "days": 36,
+     "win": 0.841,
+     "avg": 0.0457,
+     "day_win": 0.806
+    },
+    "holdout": {
+     "n": 19,
+     "days": 8,
+     "win": 0.842,
+     "avg": 0.0373,
+     "day_win": 0.625
+    }
+   },
+   "holds": true
+  },
+  {
+   "id": "R_DEEP_STRETCH_ANY_MARKET",
+   "tier": "core",
+   "condition": "bear_stress",
+   "variant": "deep|t0.5/s3/3d",
+   "parent": {
+    "train": {
+     "n": 623,
+     "days": 86,
+     "win": 0.717,
+     "avg": 0.0538,
+     "day_win": 0.581
+    },
+    "unseen": {
+     "n": 121,
+     "days": 35,
+     "win": 0.719,
+     "avg": 0.0578,
+     "day_win": 0.771
+    },
+    "holdout": {
+     "n": 18,
+     "days": 8,
+     "win": 0.611,
+     "avg": 0.0137,
+     "day_win": 0.375
+    }
+   },
+   "variant_record": {
+    "train": {
+     "n": 300,
+     "days": 57,
+     "win": 0.84,
+     "avg": 0.0817,
+     "day_win": 0.614
+    },
+    "unseen": {
+     "n": 60,
+     "days": 17,
+     "win": 0.883,
+     "avg": 0.1137,
+     "day_win": 0.824
+    },
+    "holdout": {
+     "n": 12,
+     "days": 6,
+     "win": 0.833,
+     "avg": 0.0542,
+     "day_win": 0.667
+    }
+   },
+   "holds": false
+  },
+  {
+   "id": "R_DEEP_STRETCH_ANY_MARKET",
+   "tier": "core",
+   "condition": "bear_stress",
+   "variant": "deep|t0.75/s3/4d",
+   "parent": {
+    "train": {
+     "n": 623,
+     "days": 86,
+     "win": 0.717,
+     "avg": 0.0538,
+     "day_win": 0.581
+    },
+    "unseen": {
+     "n": 121,
+     "days": 35,
+     "win": 0.719,
+     "avg": 0.0578,
+     "day_win": 0.771
+    },
+    "holdout": {
+     "n": 18,
+     "days": 8,
+     "win": 0.611,
+     "avg": 0.0137,
+     "day_win": 0.375
+    }
+   },
+   "variant_record": {
+    "train": {
+     "n": 300,
+     "days": 57,
+     "win": 0.797,
+     "avg": 0.1065,
+     "day_win": 0.632
+    },
+    "unseen": {
+     "n": 60,
+     "days": 17,
+     "win": 0.85,
+     "avg": 0.1216,
+     "day_win": 0.706
+    },
+    "holdout": {
+     "n": 12,
+     "days": 6,
+     "win": 0.917,
+     "avg": 0.095,
+     "day_win": 0.833
+    }
+   },
+   "holds": false
+  },
+  {
+   "id": "R_DEEP_STRETCH_ANY_MARKET",
+   "tier": "core",
+   "condition": "bear_stress",
+   "variant": "deep|own",
+   "parent": {
+    "train": {
+     "n": 623,
+     "days": 86,
+     "win": 0.717,
+     "avg": 0.0538,
+     "day_win": 0.581
+    },
+    "unseen": {
+     "n": 121,
+     "days": 35,
+     "win": 0.719,
+     "avg": 0.0578,
+     "day_win": 0.771
+    },
+    "holdout": {
+     "n": 18,
+     "days": 8,
+     "win": 0.611,
+     "avg": 0.0137,
+     "day_win": 0.375
+    }
+   },
+   "variant_record": {
+    "train": {
+     "n": 300,
+     "days": 57,
+     "win": 0.8,
+     "avg": 0.0993,
+     "day_win": 0.614
+    },
+    "unseen": {
+     "n": 60,
+     "days": 17,
+     "win": 0.833,
+     "avg": 0.0961,
+     "day_win": 0.765
+    },
+    "holdout": {
+     "n": 12,
+     "days": 6,
+     "win": 0.75,
+     "avg": 0.0677,
+     "day_win": 0.667
+    }
+   },
+   "holds": false
+  },
+  {
+   "id": "R_SLIDE_FLUSH_AT_CLOSE",
+   "tier": "core",
+   "condition": "bear_stress",
+   "variant": "open|t0.5/s3/3d",
+   "parent": {
+    "train": {
+     "n": 123,
+     "days": 19,
+     "win": 0.902,
+     "avg": 0.1465,
+     "day_win": 0.842
+    },
+    "unseen": {
+     "n": 39,
+     "days": 13,
+     "win": 0.744,
+     "avg": 0.0569,
+     "day_win": 0.538
+    },
+    "holdout": {
+     "n": 10,
+     "days": 5,
+     "win": 0.9,
+     "avg": 0.0758,
+     "day_win": 0.8
+    }
+   },
+   "variant_record": {
+    "train": {
+     "n": 124,
+     "days": 19,
+     "win": 0.968,
+     "avg": 0.1003,
+     "day_win": 0.895
+    },
+    "unseen": {
+     "n": 43,
+     "days": 13,
+     "win": 0.814,
+     "avg": 0.0392,
+     "day_win": 0.769
+    },
+    "holdout": {
+     "n": 11,
+     "days": 5,
+     "win": 1.0,
+     "avg": 0.0567,
+     "day_win": 1.0
+    }
+   },
+   "holds": false
+  }
+ ],
+ "how_to_read": "leads: tuned variants that reach A+ where their original does not; test the held ones that are not already_tested with engine.research test (their spec files are in specs/). upgrades: cells where a variant beats an A+ original's win rate by 5+ points in both periods; they need an engine change to replace an exit and are reported, never applied here."
+}

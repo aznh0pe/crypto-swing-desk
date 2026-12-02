@@ -1,0 +1,121 @@
+[
+ {
+  "id": "R_TUNED_BEAR_OVERSOLD_MAJORS_O053",
+  "label": "Bear-Market Oversold Majors, Tuned: Its own entry, a 0.5 ATR target",
+  "family": "Mean reversion",
+  "about": "Tuned from R_BEAR_OVERSOLD_MAJORS (Bear-Market Oversold Majors) by engine.tune on 2026-12-01: the same signal traded with its own entry and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Bear-market selloff: training 73% of 220, unseen 74% of 104. Holdout from 2026-03-01, never seen while choosing: 38 trades won 79% at +2.1% a trade.",
+  "source": {
+   "title": "Crypto Swing Desk own design, tuned from R_BEAR_OVERSOLD_MAJORS (2026-12-01)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  },
+  "universe": "majors",
+  "conditions": [
+   "btc_above200 < 0.5",
+   "dist20 <= {d}",
+   "rsi2 < 10",
+   "is_core > 0.5"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - {k}*atr10"
+  },
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "exit": "none",
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {
+   "d": -0.15,
+   "k": 0.25
+  },
+  "grid": {},
+  "market_conditions": [
+   "bear_stress"
+  ]
+ },
+ {
+  "conditions": [
+   "stress < 0.5",
+   "rsum(stress, 5) >= 3",
+   "btc_above200 < 0.5",
+   "rsi2 < {r}",
+   "dist20 <= {d}",
+   "is_core > 0.5"
+  ],
+  "entry": {
+   "kind": "open_next"
+  },
+  "exit": "none",
+  "family": "Regime shift",
+  "grid": {},
+  "label": "Stretched Coin as a Bear Selloff Calms, Tuned: The next open, a 0.5 ATR target",
+  "max_hold": 3,
+  "params": {
+   "d": -0.2,
+   "r": 20
+  },
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "universe": "all",
+  "valid_days": 1,
+  "id": "R_TUNED_SELLOFF_CALMS_STRETCHED_N053",
+  "about": "Tuned from R_SELLOFF_CALMS_STRETCHED (Stretched Coin as a Bear Selloff Calms) by engine.tune on 2026-12-01: the same signal traded with the next open and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Quiet bear market: training 78% of 58, unseen 74% of 50. Holdout from 2026-03-01, never seen while choosing: 15 trades won 87% at +2.7% a trade.",
+  "source": {
+   "title": "Crypto Swing Desk own design, tuned from R_SELLOFF_CALMS_STRETCHED (2026-12-01)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  },
+  "market_conditions": [
+   "bear_calm"
+  ]
+ },
+ {
+  "id": "R_TUNED_POWER_DAY_D053",
+  "label": "Power-Day Pullback, Tuned: A bid 0.3 ATR under the close, a 0.5 ATR target",
+  "family": "Momentum ignition",
+  "about": "Tuned from POWER_DAY (Power-Day Pullback) by engine.tune on 2026-12-01: the same signal traded with a bid 0.3 ATR under the close and a 0.5 ATR target, 3.0 ATR stop and 3-day limit, only in the conditions where that reaches A+ and the original does not. Chosen on days before 2026-03-01: core Shake-out in a bull market: training 79% of 29, unseen 75% of 72. Holdout from 2026-03-01, never seen while choosing: 18 trades won 72% at +2.3% a trade.",
+  "universe": "all",
+  "conditions": [
+   "rmax(ret1, 4) >= {pop}",
+   "ret1 < 0.03",
+   "close > sma50",
+   "close > rmin(low, 4) + 0.5*(rmax(high, 4) - rmin(low, 4))",
+   "rmax(vol_ratio, 4) >= 2.5",
+   "btc_above50 > 0.5",
+   "is_core > 0.5"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "exit": "none",
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {
+   "pop": 0.15,
+   "k": 0.75,
+   "tgt": 2.0
+  },
+  "grid": {},
+  "market_conditions": [
+   "bull_stress"
+  ],
+  "source": {
+   "title": "Crypto Swing Desk own design, tuned from POWER_DAY (2026-12-01)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ }
+]

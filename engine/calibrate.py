@@ -51,6 +51,17 @@ def split_trades(tr: pd.DataFrame, split: str):
     return tr[tr["signal_date"] < cut], tr[tr["signal_date"] >= cut]
 
 
+def wide_only(spec: dict) -> bool:
+    """A strategy written for the wider list alone (its conditions say "is_core < 0.5"). Since 2 Dec 2026 it is chosen,
+    switched on and graded on the wider list's own record, training years and unseen data alike; before, every
+    strategy was judged on the core list only, so a wider-list idea had no trades to be judged on and never alerted."""
+    return any(str(c).replace(" ", "") == "is_core<0.5" for c in ((spec or {}).get("conditions") or []))
+
+
+def main_tier(spec: dict) -> str:
+    return "wide" if wide_only(spec) else "core"
+
+
 def tier_of(tr: pd.DataFrame, tier: str) -> pd.DataFrame:
     return tr[tr["tier"] == tier] if tr is not None and len(tr) and "tier" in tr else tr
 
@@ -65,7 +76,7 @@ def pick_combo(spec: dict, ind: dict, P: dict, b: dict):
         except Exception as e:
             tried.append({"params": pr, "error": str(e)[:120]})
             continue
-        a, _ = split_trades(tier_of(tr, "core"), P["split"])
+        a, _ = split_trades(tier_of(tr, main_tier(spec)), P["split"])
         st = bt.stats(a) if a is not None and len(a) else {"trades": 0}
         ok = st.get("trades", 0) >= S.ENABLE_RULE["train_n"] and (st.get("fill_rate") or 0) >= 0.30
         obj = (st.get("win_rate", 0) + 0.02 * min(3.0, 100 * st.get("avg_ret", 0))
@@ -89,7 +100,7 @@ def evaluate(spec: dict, ind: dict, P: dict, b: dict) -> dict:
     """One strategy end to end: parameters chosen and judged on the core list (training years, then unseen data),
     per market condition, with the wider list's own record alongside."""
     pr, tr, tried = pick_combo(spec, ind, P, b)
-    core = tier_of(tr, "core")
+    core = tier_of(tr, main_tier(spec))           # the wider list for a wider-list strategy, else the core list
     a, o = split_trades(core, P["split"])
     st_a, st_o = (bt.stats(a) if a is not None and len(a) else {"trades": 0}), (bt.stats(o) if o is not None and len(o) else {"trades": 0})
     ok, checks, reason = S.enable_checks(st_a, st_o)
@@ -213,10 +224,13 @@ def calibrated_p(p: float, omap: dict | None) -> float:
     return float(min(p, d))
 
 
-def grade_table_wide(trades: pd.DataFrame, core_table: dict, G: dict) -> dict:
+def grade_table_wide(trades: pd.DataFrame, core_table: dict, G: dict, own: dict | None = None) -> dict:
     """Wider list: graded on its own record. A cell is A+ only if the strategy has already earned A or A+ there on
     the core list AND the wider list's own trades clear the A+ bar (more trades and days are asked for, and the
-    later half of them must hold up, because this list has no training-years history to check against)."""
+    later half of them must hold up, because this list has no training-years history to check against).
+    `own` = {strategy: split date} for wider-list strategies (wide_only): they have no core record, so instead of the
+    core grade their wider-list cell must hold in both periods (58%+ on 25+ training trades and 15+ unseen trades)."""
+    own = own or {}
     out = {}
     t = bt.done(trades)
     if t.empty:
@@ -233,6 +247,11 @@ def grade_table_wide(trades: pd.DataFrame, core_table: dict, G: dict) -> dict:
             late = x.iloc[n // 2:]
             lw = float((late["ret"] > 0).mean()) if len(late) >= 10 else None
             core_g = ((core_table.get(sid) or {}).get(c) or {}).get("grade", "B")
+            if sid in own:
+                cut_ = pd.Timestamp(own[sid])
+                xa, xo = x[x["signal_date"] < cut_], x[x["signal_date"] >= cut_]
+                both = (len(xa) >= 25 and float((xa["ret"] > 0).mean()) >= G["watch_win"] and len(xo) >= 15 and float((xo["ret"] > 0).mean()) >= G["watch_win"])
+                core_g = "A" if both else "B"
             strong = (core_g in ("A+", "A") and n >= G.get("wide_min_n", 40) and days >= G.get("wide_min_days", 15) and p >= G["aplus_win"]
                       and avg > 0.004 and dwin >= G.get("aplus_day_win", 0.58) and lw is not None and lw >= G["watch_win"])
             grade = "A+" if strong else ("A" if n >= 10 and p >= G["watch_win"] and avg > 0 else "B")
@@ -544,7 +563,7 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
     allt = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     G, min_week = P["grading"], int(P["pace"]["min_week"])
     table = grade_table(tier_of(allt, "core"), P["split"], G) if len(allt) else {}
-    table_w = grade_table_wide(tier_of(allt, "wide"), table, G) if len(allt) else {}
+    table_w = grade_table_wide(tier_of(allt, "wide"), table, G, own={k: P["split"] for k, v in specs.items() if wide_only(v)}) if len(allt) else {}
     P["grade_table"], P["grade_table_wide"] = table, table_w
     grading = {"rule": (f"A+ = the strategy's record in today's market condition shows {100 * G['aplus_win']:.0f}%+ wins after fees "
                         f"(at least {G['aplus_min_n']} trades on {G.get('aplus_min_days', 10)}+ separate days, shrunk toward its overall rate), most of its signal days were winners, and it held up on unseen data. "

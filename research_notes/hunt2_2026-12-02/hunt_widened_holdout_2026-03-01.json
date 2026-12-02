@@ -1,0 +1,10865 @@
+{
+ "bar_date": "2026-12-01",
+ "holdout_from": "2026-03-01",
+ "market_now": {
+  "condition": "bear_calm",
+  "zone": "slide",
+  "days_like_today": 600
+ },
+ "combinations_tried": 858809,
+ "found": 5814,
+ "all_weather": [
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<20",
+    "20d-10%"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.92,
+   "all": {
+    "train": {
+     "n": 1487,
+     "win": 0.717,
+     "avg": 0.0361
+    },
+    "unseen": {
+     "n": 1911,
+     "win": 0.722,
+     "avg": 0.032
+    }
+   },
+   "now": {
+    "train": {
+     "n": 215,
+     "days": 15,
+     "win": 0.633,
+     "avg": -0.0155,
+     "day_win": 0.667
+    },
+    "unseen": {
+     "n": 42,
+     "days": 2,
+     "win": 0.571,
+     "avg": 0.003,
+     "day_win": 0.5
+    },
+    "without_best_days": {
+     "n": 191,
+     "win": 0.492,
+     "avg": -0.0533
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 118,
+     "days": 10,
+     "win": 0.585,
+     "avg": 0.0145
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 20",
+    "dist20 <= -0.10",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-10%",
+    "month-strong"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.82,
+   "all": {
+    "train": {
+     "n": 1364,
+     "win": 0.678,
+     "avg": 0.0214
+    },
+    "unseen": {
+     "n": 1403,
+     "win": 0.707,
+     "avg": 0.0229
+    }
+   },
+   "now": {
+    "train": {
+     "n": 149,
+     "days": 18,
+     "win": 0.698,
+     "avg": 0.0076,
+     "day_win": 0.778
+    },
+    "unseen": {
+     "n": 22,
+     "days": 2,
+     "win": 0.636,
+     "avg": 0.0112,
+     "day_win": 0.5
+    },
+    "without_best_days": {
+     "n": 135,
+     "win": 0.607,
+     "avg": -0.0175
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 110,
+     "days": 12,
+     "win": 0.545,
+     "avg": -0.0007
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.10",
+    "rs30_pct > 0.5",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-10%",
+    "7d-20%"
+   ],
+   "market": "flush-20%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.89,
+   "all": {
+    "train": {
+     "n": 1638,
+     "win": 0.709,
+     "avg": 0.042
+    },
+    "unseen": {
+     "n": 1381,
+     "win": 0.74,
+     "avg": 0.0407
+    }
+   },
+   "now": {
+    "train": {
+     "n": 116,
+     "days": 24,
+     "win": 0.69,
+     "avg": 0.0232,
+     "day_win": 0.542
+    },
+    "unseen": {
+     "n": 21,
+     "days": 7,
+     "win": 0.476,
+     "avg": -0.0308,
+     "day_win": 0.429
+    },
+    "without_best_days": {
+     "n": 98,
+     "win": 0.531,
+     "avg": -0.025
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 86,
+     "days": 21,
+     "win": 0.721,
+     "avg": 0.0233
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.10",
+    "ret7 <= -0.20",
+    "flush7 >= 0.20"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "vol-spike",
+    "major"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.03,
+   "all": {
+    "train": {
+     "n": 180,
+     "win": 0.739,
+     "avg": 0.0185
+    },
+    "unseen": {
+     "n": 136,
+     "win": 0.772,
+     "avg": 0.0098
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 29,
+     "days": 11,
+     "win": 0.655,
+     "avg": 0.0126
+    },
+    "today_market": {
+     "n": 1,
+     "days": 1,
+     "win": 0.0,
+     "avg": -0.0262
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "vol_ratio >= 2.5",
+    "is_major > 0.5",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "1d-8%",
+    "ran-30%"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t0.75/s3/4d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.37,
+   "all": {
+    "train": {
+     "n": 224,
+     "win": 0.772,
+     "avg": 0.0577
+    },
+    "unseen": {
+     "n": 177,
+     "win": 0.678,
+     "avg": 0.0372
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 18,
+     "days": 10,
+     "win": 0.722,
+     "avg": 0.0212
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret1 <= -0.08",
+    "rmax(ret7, 5) >= 0.30",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above20d",
+    "3d-15%"
+   ],
+   "market": "surge-5d",
+   "plan": "open|sma5",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.51,
+   "all": {
+    "train": {
+     "n": 133,
+     "win": 0.707,
+     "avg": 0.0357
+    },
+    "unseen": {
+     "n": 142,
+     "win": 0.69,
+     "avg": 0.0252
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 11,
+     "days": 8,
+     "win": 0.182,
+     "avg": -0.0383
+    },
+    "today_market": {
+     "n": 1,
+     "days": 1,
+     "win": 0.0,
+     "avg": -0.045
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 > 0",
+    "ret3 <= -0.15",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<10",
+    "above200d"
+   ],
+   "market": "flush-20%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.97,
+   "all": {
+    "train": {
+     "n": 249,
+     "win": 0.747,
+     "avg": 0.0291
+    },
+    "unseen": {
+     "n": 699,
+     "win": 0.767,
+     "avg": 0.0346
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 36,
+     "days": 14,
+     "win": 0.833,
+     "avg": 0.037
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 10",
+    "close > sma200",
+    "flush7 >= 0.20"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "7d-low"
+   ],
+   "market": "late-stress",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bull_calm",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.73,
+   "all": {
+    "train": {
+     "n": 679,
+     "win": 0.775,
+     "avg": 0.0492
+    },
+    "unseen": {
+     "n": 735,
+     "win": 0.639,
+     "avg": 0.017
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 207,
+     "days": 20,
+     "win": 0.415,
+     "avg": -0.0256
+    },
+    "today_market": {
+     "n": 2,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.0383
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close <= min7c",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<5",
+    "20d-25%"
+   ],
+   "market": "any",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.99,
+   "all": {
+    "train": {
+     "n": 491,
+     "win": 0.764,
+     "avg": 0.0279
+    },
+    "unseen": {
+     "n": 475,
+     "win": 0.789,
+     "avg": 0.0355
+    }
+   },
+   "now": {
+    "train": {
+     "n": 43,
+     "days": 27,
+     "win": 0.744,
+     "avg": 0.006,
+     "day_win": 0.704
+    },
+    "unseen": {
+     "n": 10,
+     "days": 5,
+     "win": 0.5,
+     "avg": -0.0045,
+     "day_win": 0.4
+    },
+    "without_best_days": {
+     "n": 41,
+     "win": 0.61,
+     "avg": -0.0141
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 35,
+     "days": 26,
+     "win": 0.857,
+     "avg": 0.0429
+    },
+    "today_market": {
+     "n": 6,
+     "days": 5,
+     "win": 1.0,
+     "avg": 0.1225
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 5",
+    "dist20 <= -0.25"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "7d-20%",
+    "heavy"
+   ],
+   "market": "washout-50%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.94,
+   "all": {
+    "train": {
+     "n": 976,
+     "win": 0.73,
+     "avg": 0.0471
+    },
+    "unseen": {
+     "n": 688,
+     "win": 0.717,
+     "avg": 0.0285
+    }
+   },
+   "now": {
+    "train": {
+     "n": 79,
+     "days": 22,
+     "win": 0.747,
+     "avg": 0.0308,
+     "day_win": 0.5
+    },
+    "unseen": {
+     "n": 7,
+     "days": 6,
+     "win": 0.571,
+     "avg": -0.0696,
+     "day_win": 0.5
+    },
+    "without_best_days": {
+     "n": 44,
+     "win": 0.5,
+     "avg": -0.0566
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 35,
+     "days": 13,
+     "win": 0.857,
+     "avg": 0.0427
+    },
+    "today_market": {
+     "n": 3,
+     "days": 2,
+     "win": 0.667,
+     "avg": -0.0768
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret7 <= -0.20",
+    "dv30 > 6000000",
+    "washed >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3d-15%",
+    "major"
+   ],
+   "market": "any",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.92,
+   "all": {
+    "train": {
+     "n": 479,
+     "win": 0.706,
+     "avg": 0.0271
+    },
+    "unseen": {
+     "n": 191,
+     "win": 0.78,
+     "avg": 0.0428
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 21,
+     "days": 13,
+     "win": 0.619,
+     "avg": 0.0246
+    },
+    "today_market": {
+     "n": 2,
+     "days": 2,
+     "win": 0.0,
+     "avg": -0.0797
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret3 <= -0.15",
+    "is_major > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<10",
+    "ran-30%"
+   ],
+   "market": "any",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.85,
+   "all": {
+    "train": {
+     "n": 144,
+     "win": 0.743,
+     "avg": 0.0459
+    },
+    "unseen": {
+     "n": 231,
+     "win": 0.688,
+     "avg": 0.032
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 26,
+     "days": 23,
+     "win": 0.423,
+     "avg": -0.024
+    },
+    "today_market": {
+     "n": 8,
+     "days": 8,
+     "win": 0.375,
+     "avg": -0.0228
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 10",
+    "rmax(ret7, 5) >= 0.30"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<20",
+    "ran-30%"
+   ],
+   "market": "any",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.75,
+   "all": {
+    "train": {
+     "n": 283,
+     "win": 0.753,
+     "avg": 0.0363
+    },
+    "unseen": {
+     "n": 351,
+     "win": 0.758,
+     "avg": 0.0374
+    }
+   },
+   "now": {
+    "train": {
+     "n": 48,
+     "days": 30,
+     "win": 0.688,
+     "avg": 0.008,
+     "day_win": 0.6
+    },
+    "unseen": {
+     "n": 13,
+     "days": 11,
+     "win": 0.538,
+     "avg": -0.0087,
+     "day_win": 0.545
+    },
+    "without_best_days": {
+     "n": 47,
+     "win": 0.553,
+     "avg": -0.0113
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 35,
+     "days": 27,
+     "win": 0.629,
+     "avg": 0.0008
+    },
+    "today_market": {
+     "n": 10,
+     "days": 9,
+     "win": 0.6,
+     "avg": 0.001
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 20",
+    "rmax(ret7, 5) >= 0.30"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-18%",
+    "heavy"
+   ],
+   "market": "breadth<15%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.84,
+   "all": {
+    "train": {
+     "n": 1129,
+     "win": 0.717,
+     "avg": 0.0321
+    },
+    "unseen": {
+     "n": 651,
+     "win": 0.705,
+     "avg": 0.0296
+    }
+   },
+   "now": {
+    "train": {
+     "n": 181,
+     "days": 53,
+     "win": 0.652,
+     "avg": 0.0027,
+     "day_win": 0.585
+    },
+    "unseen": {
+     "n": 18,
+     "days": 11,
+     "win": 0.389,
+     "avg": -0.029,
+     "day_win": 0.364
+    },
+    "without_best_days": {
+     "n": 135,
+     "win": 0.474,
+     "avg": -0.0315
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 25,
+     "days": 13,
+     "win": 0.68,
+     "avg": 0.0222
+    },
+    "today_market": {
+     "n": 4,
+     "days": 4,
+     "win": 0.25,
+     "avg": -0.0247
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.18",
+    "dv30 > 6000000",
+    "breadth50 < 0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<20",
+    "month-strong"
+   ],
+   "market": "flush-20%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.88,
+   "all": {
+    "train": {
+     "n": 992,
+     "win": 0.676,
+     "avg": 0.0135
+    },
+    "unseen": {
+     "n": 1544,
+     "win": 0.709,
+     "avg": 0.0189
+    }
+   },
+   "now": {
+    "train": {
+     "n": 239,
+     "days": 23,
+     "win": 0.439,
+     "avg": -0.0587,
+     "day_win": 0.348
+    },
+    "unseen": {
+     "n": 67,
+     "days": 6,
+     "win": 0.701,
+     "avg": 0.01,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 246,
+     "win": 0.382,
+     "avg": -0.0672
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 165,
+     "days": 23,
+     "win": 0.655,
+     "avg": 0.0038
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 20",
+    "rs30_pct > 0.5",
+    "flush7 >= 0.20"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3d-15%",
+    "trending"
+   ],
+   "market": "breadth<15%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.92,
+   "all": {
+    "train": {
+     "n": 581,
+     "win": 0.683,
+     "avg": 0.0121
+    },
+    "unseen": {
+     "n": 451,
+     "win": 0.681,
+     "avg": 0.01
+    }
+   },
+   "now": {
+    "train": {
+     "n": 60,
+     "days": 29,
+     "win": 0.7,
+     "avg": -0.0017,
+     "day_win": 0.621
+    },
+    "unseen": {
+     "n": 10,
+     "days": 9,
+     "win": 0.5,
+     "avg": -0.0371,
+     "day_win": 0.556
+    },
+    "without_best_days": {
+     "n": 50,
+     "win": 0.54,
+     "avg": -0.0353
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 13,
+     "days": 7,
+     "win": 0.846,
+     "avg": 0.0194
+    },
+    "today_market": {
+     "n": 1,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.037
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret3 <= -0.15",
+    "adx14 >= 30",
+    "breadth50 < 0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-18%",
+    "trending"
+   ],
+   "market": "washout-50%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.92,
+   "all": {
+    "train": {
+     "n": 578,
+     "win": 0.713,
+     "avg": 0.0377
+    },
+    "unseen": {
+     "n": 653,
+     "win": 0.66,
+     "avg": 0.0227
+    }
+   },
+   "now": {
+    "train": {
+     "n": 93,
+     "days": 25,
+     "win": 0.71,
+     "avg": 0.0322,
+     "day_win": 0.52
+    },
+    "unseen": {
+     "n": 10,
+     "days": 7,
+     "win": 0.8,
+     "avg": 0.0497,
+     "day_win": 0.857
+    },
+    "without_best_days": {
+     "n": 71,
+     "win": 0.606,
+     "avg": -0.0014
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 59,
+     "days": 15,
+     "win": 0.678,
+     "avg": 0.0038
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.18",
+    "adx14 >= 30",
+    "washed >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-10%",
+    "quiet-dip"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.84,
+   "all": {
+    "train": {
+     "n": 583,
+     "win": 0.72,
+     "avg": 0.0184
+    },
+    "unseen": {
+     "n": 716,
+     "win": 0.718,
+     "avg": 0.0111
+    }
+   },
+   "now": {
+    "train": {
+     "n": 128,
+     "days": 13,
+     "win": 0.82,
+     "avg": 0.0258,
+     "day_win": 0.538
+    },
+    "unseen": {
+     "n": 1,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.057,
+     "day_win": 1.0
+    },
+    "without_best_days": {
+     "n": 103,
+     "win": 0.777,
+     "avg": 0.0141
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 21,
+     "days": 9,
+     "win": 0.81,
+     "avg": 0.0171
+    },
+    "today_market": {
+     "n": 7,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.0391
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.10",
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "below-band",
+    "trending"
+   ],
+   "market": "any",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.9,
+   "all": {
+    "train": {
+     "n": 535,
+     "win": 0.688,
+     "avg": 0.0064
+    },
+    "unseen": {
+     "n": 633,
+     "win": 0.725,
+     "avg": 0.0077
+    }
+   },
+   "now": {
+    "train": {
+     "n": 100,
+     "days": 30,
+     "win": 0.5,
+     "avg": -0.0441,
+     "day_win": 0.5
+    },
+    "unseen": {
+     "n": 9,
+     "days": 5,
+     "win": 0.778,
+     "avg": -0.0008,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 82,
+     "win": 0.415,
+     "avg": -0.0605
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 122,
+     "days": 40,
+     "win": 0.648,
+     "avg": -0.0116
+    },
+    "today_market": {
+     "n": 19,
+     "days": 15,
+     "win": 0.579,
+     "avg": -0.0085
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "pctb < 0",
+    "adx14 >= 30"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-10%",
+    "above200d"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.87,
+   "all": {
+    "train": {
+     "n": 462,
+     "win": 0.71,
+     "avg": 0.0235
+    },
+    "unseen": {
+     "n": 865,
+     "win": 0.76,
+     "avg": 0.0392
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 44,
+     "days": 11,
+     "win": 0.5,
+     "avg": -0.0099
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.10",
+    "close > sma200",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3d-8%",
+    "leader"
+   ],
+   "market": "flush-20%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.93,
+   "all": {
+    "train": {
+     "n": 739,
+     "win": 0.641,
+     "avg": 0.0012
+    },
+    "unseen": {
+     "n": 1001,
+     "win": 0.731,
+     "avg": 0.0308
+    }
+   },
+   "now": {
+    "train": {
+     "n": 111,
+     "days": 23,
+     "win": 0.387,
+     "avg": -0.0897,
+     "day_win": 0.435
+    },
+    "unseen": {
+     "n": 14,
+     "days": 4,
+     "win": 0.429,
+     "avg": -0.014,
+     "day_win": 0.25
+    },
+    "without_best_days": {
+     "n": 106,
+     "win": 0.292,
+     "avg": -0.1048
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 82,
+     "days": 20,
+     "win": 0.768,
+     "avg": 0.035
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret3 <= -0.08",
+    "rs_pct >= 0.7",
+    "flush7 >= 0.20"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3d-8%",
+    "laggard"
+   ],
+   "market": "flush-20%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.94,
+   "all": {
+    "train": {
+     "n": 575,
+     "win": 0.656,
+     "avg": 0.0117
+    },
+    "unseen": {
+     "n": 520,
+     "win": 0.712,
+     "avg": 0.0263
+    }
+   },
+   "now": {
+    "train": {
+     "n": 105,
+     "days": 24,
+     "win": 0.448,
+     "avg": -0.0506,
+     "day_win": 0.458
+    },
+    "unseen": {
+     "n": 29,
+     "days": 5,
+     "win": 0.483,
+     "avg": -0.0126,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 106,
+     "win": 0.33,
+     "avg": -0.0674
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 39,
+     "days": 12,
+     "win": 0.615,
+     "avg": -0.0002
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret3 <= -0.08",
+    "rs_pct <= 0.3",
+    "flush7 >= 0.20"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "below-band",
+    "leader"
+   ],
+   "market": "washout-50%",
+   "plan": "close|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bull_stress",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.91,
+   "all": {
+    "train": {
+     "n": 475,
+     "win": 0.638,
+     "avg": 0.0122
+    },
+    "unseen": {
+     "n": 643,
+     "win": 0.667,
+     "avg": 0.0103
+    }
+   },
+   "now": {
+    "train": {
+     "n": 84,
+     "days": 23,
+     "win": 0.417,
+     "avg": -0.0489,
+     "day_win": 0.391
+    },
+    "unseen": {
+     "n": 18,
+     "days": 7,
+     "win": 0.611,
+     "avg": -0.019,
+     "day_win": 0.571
+    },
+    "without_best_days": {
+     "n": 78,
+     "win": 0.333,
+     "avg": -0.0661
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 57,
+     "days": 22,
+     "win": 0.614,
+     "avg": 0.0193
+    },
+    "today_market": {
+     "n": 6,
+     "days": 5,
+     "win": 0.667,
+     "avg": 0.0296
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "pctb < 0",
+    "rs_pct >= 0.7",
+    "washed >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-25%",
+    "crushed"
+   ],
+   "market": "flush-20%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.91,
+   "all": {
+    "train": {
+     "n": 1146,
+     "win": 0.663,
+     "avg": 0.0293
+    },
+    "unseen": {
+     "n": 515,
+     "win": 0.623,
+     "avg": 0.0278
+    }
+   },
+   "now": {
+    "train": {
+     "n": 74,
+     "days": 19,
+     "win": 0.689,
+     "avg": 0.0354,
+     "day_win": 0.842
+    },
+    "unseen": {
+     "n": 9,
+     "days": 7,
+     "win": 0.222,
+     "avg": -0.0856,
+     "day_win": 0.286
+    },
+    "without_best_days": {
+     "n": 50,
+     "win": 0.54,
+     "avg": 0.0014
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 32,
+     "days": 18,
+     "win": 0.531,
+     "avg": -0.0188
+    },
+    "today_market": {
+     "n": 1,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.0576
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.25",
+    "dd90 <= -0.55",
+    "flush7 >= 0.20"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  }
+ ],
+ "today": [
+  {
+   "tier": "wide",
+   "coin": [
+    "month-strong",
+    "3-down"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.57,
+   "all": {
+    "train": {
+     "n": 126,
+     "win": 0.786,
+     "avg": 0.0425
+    },
+    "unseen": {
+     "n": 766,
+     "win": 0.589,
+     "avg": 0.0169
+    }
+   },
+   "now": {
+    "train": {
+     "n": 38,
+     "days": 12,
+     "win": 0.974,
+     "avg": 0.0671,
+     "day_win": 1.0
+    },
+    "unseen": {
+     "n": 32,
+     "days": 8,
+     "win": 0.938,
+     "avg": 0.0533,
+     "day_win": 0.875
+    },
+    "without_best_days": {
+     "n": 56,
+     "win": 0.946,
+     "avg": 0.0541
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 145,
+     "days": 41,
+     "win": 0.338,
+     "avg": -0.0411
+    },
+    "today_market": {
+     "n": 52,
+     "days": 16,
+     "win": 0.442,
+     "avg": -0.0062
+    }
+   },
+   "spec_conditions": [
+    "rs30_pct > 0.5",
+    "streak >= 3",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "above20d",
+    "7d-low"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.61,
+   "all": {
+    "train": {
+     "n": 132,
+     "win": 0.705,
+     "avg": 0.0096
+    },
+    "unseen": {
+     "n": 860,
+     "win": 0.66,
+     "avg": 0.0242
+    }
+   },
+   "now": {
+    "train": {
+     "n": 45,
+     "days": 11,
+     "win": 0.911,
+     "avg": 0.0502,
+     "day_win": 0.909
+    },
+    "unseen": {
+     "n": 76,
+     "days": 8,
+     "win": 0.921,
+     "avg": 0.0654,
+     "day_win": 0.875
+    },
+    "without_best_days": {
+     "n": 70,
+     "win": 0.9,
+     "avg": 0.0575
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 168,
+     "days": 41,
+     "win": 0.5,
+     "avg": -0.0125
+    },
+    "today_market": {
+     "n": 27,
+     "days": 14,
+     "win": 0.444,
+     "avg": -0.0159
+    }
+   },
+   "spec_conditions": [
+    "dist20 > 0",
+    "close <= min7c",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "above20d",
+    "3-down"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.57,
+   "all": {
+    "train": {
+     "n": 121,
+     "win": 0.736,
+     "avg": 0.0342
+    },
+    "unseen": {
+     "n": 723,
+     "win": 0.664,
+     "avg": 0.0238
+    }
+   },
+   "now": {
+    "train": {
+     "n": 49,
+     "days": 13,
+     "win": 0.918,
+     "avg": 0.061,
+     "day_win": 0.923
+    },
+    "unseen": {
+     "n": 56,
+     "days": 8,
+     "win": 0.911,
+     "avg": 0.0501,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 77,
+     "win": 0.896,
+     "avg": 0.0516
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 128,
+     "days": 39,
+     "win": 0.414,
+     "avg": -0.0268
+    },
+    "today_market": {
+     "n": 21,
+     "days": 11,
+     "win": 0.238,
+     "avg": -0.0101
+    }
+   },
+   "spec_conditions": [
+    "dist20 > 0",
+    "streak >= 3",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "above20d",
+    "3d-8%"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.55,
+   "all": {
+    "train": {
+     "n": 160,
+     "win": 0.681,
+     "avg": 0.0245
+    },
+    "unseen": {
+     "n": 948,
+     "win": 0.643,
+     "avg": 0.0275
+    }
+   },
+   "now": {
+    "train": {
+     "n": 51,
+     "days": 17,
+     "win": 0.902,
+     "avg": 0.0616,
+     "day_win": 0.824
+    },
+    "unseen": {
+     "n": 23,
+     "days": 8,
+     "win": 0.913,
+     "avg": 0.0537,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 54,
+     "win": 0.889,
+     "avg": 0.0513
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 148,
+     "days": 41,
+     "win": 0.459,
+     "avg": -0.0184
+    },
+    "today_market": {
+     "n": 21,
+     "days": 12,
+     "win": 0.238,
+     "avg": -0.0174
+    }
+   },
+   "spec_conditions": [
+    "dist20 > 0",
+    "ret3 <= -0.08",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "rsi2<10",
+    "above20d"
+   ],
+   "market": "surge-5d",
+   "plan": "open|prev-high",
+   "conditions_won": [],
+   "overlap_with_book": 0.8,
+   "all": {
+    "train": {
+     "n": 67,
+     "win": 0.612,
+     "avg": -0.0025
+    },
+    "unseen": {
+     "n": 515,
+     "win": 0.555,
+     "avg": 0.0078
+    }
+   },
+   "now": {
+    "train": {
+     "n": 26,
+     "days": 10,
+     "win": 0.962,
+     "avg": 0.0503,
+     "day_win": 0.9
+    },
+    "unseen": {
+     "n": 37,
+     "days": 8,
+     "win": 0.865,
+     "avg": 0.0437,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 38,
+     "win": 0.868,
+     "avg": 0.0409
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 119,
+     "days": 27,
+     "win": 0.454,
+     "avg": -0.0174
+    },
+    "today_market": {
+     "n": 10,
+     "days": 6,
+     "win": 0.3,
+     "avg": -0.0367
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 10",
+    "dist20 > 0",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "near-high",
+    "beats-btc-wk"
+   ],
+   "market": "surge-5d",
+   "plan": "open|t0.75/s3/4d",
+   "conditions_won": [],
+   "overlap_with_book": 0.1,
+   "all": {
+    "train": {
+     "n": 269,
+     "win": 0.658,
+     "avg": -0.0142
+    },
+    "unseen": {
+     "n": 5717,
+     "win": 0.63,
+     "avg": -0.0136
+    }
+   },
+   "now": {
+    "train": {
+     "n": 30,
+     "days": 21,
+     "win": 0.833,
+     "avg": 0.0154,
+     "day_win": 0.857
+    },
+    "unseen": {
+     "n": 33,
+     "days": 13,
+     "win": 0.848,
+     "avg": 0.0185,
+     "day_win": 0.769
+    },
+    "without_best_days": {
+     "n": 50,
+     "win": 0.8,
+     "avg": 0.0107
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 1406,
+     "days": 62,
+     "win": 0.568,
+     "avg": -0.0228
+    },
+    "today_market": {
+     "n": 56,
+     "days": 18,
+     "win": 0.554,
+     "avg": -0.0249
+    }
+   },
+   "spec_conditions": [
+    "dd90 > -0.20",
+    "ret7 > btc_ret7 + 0.05",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<20",
+    "above20d"
+   ],
+   "market": "surge-5d",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bull_stress"
+   ],
+   "overlap_with_book": 0.57,
+   "all": {
+    "train": {
+     "n": 762,
+     "win": 0.692,
+     "avg": 0.0124
+    },
+    "unseen": {
+     "n": 1048,
+     "win": 0.605,
+     "avg": 0.0054
+    }
+   },
+   "now": {
+    "train": {
+     "n": 138,
+     "days": 35,
+     "win": 0.841,
+     "avg": 0.0434,
+     "day_win": 0.743
+    },
+    "unseen": {
+     "n": 65,
+     "days": 8,
+     "win": 0.815,
+     "avg": 0.04,
+     "day_win": 0.875
+    },
+    "without_best_days": {
+     "n": 140,
+     "win": 0.757,
+     "avg": 0.029
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 179,
+     "days": 33,
+     "win": 0.425,
+     "avg": -0.0211
+    },
+    "today_market": {
+     "n": 45,
+     "days": 10,
+     "win": 0.244,
+     "avg": -0.0276
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 20",
+    "dist20 > 0",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3d-8%",
+    "7d-20%"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.96,
+   "all": {
+    "train": {
+     "n": 1458,
+     "win": 0.645,
+     "avg": 0.0215
+    },
+    "unseen": {
+     "n": 266,
+     "win": 0.722,
+     "avg": 0.0509
+    }
+   },
+   "now": {
+    "train": {
+     "n": 130,
+     "days": 20,
+     "win": 0.815,
+     "avg": 0.0605,
+     "day_win": 0.7
+    },
+    "unseen": {
+     "n": 15,
+     "days": 10,
+     "win": 0.867,
+     "avg": 0.0786,
+     "day_win": 0.8
+    },
+    "without_best_days": {
+     "n": 85,
+     "win": 0.718,
+     "avg": 0.0335
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 108,
+     "days": 28,
+     "win": 0.63,
+     "avg": 0.0145
+    },
+    "today_market": {
+     "n": 26,
+     "days": 14,
+     "win": 0.615,
+     "avg": 0.0454
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret3 <= -0.08",
+    "ret7 <= -0.20",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "month-strong",
+    "quiet-dip"
+   ],
+   "market": "surge-5d",
+   "plan": "close|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.57,
+   "all": {
+    "train": {
+     "n": 224,
+     "win": 0.719,
+     "avg": 0.0186
+    },
+    "unseen": {
+     "n": 1110,
+     "win": 0.523,
+     "avg": 0.001
+    }
+   },
+   "now": {
+    "train": {
+     "n": 55,
+     "days": 19,
+     "win": 0.909,
+     "avg": 0.051,
+     "day_win": 0.842
+    },
+    "unseen": {
+     "n": 41,
+     "days": 11,
+     "win": 0.805,
+     "avg": 0.0293,
+     "day_win": 0.636
+    },
+    "without_best_days": {
+     "n": 63,
+     "win": 0.794,
+     "avg": 0.0304
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 264,
+     "days": 40,
+     "win": 0.356,
+     "avg": -0.0246
+    },
+    "today_market": {
+     "n": 120,
+     "days": 16,
+     "win": 0.308,
+     "avg": -0.0207
+    }
+   },
+   "spec_conditions": [
+    "rs30_pct > 0.5",
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "above20d",
+    "nr7"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t0.75/s3/4d",
+   "conditions_won": [],
+   "overlap_with_book": 0.28,
+   "all": {
+    "train": {
+     "n": 371,
+     "win": 0.615,
+     "avg": 0.0041
+    },
+    "unseen": {
+     "n": 1819,
+     "win": 0.506,
+     "avg": -0.0129
+    }
+   },
+   "now": {
+    "train": {
+     "n": 153,
+     "days": 31,
+     "win": 0.83,
+     "avg": 0.035,
+     "day_win": 0.774
+    },
+    "unseen": {
+     "n": 88,
+     "days": 12,
+     "win": 0.795,
+     "avg": 0.0231,
+     "day_win": 0.583
+    },
+    "without_best_days": {
+     "n": 142,
+     "win": 0.718,
+     "avg": 0.0208
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 389,
+     "days": 50,
+     "win": 0.383,
+     "avg": -0.029
+    },
+    "today_market": {
+     "n": 69,
+     "days": 14,
+     "win": 0.348,
+     "avg": -0.037
+    }
+   },
+   "spec_conditions": [
+    "dist20 > 0",
+    "nr7 > 0.5",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "7d-low",
+    "quiet-dip"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.63,
+   "all": {
+    "train": {
+     "n": 214,
+     "win": 0.776,
+     "avg": 0.0429
+    },
+    "unseen": {
+     "n": 946,
+     "win": 0.58,
+     "avg": 0.0123
+    }
+   },
+   "now": {
+    "train": {
+     "n": 50,
+     "days": 15,
+     "win": 0.9,
+     "avg": 0.0619,
+     "day_win": 0.867
+    },
+    "unseen": {
+     "n": 58,
+     "days": 8,
+     "win": 0.793,
+     "avg": 0.0434,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 72,
+     "win": 0.764,
+     "avg": 0.0385
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 276,
+     "days": 39,
+     "win": 0.435,
+     "avg": -0.021
+    },
+    "today_market": {
+     "n": 137,
+     "days": 15,
+     "win": 0.496,
+     "avg": -0.0121
+    }
+   },
+   "spec_conditions": [
+    "close <= min7c",
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-10%",
+    "long-wick"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.7,
+   "all": {
+    "train": {
+     "n": 411,
+     "win": 0.591,
+     "avg": -0.0012
+    },
+    "unseen": {
+     "n": 157,
+     "win": 0.713,
+     "avg": 0.0421
+    }
+   },
+   "now": {
+    "train": {
+     "n": 62,
+     "days": 28,
+     "win": 0.79,
+     "avg": 0.0465,
+     "day_win": 0.679
+    },
+    "unseen": {
+     "n": 24,
+     "days": 9,
+     "win": 0.792,
+     "avg": 0.007,
+     "day_win": 0.556
+    },
+    "without_best_days": {
+     "n": 65,
+     "win": 0.723,
+     "avg": 0.0043
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 79,
+     "days": 21,
+     "win": 0.57,
+     "avg": -0.0153
+    },
+    "today_market": {
+     "n": 31,
+     "days": 11,
+     "win": 0.839,
+     "avg": 0.0202
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.10",
+    "lower_wick >= 0.5",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "rsi2<20",
+    "leader"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.6,
+   "all": {
+    "train": {
+     "n": 126,
+     "win": 0.73,
+     "avg": 0.0243
+    },
+    "unseen": {
+     "n": 730,
+     "win": 0.562,
+     "avg": 0.0138
+    }
+   },
+   "now": {
+    "train": {
+     "n": 31,
+     "days": 13,
+     "win": 0.903,
+     "avg": 0.0507,
+     "day_win": 0.923
+    },
+    "unseen": {
+     "n": 28,
+     "days": 8,
+     "win": 0.786,
+     "avg": 0.0526,
+     "day_win": 0.875
+    },
+    "without_best_days": {
+     "n": 45,
+     "win": 0.8,
+     "avg": 0.0456
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 184,
+     "days": 42,
+     "win": 0.451,
+     "avg": -0.015
+    },
+    "today_market": {
+     "n": 80,
+     "days": 16,
+     "win": 0.425,
+     "avg": -0.0228
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 20",
+    "rs_pct >= 0.7",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3-down",
+    "50d-25%"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.89,
+   "all": {
+    "train": {
+     "n": 748,
+     "win": 0.608,
+     "avg": 0.0063
+    },
+    "unseen": {
+     "n": 317,
+     "win": 0.823,
+     "avg": 0.0627
+    }
+   },
+   "now": {
+    "train": {
+     "n": 167,
+     "days": 31,
+     "win": 0.784,
+     "avg": 0.0511,
+     "day_win": 0.71
+    },
+    "unseen": {
+     "n": 66,
+     "days": 11,
+     "win": 0.818,
+     "avg": 0.0619,
+     "day_win": 0.636
+    },
+    "without_best_days": {
+     "n": 128,
+     "win": 0.648,
+     "avg": 0.0134
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 93,
+     "days": 22,
+     "win": 0.602,
+     "avg": -0.006
+    },
+    "today_market": {
+     "n": 24,
+     "days": 10,
+     "win": 0.542,
+     "avg": -0.0091
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "streak >= 3",
+    "dist50 <= -0.25",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "below200d",
+    "7d-low"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.54,
+   "all": {
+    "train": {
+     "n": 339,
+     "win": 0.802,
+     "avg": 0.0509
+    },
+    "unseen": {
+     "n": 1742,
+     "win": 0.551,
+     "avg": 0.0022
+    }
+   },
+   "now": {
+    "train": {
+     "n": 77,
+     "days": 16,
+     "win": 0.857,
+     "avg": 0.0464,
+     "day_win": 0.812
+    },
+    "unseen": {
+     "n": 106,
+     "days": 8,
+     "win": 0.783,
+     "avg": 0.0357,
+     "day_win": 0.875
+    },
+    "without_best_days": {
+     "n": 123,
+     "win": 0.74,
+     "avg": 0.028
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 432,
+     "days": 42,
+     "win": 0.389,
+     "avg": -0.0252
+    },
+    "today_market": {
+     "n": 209,
+     "days": 15,
+     "win": 0.445,
+     "avg": -0.0226
+    }
+   },
+   "spec_conditions": [
+    "close < sma200",
+    "close <= min7c",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3d-8%",
+    "ran-30%"
+   ],
+   "market": "no-flush",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.47,
+   "all": {
+    "train": {
+     "n": 250,
+     "win": 0.732,
+     "avg": 0.0407
+    },
+    "unseen": {
+     "n": 203,
+     "win": 0.616,
+     "avg": 0.0096
+    }
+   },
+   "now": {
+    "train": {
+     "n": 41,
+     "days": 31,
+     "win": 0.78,
+     "avg": 0.0499,
+     "day_win": 0.742
+    },
+    "unseen": {
+     "n": 20,
+     "days": 11,
+     "win": 0.8,
+     "avg": 0.0199,
+     "day_win": 0.727
+    },
+    "without_best_days": {
+     "n": 45,
+     "win": 0.711,
+     "avg": 0.0166
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 29,
+     "days": 21,
+     "win": 0.552,
+     "avg": -0.0089
+    },
+    "today_market": {
+     "n": 8,
+     "days": 8,
+     "win": 0.5,
+     "avg": 0.0076
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret3 <= -0.08",
+    "rmax(ret7, 5) >= 0.30",
+    "flush7 < 0.05"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-10%",
+    "1d-8%"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.77,
+   "all": {
+    "train": {
+     "n": 1231,
+     "win": 0.639,
+     "avg": 0.0134
+    },
+    "unseen": {
+     "n": 217,
+     "win": 0.724,
+     "avg": 0.0508
+    }
+   },
+   "now": {
+    "train": {
+     "n": 155,
+     "days": 23,
+     "win": 0.768,
+     "avg": 0.0465,
+     "day_win": 0.696
+    },
+    "unseen": {
+     "n": 32,
+     "days": 11,
+     "win": 0.781,
+     "avg": 0.0682,
+     "day_win": 0.636
+    },
+    "without_best_days": {
+     "n": 113,
+     "win": 0.646,
+     "avg": 0.0155
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 95,
+     "days": 18,
+     "win": 0.526,
+     "avg": -0.0079
+    },
+    "today_market": {
+     "n": 12,
+     "days": 8,
+     "win": 0.833,
+     "avg": 0.1305
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.10",
+    "ret1 <= -0.08",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<10",
+    "trending"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.88,
+   "all": {
+    "train": {
+     "n": 637,
+     "win": 0.681,
+     "avg": 0.0212
+    },
+    "unseen": {
+     "n": 342,
+     "win": 0.851,
+     "avg": 0.0631
+    }
+   },
+   "now": {
+    "train": {
+     "n": 176,
+     "days": 36,
+     "win": 0.767,
+     "avg": 0.0392,
+     "day_win": 0.583
+    },
+    "unseen": {
+     "n": 79,
+     "days": 12,
+     "win": 0.911,
+     "avg": 0.0831,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 156,
+     "win": 0.712,
+     "avg": 0.0212
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 162,
+     "days": 31,
+     "win": 0.488,
+     "avg": -0.0167
+    },
+    "today_market": {
+     "n": 58,
+     "days": 18,
+     "win": 0.448,
+     "avg": -0.0058
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 10",
+    "adx14 >= 30",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "20d-18%",
+    "up-day"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.66,
+   "all": {
+    "train": {
+     "n": 438,
+     "win": 0.687,
+     "avg": 0.0271
+    },
+    "unseen": {
+     "n": 101,
+     "win": 0.574,
+     "avg": 0.0153
+    }
+   },
+   "now": {
+    "train": {
+     "n": 105,
+     "days": 14,
+     "win": 0.762,
+     "avg": 0.0373,
+     "day_win": 0.929
+    },
+    "unseen": {
+     "n": 15,
+     "days": 10,
+     "win": 0.8,
+     "avg": 0.0048,
+     "day_win": 0.8
+    },
+    "without_best_days": {
+     "n": 40,
+     "win": 0.85,
+     "avg": 0.0388
+    }
+   },
+   "holdout": null,
+   "spec_conditions": [
+    "dist20 <= -0.18",
+    "ret1 > 0.02",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi14<30",
+    "trending"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.83,
+   "all": {
+    "train": {
+     "n": 748,
+     "win": 0.684,
+     "avg": 0.0227
+    },
+    "unseen": {
+     "n": 303,
+     "win": 0.743,
+     "avg": 0.0306
+    }
+   },
+   "now": {
+    "train": {
+     "n": 134,
+     "days": 42,
+     "win": 0.761,
+     "avg": 0.0327,
+     "day_win": 0.69
+    },
+    "unseen": {
+     "n": 15,
+     "days": 9,
+     "win": 0.933,
+     "avg": 0.0732,
+     "day_win": 0.889
+    },
+    "without_best_days": {
+     "n": 105,
+     "win": 0.705,
+     "avg": 0.0117
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 289,
+     "days": 45,
+     "win": 0.433,
+     "avg": -0.017
+    },
+    "today_market": {
+     "n": 102,
+     "days": 27,
+     "win": 0.52,
+     "avg": 0.0003
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi14 < 30",
+    "adx14 >= 30",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "7d-low",
+    "50d-25%"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.89,
+   "all": {
+    "train": {
+     "n": 809,
+     "win": 0.698,
+     "avg": 0.038
+    },
+    "unseen": {
+     "n": 301,
+     "win": 0.837,
+     "avg": 0.0812
+    }
+   },
+   "now": {
+    "train": {
+     "n": 176,
+     "days": 25,
+     "win": 0.812,
+     "avg": 0.0528,
+     "day_win": 0.64
+    },
+    "unseen": {
+     "n": 46,
+     "days": 12,
+     "win": 0.761,
+     "avg": 0.0664,
+     "day_win": 0.583
+    },
+    "without_best_days": {
+     "n": 143,
+     "win": 0.692,
+     "avg": 0.0142
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 111,
+     "days": 26,
+     "win": 0.631,
+     "avg": 0.0138
+    },
+    "today_market": {
+     "n": 22,
+     "days": 11,
+     "win": 0.591,
+     "avg": 0.0113
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close <= min7c",
+    "dist50 <= -0.25",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "rsi2<10",
+    "month-strong"
+   ],
+   "market": "surge-5d",
+   "plan": "close|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 182,
+     "win": 0.764,
+     "avg": 0.0253
+    },
+    "unseen": {
+     "n": 1152,
+     "win": 0.525,
+     "avg": 0.002
+    }
+   },
+   "now": {
+    "train": {
+     "n": 37,
+     "days": 15,
+     "win": 0.946,
+     "avg": 0.0504,
+     "day_win": 0.933
+    },
+    "unseen": {
+     "n": 29,
+     "days": 10,
+     "win": 0.759,
+     "avg": 0.0214,
+     "day_win": 0.7
+    },
+    "without_best_days": {
+     "n": 52,
+     "win": 0.827,
+     "avg": 0.0316
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 226,
+     "days": 40,
+     "win": 0.389,
+     "avg": -0.0295
+    },
+    "today_market": {
+     "n": 90,
+     "days": 14,
+     "win": 0.378,
+     "avg": -0.0161
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 10",
+    "rs30_pct > 0.5",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "below200d",
+    "laggard"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [],
+   "overlap_with_book": 0.1,
+   "all": {
+    "train": {
+     "n": 462,
+     "win": 0.608,
+     "avg": -0.0017
+    },
+    "unseen": {
+     "n": 485,
+     "win": 0.61,
+     "avg": -0.0066
+    }
+   },
+   "now": {
+    "train": {
+     "n": 120,
+     "days": 46,
+     "win": 0.75,
+     "avg": 0.0226,
+     "day_win": 0.739
+    },
+    "unseen": {
+     "n": 19,
+     "days": 9,
+     "win": 0.789,
+     "avg": 0.0129,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 100,
+     "win": 0.7,
+     "avg": 0.0114
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 44,
+     "days": 22,
+     "win": 0.409,
+     "avg": -0.0263
+    },
+    "today_market": {
+     "n": 23,
+     "days": 6,
+     "win": 0.304,
+     "avg": -0.0368
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close < sma200",
+    "rs_pct <= 0.3",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "rsi2<5",
+    "trending"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.94,
+   "all": {
+    "train": {
+     "n": 158,
+     "win": 0.696,
+     "avg": 0.0084
+    },
+    "unseen": {
+     "n": 282,
+     "win": 0.901,
+     "avg": 0.059
+    }
+   },
+   "now": {
+    "train": {
+     "n": 39,
+     "days": 16,
+     "win": 0.744,
+     "avg": 0.02,
+     "day_win": 0.625
+    },
+    "unseen": {
+     "n": 55,
+     "days": 12,
+     "win": 0.745,
+     "avg": 0.0119,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 65,
+     "win": 0.662,
+     "avg": 0.0066
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 185,
+     "days": 37,
+     "win": 0.622,
+     "avg": -0.0019
+    },
+    "today_market": {
+     "n": 76,
+     "days": 23,
+     "win": 0.592,
+     "avg": -0.0045
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 5",
+    "adx14 >= 30",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "above20d",
+    "ibs<0.15"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.34,
+   "all": {
+    "train": {
+     "n": 367,
+     "win": 0.608,
+     "avg": 0.0028
+    },
+    "unseen": {
+     "n": 1478,
+     "win": 0.562,
+     "avg": 0.0008
+    }
+   },
+   "now": {
+    "train": {
+     "n": 126,
+     "days": 28,
+     "win": 0.738,
+     "avg": 0.0236,
+     "day_win": 0.643
+    },
+    "unseen": {
+     "n": 67,
+     "days": 9,
+     "win": 0.776,
+     "avg": 0.03,
+     "day_win": 0.889
+    },
+    "without_best_days": {
+     "n": 123,
+     "win": 0.691,
+     "avg": 0.0113
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 294,
+     "days": 50,
+     "win": 0.425,
+     "avg": -0.0251
+    },
+    "today_market": {
+     "n": 86,
+     "days": 15,
+     "win": 0.36,
+     "avg": -0.0331
+    }
+   },
+   "spec_conditions": [
+    "dist20 > 0",
+    "ibs < 0.15",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "crushed",
+    "ran-30%"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t0.75/s3/4d",
+   "conditions_won": [],
+   "overlap_with_book": 0.2,
+   "all": {
+    "train": {
+     "n": 312,
+     "win": 0.599,
+     "avg": 0.0122
+    },
+    "unseen": {
+     "n": 64,
+     "win": 0.562,
+     "avg": 0.0068
+    }
+   },
+   "now": {
+    "train": {
+     "n": 125,
+     "days": 40,
+     "win": 0.736,
+     "avg": 0.0423,
+     "day_win": 0.775
+    },
+    "unseen": {
+     "n": 21,
+     "days": 11,
+     "win": 0.762,
+     "avg": 0.0321,
+     "day_win": 0.818
+    },
+    "without_best_days": {
+     "n": 113,
+     "win": 0.664,
+     "avg": 0.0305
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 5,
+     "days": 5,
+     "win": 0.4,
+     "avg": -0.0277
+    },
+    "today_market": {
+     "n": 5,
+     "days": 5,
+     "win": 0.4,
+     "avg": -0.0277
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dd90 <= -0.55",
+    "rmax(ret7, 5) >= 0.30",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3-down",
+    "ran-30%"
+   ],
+   "market": "btc-quiet",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bull_calm",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.57,
+   "all": {
+    "train": {
+     "n": 178,
+     "win": 0.669,
+     "avg": 0.0184
+    },
+    "unseen": {
+     "n": 158,
+     "win": 0.709,
+     "avg": 0.0291
+    }
+   },
+   "now": {
+    "train": {
+     "n": 48,
+     "days": 35,
+     "win": 0.771,
+     "avg": 0.039,
+     "day_win": 0.686
+    },
+    "unseen": {
+     "n": 15,
+     "days": 11,
+     "win": 0.733,
+     "avg": 0.0275,
+     "day_win": 0.727
+    },
+    "without_best_days": {
+     "n": 46,
+     "win": 0.674,
+     "avg": 0.0018
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 39,
+     "days": 28,
+     "win": 0.385,
+     "avg": -0.0252
+    },
+    "today_market": {
+     "n": 9,
+     "days": 8,
+     "win": 0.556,
+     "avg": 0.011
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "streak >= 3",
+    "rmax(ret7, 5) >= 0.30",
+    "btc_vol_ratio < 0.8"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "vol-spike",
+    "trending"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "open|t0.75/s3/4d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.02,
+   "all": {
+    "train": {
+     "n": 212,
+     "win": 0.703,
+     "avg": 0.0019
+    },
+    "unseen": {
+     "n": 214,
+     "win": 0.706,
+     "avg": 0.0006
+    }
+   },
+   "now": {
+    "train": {
+     "n": 26,
+     "days": 18,
+     "win": 0.731,
+     "avg": 0.0194,
+     "day_win": 0.722
+    },
+    "unseen": {
+     "n": 19,
+     "days": 9,
+     "win": 0.895,
+     "avg": 0.0223,
+     "day_win": 0.778
+    },
+    "without_best_days": {
+     "n": 33,
+     "win": 0.727,
+     "avg": 0.011
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 40,
+     "days": 18,
+     "win": 0.65,
+     "avg": -0.0028
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "vol_ratio >= 2.5",
+    "adx14 >= 30",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "leader",
+    "crushed"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [],
+   "overlap_with_book": 0.11,
+   "all": {
+    "train": {
+     "n": 113,
+     "win": 0.593,
+     "avg": -0.0015
+    },
+    "unseen": {
+     "n": 235,
+     "win": 0.532,
+     "avg": -0.0031
+    }
+   },
+   "now": {
+    "train": {
+     "n": 26,
+     "days": 12,
+     "win": 0.731,
+     "avg": 0.0291,
+     "day_win": 0.75
+    },
+    "unseen": {
+     "n": 29,
+     "days": 8,
+     "win": 0.759,
+     "avg": 0.006,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 42,
+     "win": 0.69,
+     "avg": 0.0061
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 39,
+     "days": 18,
+     "win": 0.436,
+     "avg": -0.0285
+    },
+    "today_market": {
+     "n": 25,
+     "days": 7,
+     "win": 0.4,
+     "avg": -0.0444
+    }
+   },
+   "spec_conditions": [
+    "rs_pct >= 0.7",
+    "dd90 <= -0.55",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3-down",
+    "long-wick"
+   ],
+   "market": "btc-50d-12%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.8,
+   "all": {
+    "train": {
+     "n": 278,
+     "win": 0.586,
+     "avg": 0.0115
+    },
+    "unseen": {
+     "n": 164,
+     "win": 0.732,
+     "avg": 0.0321
+    }
+   },
+   "now": {
+    "train": {
+     "n": 51,
+     "days": 18,
+     "win": 0.784,
+     "avg": 0.0422,
+     "day_win": 0.556
+    },
+    "unseen": {
+     "n": 33,
+     "days": 9,
+     "win": 0.727,
+     "avg": 0.0258,
+     "day_win": 0.556
+    },
+    "without_best_days": {
+     "n": 53,
+     "win": 0.623,
+     "avg": 0.007
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 57,
+     "days": 16,
+     "win": 0.474,
+     "avg": -0.0154
+    },
+    "today_market": {
+     "n": 43,
+     "days": 12,
+     "win": 0.419,
+     "avg": -0.022
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "streak >= 3",
+    "lower_wick >= 0.5",
+    "btc_dist50 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<20",
+    "beats-btc-wk"
+   ],
+   "market": "breadth<15%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.67,
+   "all": {
+    "train": {
+     "n": 135,
+     "win": 0.637,
+     "avg": 0.0146
+    },
+    "unseen": {
+     "n": 80,
+     "win": 0.713,
+     "avg": 0.0238
+    }
+   },
+   "now": {
+    "train": {
+     "n": 29,
+     "days": 17,
+     "win": 0.724,
+     "avg": 0.0214,
+     "day_win": 0.647
+    },
+    "unseen": {
+     "n": 20,
+     "days": 8,
+     "win": 0.8,
+     "avg": 0.0253,
+     "day_win": 0.625
+    },
+    "without_best_days": {
+     "n": 39,
+     "win": 0.692,
+     "avg": 0.0096
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 3,
+     "days": 3,
+     "win": 0.667,
+     "avg": 0.0267
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 20",
+    "ret7 > btc_ret7 + 0.05",
+    "breadth50 < 0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "ibs<0.15",
+    "below200d"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.4,
+   "all": {
+    "train": {
+     "n": 451,
+     "win": 0.696,
+     "avg": 0.0306
+    },
+    "unseen": {
+     "n": 1464,
+     "win": 0.507,
+     "avg": -0.0094
+    }
+   },
+   "now": {
+    "train": {
+     "n": 141,
+     "days": 27,
+     "win": 0.752,
+     "avg": 0.0252,
+     "day_win": 0.741
+    },
+    "unseen": {
+     "n": 65,
+     "days": 9,
+     "win": 0.723,
+     "avg": 0.0126,
+     "day_win": 0.889
+    },
+    "without_best_days": {
+     "n": 132,
+     "win": 0.674,
+     "avg": 0.0043
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 325,
+     "days": 43,
+     "win": 0.394,
+     "avg": -0.0234
+    },
+    "today_market": {
+     "n": 178,
+     "days": 15,
+     "win": 0.41,
+     "avg": -0.0224
+    }
+   },
+   "spec_conditions": [
+    "ibs < 0.15",
+    "close < sma200",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "laggard",
+    "beats-btc-wk"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.12,
+   "all": {
+    "train": {
+     "n": 476,
+     "win": 0.62,
+     "avg": -0.0014
+    },
+    "unseen": {
+     "n": 434,
+     "win": 0.634,
+     "avg": -0.0081
+    }
+   },
+   "now": {
+    "train": {
+     "n": 71,
+     "days": 25,
+     "win": 0.718,
+     "avg": 0.0219,
+     "day_win": 0.72
+    },
+    "unseen": {
+     "n": 24,
+     "days": 9,
+     "win": 0.75,
+     "avg": 0.0114,
+     "day_win": 0.889
+    },
+    "without_best_days": {
+     "n": 76,
+     "win": 0.658,
+     "avg": 0.0103
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 32,
+     "days": 21,
+     "win": 0.5,
+     "avg": -0.015
+    },
+    "today_market": {
+     "n": 10,
+     "days": 6,
+     "win": 0.5,
+     "avg": -0.0171
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs_pct <= 0.3",
+    "ret7 > btc_ret7 + 0.05",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "ran-30%",
+    "7d-low"
+   ],
+   "market": "surge-5d",
+   "plan": "open|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.6,
+   "all": {
+    "train": {
+     "n": 102,
+     "win": 0.657,
+     "avg": 0.0266
+    },
+    "unseen": {
+     "n": 701,
+     "win": 0.599,
+     "avg": 0.0224
+    }
+   },
+   "now": {
+    "train": {
+     "n": 35,
+     "days": 16,
+     "win": 0.914,
+     "avg": 0.0697,
+     "day_win": 1.0
+    },
+    "unseen": {
+     "n": 28,
+     "days": 10,
+     "win": 0.714,
+     "avg": 0.0312,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 43,
+     "win": 0.767,
+     "avg": 0.0442
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 123,
+     "days": 41,
+     "win": 0.455,
+     "avg": -0.0171
+    },
+    "today_market": {
+     "n": 23,
+     "days": 12,
+     "win": 0.522,
+     "avg": -0.0058
+    }
+   },
+   "spec_conditions": [
+    "rmax(ret7, 5) >= 0.30",
+    "close <= min7c",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<20",
+    "hammer"
+   ],
+   "market": "btc-50d-12%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.78,
+   "all": {
+    "train": {
+     "n": 317,
+     "win": 0.593,
+     "avg": -0.0022
+    },
+    "unseen": {
+     "n": 124,
+     "win": 0.823,
+     "avg": 0.0401
+    }
+   },
+   "now": {
+    "train": {
+     "n": 41,
+     "days": 19,
+     "win": 0.805,
+     "avg": 0.0286,
+     "day_win": 0.684
+    },
+    "unseen": {
+     "n": 21,
+     "days": 10,
+     "win": 0.714,
+     "avg": 0.0154,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 45,
+     "win": 0.689,
+     "avg": 0.0095
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 69,
+     "days": 18,
+     "win": 0.551,
+     "avg": -0.0027
+    },
+    "today_market": {
+     "n": 49,
+     "days": 11,
+     "win": 0.49,
+     "avg": -0.0059
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 20",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "btc_dist50 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "crushed",
+    "5-down"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.94,
+   "all": {
+    "train": {
+     "n": 178,
+     "win": 0.669,
+     "avg": 0.0047
+    },
+    "unseen": {
+     "n": 117,
+     "win": 0.872,
+     "avg": 0.062
+    }
+   },
+   "now": {
+    "train": {
+     "n": 28,
+     "days": 11,
+     "win": 0.714,
+     "avg": 0.0099,
+     "day_win": 0.727
+    },
+    "unseen": {
+     "n": 21,
+     "days": 8,
+     "win": 0.714,
+     "avg": 0.0191,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 43,
+     "win": 0.674,
+     "avg": 0.0035
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 49,
+     "days": 20,
+     "win": 0.735,
+     "avg": 0.016
+    },
+    "today_market": {
+     "n": 17,
+     "days": 10,
+     "win": 0.765,
+     "avg": 0.0204
+    }
+   },
+   "spec_conditions": [
+    "dd90 <= -0.55",
+    "streak >= 5",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "3-down",
+    "ran-30%"
+   ],
+   "market": "washout-50%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 114,
+     "win": 0.658,
+     "avg": 0.023
+    },
+    "unseen": {
+     "n": 446,
+     "win": 0.675,
+     "avg": 0.011
+    }
+   },
+   "now": {
+    "train": {
+     "n": 38,
+     "days": 18,
+     "win": 0.711,
+     "avg": 0.0315,
+     "day_win": 0.778
+    },
+    "unseen": {
+     "n": 24,
+     "days": 10,
+     "win": 0.75,
+     "avg": 0.024,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 50,
+     "win": 0.68,
+     "avg": 0.0154
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 56,
+     "days": 21,
+     "win": 0.589,
+     "avg": -0.0093
+    },
+    "today_market": {
+     "n": 12,
+     "days": 9,
+     "win": 0.75,
+     "avg": 0.0314
+    }
+   },
+   "spec_conditions": [
+    "streak >= 3",
+    "rmax(ret7, 5) >= 0.30",
+    "washed >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "rsi2<20",
+    "trending"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.65,
+   "all": {
+    "train": {
+     "n": 211,
+     "win": 0.664,
+     "avg": 0.0188
+    },
+    "unseen": {
+     "n": 1357,
+     "win": 0.626,
+     "avg": 0.0248
+    }
+   },
+   "now": {
+    "train": {
+     "n": 32,
+     "days": 15,
+     "win": 0.844,
+     "avg": 0.1176,
+     "day_win": 0.867
+    },
+    "unseen": {
+     "n": 31,
+     "days": 9,
+     "win": 0.71,
+     "avg": 0.02,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 57,
+     "win": 0.772,
+     "avg": 0.0406
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 347,
+     "days": 43,
+     "win": 0.386,
+     "avg": -0.0292
+    },
+    "today_market": {
+     "n": 71,
+     "days": 13,
+     "win": 0.31,
+     "avg": -0.0532
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 20",
+    "adx14 >= 30",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above50d",
+    "up-day"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [],
+   "overlap_with_book": 0.11,
+   "all": {
+    "train": {
+     "n": 2706,
+     "win": 0.626,
+     "avg": -0.0013
+    },
+    "unseen": {
+     "n": 3278,
+     "win": 0.613,
+     "avg": -0.0051
+    }
+   },
+   "now": {
+    "train": {
+     "n": 285,
+     "days": 57,
+     "win": 0.702,
+     "avg": 0.0093,
+     "day_win": 0.614
+    },
+    "unseen": {
+     "n": 78,
+     "days": 12,
+     "win": 0.769,
+     "avg": 0.0154,
+     "day_win": 0.833
+    },
+    "without_best_days": {
+     "n": 272,
+     "win": 0.643,
+     "avg": 0.001
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 375,
+     "days": 53,
+     "win": 0.56,
+     "avg": -0.0102
+    },
+    "today_market": {
+     "n": 47,
+     "days": 12,
+     "win": 0.277,
+     "avg": -0.0553
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close > sma50",
+    "ret1 > 0.02",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above50d",
+    "nr7"
+   ],
+   "market": "surge-5d",
+   "plan": "close|t1/s3/5d",
+   "conditions_won": [],
+   "overlap_with_book": 0.27,
+   "all": {
+    "train": {
+     "n": 1354,
+     "win": 0.536,
+     "avg": -0.0049
+    },
+    "unseen": {
+     "n": 1626,
+     "win": 0.43,
+     "avg": -0.0248
+    }
+   },
+   "now": {
+    "train": {
+     "n": 183,
+     "days": 49,
+     "win": 0.699,
+     "avg": 0.0235,
+     "day_win": 0.633
+    },
+    "unseen": {
+     "n": 34,
+     "days": 8,
+     "win": 0.735,
+     "avg": 0.0072,
+     "day_win": 0.625
+    },
+    "without_best_days": {
+     "n": 129,
+     "win": 0.628,
+     "avg": 0.0014
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 250,
+     "days": 44,
+     "win": 0.388,
+     "avg": -0.0308
+    },
+    "today_market": {
+     "n": 28,
+     "days": 13,
+     "win": 0.25,
+     "avg": -0.0434
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close > sma50",
+    "nr7 > 0.5",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.0
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "quiet-dip",
+    "50d-25%"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.91,
+   "all": {
+    "train": {
+     "n": 163,
+     "win": 0.564,
+     "avg": -0.0497
+    },
+    "unseen": {
+     "n": 219,
+     "win": 0.767,
+     "avg": 0.0302
+    }
+   },
+   "now": {
+    "train": {
+     "n": 61,
+     "days": 13,
+     "win": 0.705,
+     "avg": 0.0132,
+     "day_win": 0.769
+    },
+    "unseen": {
+     "n": 93,
+     "days": 11,
+     "win": 0.699,
+     "avg": 0.0139,
+     "day_win": 0.545
+    },
+    "without_best_days": {
+     "n": 108,
+     "win": 0.62,
+     "avg": 0.0031
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 107,
+     "days": 34,
+     "win": 0.561,
+     "avg": -0.0031
+    },
+    "today_market": {
+     "n": 60,
+     "days": 20,
+     "win": 0.567,
+     "avg": 0.0035
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "dist50 <= -0.25",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "laggard",
+    "up-day"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "open|t1/s3/5d",
+   "conditions_won": [
+    "bull_stress"
+   ],
+   "overlap_with_book": 0.06,
+   "all": {
+    "train": {
+     "n": 793,
+     "win": 0.603,
+     "avg": 0.0014
+    },
+    "unseen": {
+     "n": 680,
+     "win": 0.509,
+     "avg": -0.0232
+    }
+   },
+   "now": {
+    "train": {
+     "n": 149,
+     "days": 38,
+     "win": 0.698,
+     "avg": 0.0336,
+     "day_win": 0.763
+    },
+    "unseen": {
+     "n": 22,
+     "days": 9,
+     "win": 0.727,
+     "avg": 0.0054,
+     "day_win": 0.778
+    },
+    "without_best_days": {
+     "n": 136,
+     "win": 0.654,
+     "avg": 0.0116
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 41,
+     "days": 20,
+     "win": 0.61,
+     "avg": -0.0097
+    },
+    "today_market": {
+     "n": 14,
+     "days": 5,
+     "win": 0.643,
+     "avg": -0.0108
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs_pct <= 0.3",
+    "ret1 > 0.02",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.0
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "crushed",
+    "beats-btc-wk"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [],
+   "overlap_with_book": 0.07,
+   "all": {
+    "train": {
+     "n": 362,
+     "win": 0.608,
+     "avg": 0.0018
+    },
+    "unseen": {
+     "n": 144,
+     "win": 0.597,
+     "avg": -0.0049
+    }
+   },
+   "now": {
+    "train": {
+     "n": 154,
+     "days": 28,
+     "win": 0.695,
+     "avg": 0.0271,
+     "day_win": 0.857
+    },
+    "unseen": {
+     "n": 43,
+     "days": 9,
+     "win": 0.698,
+     "avg": 0.0076,
+     "day_win": 0.889
+    },
+    "without_best_days": {
+     "n": 118,
+     "win": 0.661,
+     "avg": 0.0151
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 2,
+     "days": 2,
+     "win": 1.0,
+     "avg": 0.044
+    },
+    "today_market": {
+     "n": 2,
+     "days": 2,
+     "win": 1.0,
+     "avg": 0.044
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dd90 <= -0.55",
+    "ret7 > btc_ret7 + 0.05",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "20d-10%",
+    "nr7"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.55,
+   "all": {
+    "train": {
+     "n": 373,
+     "win": 0.625,
+     "avg": -0.0219
+    },
+    "unseen": {
+     "n": 276,
+     "win": 0.685,
+     "avg": 0.0247
+    }
+   },
+   "now": {
+    "train": {
+     "n": 104,
+     "days": 24,
+     "win": 0.74,
+     "avg": 0.0251,
+     "day_win": 0.75
+    },
+    "unseen": {
+     "n": 62,
+     "days": 17,
+     "win": 0.694,
+     "avg": 0.026,
+     "day_win": 0.588
+    },
+    "without_best_days": {
+     "n": 98,
+     "win": 0.663,
+     "avg": 0.0134
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 219,
+     "days": 40,
+     "win": 0.566,
+     "avg": -0.0071
+    },
+    "today_market": {
+     "n": 63,
+     "days": 24,
+     "win": 0.619,
+     "avg": -0.0053
+    }
+   },
+   "spec_conditions": [
+    "dist20 <= -0.10",
+    "nr7 > 0.5",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "nr7"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "close|t0.75/s3/4d",
+   "conditions_won": [],
+   "overlap_with_book": 0.15,
+   "all": {
+    "train": {
+     "n": 527,
+     "win": 0.596,
+     "avg": 0.0052
+    },
+    "unseen": {
+     "n": 2597,
+     "win": 0.474,
+     "avg": -0.0219
+    }
+   },
+   "now": {
+    "train": {
+     "n": 207,
+     "days": 36,
+     "win": 0.7,
+     "avg": 0.0237,
+     "day_win": 0.778
+    },
+    "unseen": {
+     "n": 65,
+     "days": 9,
+     "win": 0.692,
+     "avg": 0.0056,
+     "day_win": 0.556
+    },
+    "without_best_days": {
+     "n": 197,
+     "win": 0.64,
+     "avg": 0.011
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 474,
+     "days": 33,
+     "win": 0.331,
+     "avg": -0.0378
+    },
+    "today_market": {
+     "n": 109,
+     "days": 7,
+     "win": 0.33,
+     "avg": -0.0422
+    }
+   },
+   "spec_conditions": [
+    "nr7 > 0.5",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above20d",
+    "major"
+   ],
+   "market": "surge-5d",
+   "plan": "close|t1/s3/5d",
+   "conditions_won": [],
+   "overlap_with_book": 0.15,
+   "all": {
+    "train": {
+     "n": 4806,
+     "win": 0.555,
+     "avg": -0.0026
+    },
+    "unseen": {
+     "n": 3464,
+     "win": 0.524,
+     "avg": -0.0055
+    }
+   },
+   "now": {
+    "train": {
+     "n": 767,
+     "days": 140,
+     "win": 0.691,
+     "avg": 0.0166,
+     "day_win": 0.629
+    },
+    "unseen": {
+     "n": 151,
+     "days": 14,
+     "win": 0.702,
+     "avg": 0.0047,
+     "day_win": 0.643
+    },
+    "without_best_days": {
+     "n": 763,
+     "win": 0.645,
+     "avg": 0.0048
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 594,
+     "days": 62,
+     "win": 0.411,
+     "avg": -0.0205
+    },
+    "today_market": {
+     "n": 131,
+     "days": 18,
+     "win": 0.237,
+     "avg": -0.0443
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 > 0",
+    "is_major > 0.5",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.0
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "ran-30%",
+    "washed-3d"
+   ],
+   "market": "btc-wk-flat",
+   "plan": "open|t1/s3/5d",
+   "conditions_won": [],
+   "overlap_with_book": 0.81,
+   "all": {
+    "train": {
+     "n": 89,
+     "win": 0.674,
+     "avg": 0.0341
+    },
+    "unseen": {
+     "n": 216,
+     "win": 0.579,
+     "avg": 0.0172
+    }
+   },
+   "now": {
+    "train": {
+     "n": 29,
+     "days": 18,
+     "win": 0.69,
+     "avg": 0.0325,
+     "day_win": 0.611
+    },
+    "unseen": {
+     "n": 17,
+     "days": 12,
+     "win": 0.706,
+     "avg": 0.0294,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 35,
+     "win": 0.629,
+     "avg": 0.0121
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 29,
+     "days": 22,
+     "win": 0.448,
+     "avg": -0.0218
+    },
+    "today_market": {
+     "n": 5,
+     "days": 5,
+     "win": 0.6,
+     "avg": 0.027
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rmax(ret7, 5) >= 0.30",
+    "rmin(rsi2, 3) < 10",
+    "abs(btc_ret7) < 0.04"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.0
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "ibs<0.15",
+    "nr7"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.7,
+   "all": {
+    "train": {
+     "n": 73,
+     "win": 0.658,
+     "avg": 0.014
+    },
+    "unseen": {
+     "n": 113,
+     "win": 0.681,
+     "avg": 0.021
+    }
+   },
+   "now": {
+    "train": {
+     "n": 29,
+     "days": 12,
+     "win": 0.724,
+     "avg": 0.0219,
+     "day_win": 0.583
+    },
+    "unseen": {
+     "n": 86,
+     "days": 12,
+     "win": 0.686,
+     "avg": 0.0189,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 48,
+     "win": 0.667,
+     "avg": 0.0263
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 54,
+     "days": 21,
+     "win": 0.463,
+     "avg": 0.0016
+    },
+    "today_market": {
+     "n": 30,
+     "days": 13,
+     "win": 0.4,
+     "avg": -0.0136
+    }
+   },
+   "spec_conditions": [
+    "ibs < 0.15",
+    "nr7 > 0.5",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "heavy",
+    "ran-30%"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_stress"
+   ],
+   "overlap_with_book": 0.2,
+   "all": {
+    "train": {
+     "n": 1493,
+     "win": 0.646,
+     "avg": 0.0081
+    },
+    "unseen": {
+     "n": 1123,
+     "win": 0.674,
+     "avg": 0.0084
+    }
+   },
+   "now": {
+    "train": {
+     "n": 156,
+     "days": 60,
+     "win": 0.686,
+     "avg": 0.0191,
+     "day_win": 0.75
+    },
+    "unseen": {
+     "n": 24,
+     "days": 10,
+     "win": 0.792,
+     "avg": 0.0186,
+     "day_win": 0.8
+    },
+    "without_best_days": {
+     "n": 146,
+     "win": 0.63,
+     "avg": 0.0078
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 155,
+     "days": 53,
+     "win": 0.632,
+     "avg": 0.0034
+    },
+    "today_market": {
+     "n": 17,
+     "days": 14,
+     "win": 0.412,
+     "avg": -0.0234
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dv30 > 6000000",
+    "rmax(ret7, 5) >= 0.30",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<20",
+    "7d-low"
+   ],
+   "market": "surge-5d",
+   "plan": "close|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.61,
+   "all": {
+    "train": {
+     "n": 1708,
+     "win": 0.652,
+     "avg": 0.0099
+    },
+    "unseen": {
+     "n": 2415,
+     "win": 0.532,
+     "avg": -0.0041
+    }
+   },
+   "now": {
+    "train": {
+     "n": 274,
+     "days": 36,
+     "win": 0.785,
+     "avg": 0.0302,
+     "day_win": 0.639
+    },
+    "unseen": {
+     "n": 76,
+     "days": 8,
+     "win": 0.684,
+     "avg": 0.0196,
+     "day_win": 0.625
+    },
+    "without_best_days": {
+     "n": 209,
+     "win": 0.656,
+     "avg": 0.0072
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 292,
+     "days": 39,
+     "win": 0.442,
+     "avg": -0.0189
+    },
+    "today_market": {
+     "n": 118,
+     "days": 17,
+     "win": 0.381,
+     "avg": -0.0242
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 20",
+    "close <= min7c",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "rsi14<30",
+    "hammer"
+   ],
+   "market": "no-flush",
+   "plan": "open|t1.5/s3/6d",
+   "conditions_won": [],
+   "overlap_with_book": 0.27,
+   "all": {
+    "train": {
+     "n": 57,
+     "win": 0.649,
+     "avg": 0.0214
+    },
+    "unseen": {
+     "n": 97,
+     "win": 0.485,
+     "avg": -0.0041
+    }
+   },
+   "now": {
+    "train": {
+     "n": 47,
+     "days": 33,
+     "win": 0.723,
+     "avg": 0.0359,
+     "day_win": 0.667
+    },
+    "unseen": {
+     "n": 19,
+     "days": 13,
+     "win": 0.684,
+     "avg": 0.0102,
+     "day_win": 0.615
+    },
+    "without_best_days": {
+     "n": 51,
+     "win": 0.627,
+     "avg": 0.0071
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 59,
+     "days": 39,
+     "win": 0.407,
+     "avg": -0.0038
+    },
+    "today_market": {
+     "n": 43,
+     "days": 26,
+     "win": 0.302,
+     "avg": -0.0317
+    }
+   },
+   "spec_conditions": [
+    "rsi14 < 30",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "flush7 < 0.05"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "laggard",
+    "50d-25%"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "close|prev-high",
+   "conditions_won": [],
+   "overlap_with_book": 0.15,
+   "all": {
+    "train": {
+     "n": 169,
+     "win": 0.651,
+     "avg": 0.0562
+    },
+    "unseen": {
+     "n": 403,
+     "win": 0.484,
+     "avg": -0.0182
+    }
+   },
+   "now": {
+    "train": {
+     "n": 61,
+     "days": 21,
+     "win": 0.689,
+     "avg": 0.09,
+     "day_win": 0.571
+    },
+    "unseen": {
+     "n": 22,
+     "days": 8,
+     "win": 0.682,
+     "avg": 0.0672,
+     "day_win": 0.875
+    },
+    "without_best_days": {
+     "n": 53,
+     "win": 0.642,
+     "avg": 0.0457
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 126,
+     "days": 33,
+     "win": 0.349,
+     "avg": -0.0204
+    },
+    "today_market": {
+     "n": 41,
+     "days": 7,
+     "win": 0.317,
+     "avg": -0.0281
+    }
+   },
+   "spec_conditions": [
+    "rs_pct <= 0.3",
+    "dist50 <= -0.25",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "laggard",
+    "month-strong"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t0.75/s3/4d",
+   "conditions_won": [],
+   "overlap_with_book": 0.22,
+   "all": {
+    "train": {
+     "n": 645,
+     "win": 0.619,
+     "avg": 0.0077
+    },
+    "unseen": {
+     "n": 523,
+     "win": 0.539,
+     "avg": -0.0117
+    }
+   },
+   "now": {
+    "train": {
+     "n": 104,
+     "days": 49,
+     "win": 0.712,
+     "avg": 0.0248,
+     "day_win": 0.673
+    },
+    "unseen": {
+     "n": 31,
+     "days": 12,
+     "win": 0.677,
+     "avg": 0.0144,
+     "day_win": 0.833
+    },
+    "without_best_days": {
+     "n": 109,
+     "win": 0.642,
+     "avg": 0.0102
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 36,
+     "days": 19,
+     "win": 0.361,
+     "avg": -0.0224
+    },
+    "today_market": {
+     "n": 23,
+     "days": 10,
+     "win": 0.391,
+     "avg": -0.019
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs_pct <= 0.3",
+    "rs30_pct > 0.5",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "ran-30%",
+    "50d-25%"
+   ],
+   "market": "btc-quiet",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [],
+   "overlap_with_book": 0.24,
+   "all": {
+    "train": {
+     "n": 62,
+     "win": 0.565,
+     "avg": 0.0017
+    },
+    "unseen": {
+     "n": 59,
+     "win": 0.525,
+     "avg": 0.0052
+    }
+   },
+   "now": {
+    "train": {
+     "n": 34,
+     "days": 17,
+     "win": 0.676,
+     "avg": 0.0378,
+     "day_win": 0.765
+    },
+    "unseen": {
+     "n": 23,
+     "days": 15,
+     "win": 0.739,
+     "avg": 0.039,
+     "day_win": 0.733
+    },
+    "without_best_days": {
+     "n": 47,
+     "win": 0.66,
+     "avg": 0.0267
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 19,
+     "days": 17,
+     "win": 0.368,
+     "avg": -0.0662
+    },
+    "today_market": {
+     "n": 4,
+     "days": 4,
+     "win": 0.25,
+     "avg": -0.2566
+    }
+   },
+   "spec_conditions": [
+    "rmax(ret7, 5) >= 0.30",
+    "dist50 <= -0.25",
+    "btc_vol_ratio < 0.8"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "month-strong",
+    "near-high"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|prev-high",
+   "conditions_won": [],
+   "overlap_with_book": 0.18,
+   "all": {
+    "train": {
+     "n": 1826,
+     "win": 0.571,
+     "avg": 0.0004
+    },
+    "unseen": {
+     "n": 3557,
+     "win": 0.556,
+     "avg": 0.0003
+    }
+   },
+   "now": {
+    "train": {
+     "n": 83,
+     "days": 37,
+     "win": 0.675,
+     "avg": 0.0184,
+     "day_win": 0.676
+    },
+    "unseen": {
+     "n": 16,
+     "days": 10,
+     "win": 0.75,
+     "avg": 0.0118,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 79,
+     "win": 0.62,
+     "avg": 0.0035
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 545,
+     "days": 60,
+     "win": 0.497,
+     "avg": -0.0114
+    },
+    "today_market": {
+     "n": 40,
+     "days": 16,
+     "win": 0.325,
+     "avg": -0.0284
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs30_pct > 0.5",
+    "dd90 > -0.20",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "50d-25%",
+    "hammer"
+   ],
+   "market": "btc-50d-12%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.64,
+   "all": {
+    "train": {
+     "n": 154,
+     "win": 0.63,
+     "avg": 0.0362
+    },
+    "unseen": {
+     "n": 183,
+     "win": 0.694,
+     "avg": 0.0303
+    }
+   },
+   "now": {
+    "train": {
+     "n": 43,
+     "days": 17,
+     "win": 0.698,
+     "avg": 0.0383,
+     "day_win": 0.765
+    },
+    "unseen": {
+     "n": 49,
+     "days": 11,
+     "win": 0.673,
+     "avg": 0.0053,
+     "day_win": 0.545
+    },
+    "without_best_days": {
+     "n": 80,
+     "win": 0.662,
+     "avg": 0.0087
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 61,
+     "days": 20,
+     "win": 0.295,
+     "avg": -0.0486
+    },
+    "today_market": {
+     "n": 21,
+     "days": 8,
+     "win": 0.381,
+     "avg": -0.0196
+    }
+   },
+   "spec_conditions": [
+    "dist50 <= -0.25",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "btc_dist50 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "leader",
+    "near-high"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "open|t1.5/s3/6d",
+   "conditions_won": [],
+   "overlap_with_book": 0.13,
+   "all": {
+    "train": {
+     "n": 1041,
+     "win": 0.478,
+     "avg": -0.0215
+    },
+    "unseen": {
+     "n": 2355,
+     "win": 0.455,
+     "avg": -0.0181
+    }
+   },
+   "now": {
+    "train": {
+     "n": 94,
+     "days": 32,
+     "win": 0.67,
+     "avg": 0.0139,
+     "day_win": 0.594
+    },
+    "unseen": {
+     "n": 17,
+     "days": 10,
+     "win": 0.882,
+     "avg": 0.0448,
+     "day_win": 0.9
+    },
+    "without_best_days": {
+     "n": 82,
+     "win": 0.634,
+     "avg": 0.0019
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 358,
+     "days": 33,
+     "win": 0.405,
+     "avg": -0.03
+    },
+    "today_market": {
+     "n": 20,
+     "days": 7,
+     "win": 0.15,
+     "avg": -0.092
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs_pct >= 0.7",
+    "dd90 > -0.20",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "above20d",
+    "above200d"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "close|t1.5/s3/6d",
+   "conditions_won": [],
+   "overlap_with_book": 0.11,
+   "all": {
+    "train": {
+     "n": 307,
+     "win": 0.524,
+     "avg": 0.0073
+    },
+    "unseen": {
+     "n": 8066,
+     "win": 0.494,
+     "avg": -0.0034
+    }
+   },
+   "now": {
+    "train": {
+     "n": 36,
+     "days": 15,
+     "win": 0.667,
+     "avg": 0.0156,
+     "day_win": 0.867
+    },
+    "unseen": {
+     "n": 30,
+     "days": 9,
+     "win": 0.867,
+     "avg": 0.0761,
+     "day_win": 0.556
+    },
+    "without_best_days": {
+     "n": 55,
+     "win": 0.709,
+     "avg": 0.0312
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 1169,
+     "days": 33,
+     "win": 0.446,
+     "avg": -0.0092
+    },
+    "today_market": {
+     "n": 55,
+     "days": 7,
+     "win": 0.273,
+     "avg": -0.0489
+    }
+   },
+   "spec_conditions": [
+    "dist20 > 0",
+    "close > sma200",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "rsi2<20",
+    "ran-30%"
+   ],
+   "market": "no-flush",
+   "plan": "deep|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.6,
+   "all": {
+    "train": {
+     "n": 68,
+     "win": 0.618,
+     "avg": 0.0303
+    },
+    "unseen": {
+     "n": 334,
+     "win": 0.554,
+     "avg": 0.0098
+    }
+   },
+   "now": {
+    "train": {
+     "n": 25,
+     "days": 19,
+     "win": 0.76,
+     "avg": 0.0338,
+     "day_win": 0.737
+    },
+    "unseen": {
+     "n": 24,
+     "days": 14,
+     "win": 0.667,
+     "avg": 0.0445,
+     "day_win": 0.571
+    },
+    "without_best_days": {
+     "n": 40,
+     "win": 0.7,
+     "avg": 0.0178
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 113,
+     "days": 62,
+     "win": 0.469,
+     "avg": -0.0135
+    },
+    "today_market": {
+     "n": 39,
+     "days": 33,
+     "win": 0.359,
+     "avg": -0.0212
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 20",
+    "rmax(ret7, 5) >= 0.30",
+    "flush7 < 0.05"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "3-down",
+    "ran-30%"
+   ],
+   "market": "surge-5d",
+   "plan": "close|sma5",
+   "conditions_won": [],
+   "overlap_with_book": 0.45,
+   "all": {
+    "train": {
+     "n": 130,
+     "win": 0.646,
+     "avg": 0.0377
+    },
+    "unseen": {
+     "n": 823,
+     "win": 0.622,
+     "avg": 0.0279
+    }
+   },
+   "now": {
+    "train": {
+     "n": 45,
+     "days": 21,
+     "win": 0.733,
+     "avg": 0.0608,
+     "day_win": 0.762
+    },
+    "unseen": {
+     "n": 33,
+     "days": 10,
+     "win": 0.667,
+     "avg": 0.0383,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 65,
+     "win": 0.677,
+     "avg": 0.04
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 108,
+     "days": 44,
+     "win": 0.37,
+     "avg": -0.0367
+    },
+    "today_market": {
+     "n": 19,
+     "days": 13,
+     "win": 0.368,
+     "avg": 0.0061
+    }
+   },
+   "spec_conditions": [
+    "streak >= 3",
+    "rmax(ret7, 5) >= 0.30",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  }
+ ],
+ "current_condition": [
+  {
+   "tier": "core",
+   "coin": [
+    "heavy",
+    "hammer"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.68,
+   "all": {
+    "train": {
+     "n": 553,
+     "win": 0.591,
+     "avg": 0.0088
+    },
+    "unseen": {
+     "n": 415,
+     "win": 0.634,
+     "avg": 0.0079
+    }
+   },
+   "now": {
+    "train": {
+     "n": 63,
+     "days": 11,
+     "win": 0.921,
+     "avg": 0.0424,
+     "day_win": 0.636
+    },
+    "unseen": {
+     "n": 3,
+     "days": 1,
+     "win": 0.333,
+     "avg": 0.0166,
+     "day_win": 1.0
+    },
+    "without_best_days": {
+     "n": 38,
+     "win": 0.816,
+     "avg": 0.031
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 22,
+     "days": 6,
+     "win": 0.636,
+     "avg": 0.0214
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dv30 > 6000000",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "below200d",
+    "hammer"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.65,
+   "all": {
+    "train": {
+     "n": 457,
+     "win": 0.626,
+     "avg": 0.0118
+    },
+    "unseen": {
+     "n": 380,
+     "win": 0.589,
+     "avg": 0.0044
+    }
+   },
+   "now": {
+    "train": {
+     "n": 76,
+     "days": 13,
+     "win": 0.895,
+     "avg": 0.0456,
+     "day_win": 0.615
+    },
+    "unseen": {
+     "n": 5,
+     "days": 1,
+     "win": 0.0,
+     "avg": -0.0648,
+     "day_win": 0.0
+    },
+    "without_best_days": {
+     "n": 44,
+     "win": 0.705,
+     "avg": 0.0215
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 38,
+     "days": 5,
+     "win": 0.605,
+     "avg": 0.0092
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close < sma200",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "long-wick",
+    "major"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.65,
+   "all": {
+    "train": {
+     "n": 521,
+     "win": 0.628,
+     "avg": -0.0047
+    },
+    "unseen": {
+     "n": 354,
+     "win": 0.658,
+     "avg": -0.0041
+    }
+   },
+   "now": {
+    "train": {
+     "n": 41,
+     "days": 11,
+     "win": 0.878,
+     "avg": 0.0271,
+     "day_win": 0.818
+    },
+    "unseen": {
+     "n": 5,
+     "days": 1,
+     "win": 0.6,
+     "avg": 0.006,
+     "day_win": 1.0
+    },
+    "without_best_days": {
+     "n": 37,
+     "win": 0.811,
+     "avg": 0.0157
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 27,
+     "days": 7,
+     "win": 0.444,
+     "avg": -0.0059
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "lower_wick >= 0.5",
+    "is_major > 0.5",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "vol-spike",
+    "long-wick"
+   ],
+   "market": "any",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.68,
+   "all": {
+    "train": {
+     "n": 195,
+     "win": 0.708,
+     "avg": 0.0105
+    },
+    "unseen": {
+     "n": 281,
+     "win": 0.676,
+     "avg": -0.0155
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 11,
+     "days": 8,
+     "win": 0.636,
+     "avg": -0.011
+    },
+    "today_market": {
+     "n": 2,
+     "days": 2,
+     "win": 0.5,
+     "avg": -0.0149
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "vol_ratio >= 2.5",
+    "lower_wick >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "leader",
+    "long-wick"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.68,
+   "all": {
+    "train": {
+     "n": 487,
+     "win": 0.618,
+     "avg": -0.0003
+    },
+    "unseen": {
+     "n": 602,
+     "win": 0.631,
+     "avg": -0.0062
+    }
+   },
+   "now": {
+    "train": {
+     "n": 63,
+     "days": 14,
+     "win": 0.905,
+     "avg": 0.0376,
+     "day_win": 0.857
+    },
+    "unseen": {
+     "n": 4,
+     "days": 1,
+     "win": 0.25,
+     "avg": -0.0071,
+     "day_win": 0.0
+    },
+    "without_best_days": {
+     "n": 35,
+     "win": 0.743,
+     "avg": 0.0241
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 30,
+     "days": 11,
+     "win": 0.733,
+     "avg": 0.0108
+    },
+    "today_market": {
+     "n": 1,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.0317
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs_pct >= 0.7",
+    "lower_wick >= 0.5",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "trending",
+    "long-wick"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 558,
+     "win": 0.64,
+     "avg": 0.0248
+    },
+    "unseen": {
+     "n": 514,
+     "win": 0.619,
+     "avg": 0.0219
+    }
+   },
+   "now": {
+    "train": {
+     "n": 37,
+     "days": 10,
+     "win": 0.865,
+     "avg": 0.0455,
+     "day_win": 0.9
+    },
+    "unseen": {
+     "n": 4,
+     "days": 1,
+     "win": 0.0,
+     "avg": -0.0315,
+     "day_win": 0.0
+    },
+    "without_best_days": {
+     "n": 34,
+     "win": 0.735,
+     "avg": 0.0259
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 38,
+     "days": 7,
+     "win": 0.421,
+     "avg": -0.0112
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "adx14 >= 30",
+    "lower_wick >= 0.5",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "long-wick",
+    "nr7"
+   ],
+   "market": "washout-50%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.64,
+   "all": {
+    "train": {
+     "n": 67,
+     "win": 0.791,
+     "avg": -0.0014
+    },
+    "unseen": {
+     "n": 107,
+     "win": 0.72,
+     "avg": 0.0101
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 31,
+     "days": 13,
+     "win": 0.419,
+     "avg": -0.011
+    },
+    "today_market": {
+     "n": 5,
+     "days": 3,
+     "win": 0.8,
+     "avg": 0.0067
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "lower_wick >= 0.5",
+    "nr7 > 0.5",
+    "washed >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "7d-low",
+    "hammer"
+   ],
+   "market": "breadth<5%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.67,
+   "all": {
+    "train": {
+     "n": 208,
+     "win": 0.736,
+     "avg": 0.0106
+    },
+    "unseen": {
+     "n": 99,
+     "win": 0.808,
+     "avg": 0.0204
+    }
+   },
+   "now": {
+    "train": {
+     "n": 52,
+     "days": 18,
+     "win": 0.827,
+     "avg": 0.0269,
+     "day_win": 0.722
+    },
+    "unseen": {
+     "n": 11,
+     "days": 5,
+     "win": 0.545,
+     "avg": -0.0034,
+     "day_win": 0.4
+    },
+    "without_best_days": {
+     "n": 33,
+     "win": 0.636,
+     "avg": 0.0001
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 15,
+     "days": 6,
+     "win": 0.533,
+     "avg": -0.0393
+    },
+    "today_market": {
+     "n": 8,
+     "days": 2,
+     "win": 0.875,
+     "avg": 0.0238
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close <= min7c",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "breadth50 < 0.05"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "vol-spike",
+    "hammer"
+   ],
+   "market": "any",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.57,
+   "all": {
+    "train": {
+     "n": 58,
+     "win": 0.707,
+     "avg": -0.002
+    },
+    "unseen": {
+     "n": 360,
+     "win": 0.633,
+     "avg": -0.0238
+    }
+   },
+   "now": {
+    "train": {
+     "n": 26,
+     "days": 7,
+     "win": 0.885,
+     "avg": 0.0141,
+     "day_win": 0.714
+    },
+    "unseen": {
+     "n": 17,
+     "days": 12,
+     "win": 0.706,
+     "avg": -0.0105,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 22,
+     "win": 0.682,
+     "avg": -0.0161
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 57,
+     "days": 44,
+     "win": 0.544,
+     "avg": -0.0203
+    },
+    "today_market": {
+     "n": 21,
+     "days": 20,
+     "win": 0.667,
+     "avg": -0.0074
+    }
+   },
+   "spec_conditions": [
+    "vol_ratio >= 2.5",
+    "lower_wick >= 0.6 and ibs > 0.6"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "below200d",
+    "7d-low"
+   ],
+   "market": "first-calm",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.52,
+   "all": {
+    "train": {
+     "n": 110,
+     "win": 0.818,
+     "avg": 0.035
+    },
+    "unseen": {
+     "n": 54,
+     "win": 0.852,
+     "avg": 0.0311
+    }
+   },
+   "now": {
+    "train": {
+     "n": 55,
+     "days": 7,
+     "win": 0.964,
+     "avg": 0.0695,
+     "day_win": 0.714
+    },
+    "unseen": {
+     "n": 4,
+     "days": 3,
+     "win": 0.5,
+     "avg": -0.0144,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 34,
+     "win": 0.882,
+     "avg": 0.0516
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 17,
+     "days": 3,
+     "win": 0.235,
+     "avg": -0.0715
+    },
+    "today_market": {
+     "n": 2,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.0383
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close < sma200",
+    "close <= min7c",
+    "stress < 0.5 and stress[1] > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "laggard",
+    "7d-low"
+   ],
+   "market": "late-stress",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.65,
+   "all": {
+    "train": {
+     "n": 456,
+     "win": 0.706,
+     "avg": 0.0188
+    },
+    "unseen": {
+     "n": 283,
+     "win": 0.569,
+     "avg": 0.0036
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 55,
+     "days": 18,
+     "win": 0.4,
+     "avg": -0.0493
+    },
+    "today_market": {
+     "n": 3,
+     "days": 2,
+     "win": 1.0,
+     "avg": 0.0531
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs_pct <= 0.3",
+    "close <= min7c",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "20d-10%",
+    "hammer"
+   ],
+   "market": "first-calm",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.64,
+   "all": {
+    "train": {
+     "n": 71,
+     "win": 0.803,
+     "avg": 0.0448
+    },
+    "unseen": {
+     "n": 219,
+     "win": 0.813,
+     "avg": 0.0399
+    }
+   },
+   "now": {
+    "train": {
+     "n": 59,
+     "days": 9,
+     "win": 0.864,
+     "avg": 0.0527,
+     "day_win": 0.778
+    },
+    "unseen": {
+     "n": 12,
+     "days": 6,
+     "win": 0.583,
+     "avg": -0.0267,
+     "day_win": 0.5
+    },
+    "without_best_days": {
+     "n": 31,
+     "win": 0.645,
+     "avg": 0.0078
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 91,
+     "days": 6,
+     "win": 0.495,
+     "avg": -0.0181
+    },
+    "today_market": {
+     "n": 71,
+     "days": 4,
+     "win": 0.592,
+     "avg": 0.0022
+    }
+   },
+   "spec_conditions": [
+    "dist20 <= -0.10",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "stress < 0.5 and stress[1] > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above200d",
+    "long-wick"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.17,
+   "all": {
+    "train": {
+     "n": 458,
+     "win": 0.622,
+     "avg": -0.0162
+    },
+    "unseen": {
+     "n": 941,
+     "win": 0.651,
+     "avg": -0.0204
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 102,
+     "days": 21,
+     "win": 0.627,
+     "avg": -0.0157
+    },
+    "today_market": {
+     "n": 8,
+     "days": 2,
+     "win": 0.375,
+     "avg": -0.0359
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close > sma200",
+    "lower_wick >= 0.5",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "20d-10%",
+    "long-wick"
+   ],
+   "market": "late-stress",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.59,
+   "all": {
+    "train": {
+     "n": 121,
+     "win": 0.702,
+     "avg": 0.0516
+    },
+    "unseen": {
+     "n": 366,
+     "win": 0.546,
+     "avg": 0.0026
+    }
+   },
+   "now": {
+    "train": {
+     "n": 14,
+     "days": 5,
+     "win": 0.714,
+     "avg": 0.0404,
+     "day_win": 0.6
+    },
+    "unseen": {
+     "n": 37,
+     "days": 3,
+     "win": 0.892,
+     "avg": 0.0191,
+     "day_win": 1.0
+    },
+    "without_best_days": {
+     "n": 45,
+     "win": 0.822,
+     "avg": 0.0198
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 164,
+     "days": 21,
+     "win": 0.402,
+     "avg": -0.041
+    },
+    "today_market": {
+     "n": 14,
+     "days": 2,
+     "win": 0.571,
+     "avg": -0.0148
+    }
+   },
+   "spec_conditions": [
+    "dist20 <= -0.10",
+    "lower_wick >= 0.5",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "20d-10%",
+    "beats-btc-wk"
+   ],
+   "market": "btc-quiet",
+   "plan": "deep|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.18,
+   "all": {
+    "train": {
+     "n": 40,
+     "win": 0.825,
+     "avg": 0.049
+    },
+    "unseen": {
+     "n": 60,
+     "win": 0.483,
+     "avg": -0.0039
+    }
+   },
+   "now": {
+    "train": {
+     "n": 32,
+     "days": 14,
+     "win": 0.812,
+     "avg": 0.0503,
+     "day_win": 0.786
+    },
+    "unseen": {
+     "n": 12,
+     "days": 12,
+     "win": 0.75,
+     "avg": 0.0312,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 24,
+     "win": 0.75,
+     "avg": 0.0283
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 11,
+     "days": 10,
+     "win": 0.455,
+     "avg": -0.0398
+    },
+    "today_market": {
+     "n": 5,
+     "days": 5,
+     "win": 0.4,
+     "avg": -0.0646
+    }
+   },
+   "spec_conditions": [
+    "dist20 <= -0.10",
+    "ret7 > btc_ret7 + 0.05",
+    "btc_vol_ratio < 0.8"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "long-wick",
+    "50d-25%"
+   ],
+   "market": "late-stress",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.59,
+   "all": {
+    "train": {
+     "n": 391,
+     "win": 0.708,
+     "avg": 0.0412
+    },
+    "unseen": {
+     "n": 236,
+     "win": 0.525,
+     "avg": -0.0072
+    }
+   },
+   "now": {
+    "train": {
+     "n": 42,
+     "days": 11,
+     "win": 0.881,
+     "avg": 0.0298,
+     "day_win": 0.909
+    },
+    "unseen": {
+     "n": 19,
+     "days": 3,
+     "win": 0.684,
+     "avg": -0.0006,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 57,
+     "win": 0.807,
+     "avg": 0.0148
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 63,
+     "days": 13,
+     "win": 0.603,
+     "avg": -0.0234
+    },
+    "today_market": {
+     "n": 27,
+     "days": 2,
+     "win": 0.815,
+     "avg": 0.01
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "lower_wick >= 0.5",
+    "dist50 <= -0.25",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "long-wick",
+    "50d-25%"
+   ],
+   "market": "first-calm",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.6,
+   "all": {
+    "train": {
+     "n": 89,
+     "win": 0.775,
+     "avg": 0.0191
+    },
+    "unseen": {
+     "n": 84,
+     "win": 0.845,
+     "avg": 0.0468
+    }
+   },
+   "now": {
+    "train": {
+     "n": 75,
+     "days": 13,
+     "win": 0.813,
+     "avg": 0.0231,
+     "day_win": 0.846
+    },
+    "unseen": {
+     "n": 8,
+     "days": 4,
+     "win": 0.625,
+     "avg": -0.0011,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 57,
+     "win": 0.702,
+     "avg": 0.004
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 29,
+     "days": 3,
+     "win": 0.586,
+     "avg": -0.0167
+    },
+    "today_market": {
+     "n": 27,
+     "days": 2,
+     "win": 0.63,
+     "avg": 0.0031
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "lower_wick >= 0.5",
+    "dist50 <= -0.25",
+    "stress < 0.5 and stress[1] > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "crushed",
+    "vol-spike"
+   ],
+   "market": "eth-leads",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.56,
+   "all": {
+    "train": {
+     "n": 110,
+     "win": 0.682,
+     "avg": -0.0267
+    },
+    "unseen": {
+     "n": 39,
+     "win": 0.564,
+     "avg": -0.043
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 4,
+     "days": 4,
+     "win": 0.75,
+     "avg": -0.0084
+    },
+    "today_market": {
+     "n": 4,
+     "days": 4,
+     "win": 0.75,
+     "avg": -0.0084
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dd90 <= -0.55",
+    "vol_ratio >= 2.5",
+    "eth_btc_up > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "laggard",
+    "long-wick"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 305,
+     "win": 0.587,
+     "avg": 0.0081
+    },
+    "unseen": {
+     "n": 260,
+     "win": 0.673,
+     "avg": 0.0188
+    }
+   },
+   "now": {
+    "train": {
+     "n": 42,
+     "days": 11,
+     "win": 0.833,
+     "avg": 0.0443,
+     "day_win": 0.636
+    },
+    "unseen": {
+     "n": 4,
+     "days": 1,
+     "win": 0.0,
+     "avg": -0.126,
+     "day_win": 0.0
+    },
+    "without_best_days": {
+     "n": 33,
+     "win": 0.667,
+     "avg": 0.0152
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 10,
+     "days": 5,
+     "win": 0.4,
+     "avg": -0.005
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs_pct <= 0.3",
+    "lower_wick >= 0.5",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "heavy",
+    "7d-low"
+   ],
+   "market": "late-stress",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 1211,
+     "win": 0.695,
+     "avg": 0.0267
+    },
+    "unseen": {
+     "n": 674,
+     "win": 0.622,
+     "avg": 0.0126
+    }
+   },
+   "now": {
+    "train": {
+     "n": 61,
+     "days": 13,
+     "win": 0.754,
+     "avg": 0.0232,
+     "day_win": 0.769
+    },
+    "unseen": {
+     "n": 3,
+     "days": 1,
+     "win": 0.0,
+     "avg": -0.1277,
+     "day_win": 0.0
+    },
+    "without_best_days": {
+     "n": 41,
+     "win": 0.61,
+     "avg": -0.002
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 131,
+     "days": 18,
+     "win": 0.397,
+     "avg": -0.0276
+    },
+    "today_market": {
+     "n": 5,
+     "days": 2,
+     "win": 0.8,
+     "avg": 0.1143
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dv30 > 6000000",
+    "close <= min7c",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "month-strong",
+    "3-down"
+   ],
+   "market": "late-stress",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.68,
+   "all": {
+    "train": {
+     "n": 348,
+     "win": 0.678,
+     "avg": 0.0245
+    },
+    "unseen": {
+     "n": 408,
+     "win": 0.62,
+     "avg": 0.0141
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 87,
+     "days": 17,
+     "win": 0.494,
+     "avg": -0.0264
+    },
+    "today_market": {
+     "n": 6,
+     "days": 3,
+     "win": 0.833,
+     "avg": 0.0328
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs30_pct > 0.5",
+    "streak >= 3",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "long-wick",
+    "vwap-2sd"
+   ],
+   "market": "breadth<5%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 456,
+     "win": 0.691,
+     "avg": 0.0157
+    },
+    "unseen": {
+     "n": 202,
+     "win": 0.594,
+     "avg": -0.0016
+    }
+   },
+   "now": {
+    "train": {
+     "n": 70,
+     "days": 22,
+     "win": 0.771,
+     "avg": 0.024,
+     "day_win": 0.636
+    },
+    "unseen": {
+     "n": 19,
+     "days": 7,
+     "win": 0.368,
+     "avg": -0.0369,
+     "day_win": 0.429
+    },
+    "without_best_days": {
+     "n": 61,
+     "win": 0.541,
+     "avg": -0.0178
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 83,
+     "days": 13,
+     "win": 0.386,
+     "avg": -0.0497
+    },
+    "today_market": {
+     "n": 47,
+     "days": 7,
+     "win": 0.617,
+     "avg": 0.0025
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "lower_wick >= 0.5",
+    "close < vwap20 - 2 * vstd20",
+    "breadth50 < 0.05"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above200d",
+    "long-wick"
+   ],
+   "market": "breadth<5%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.36,
+   "all": {
+    "train": {
+     "n": 141,
+     "win": 0.582,
+     "avg": -0.0042
+    },
+    "unseen": {
+     "n": 53,
+     "win": 0.623,
+     "avg": 0.002
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 34,
+     "days": 13,
+     "win": 0.412,
+     "avg": -0.0543
+    },
+    "today_market": {
+     "n": 10,
+     "days": 7,
+     "win": 0.7,
+     "avg": 0.0183
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close > sma200",
+    "lower_wick >= 0.5",
+    "breadth50 < 0.05"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "laggard",
+    "7d-low"
+   ],
+   "market": "first-calm",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.6,
+   "all": {
+    "train": {
+     "n": 86,
+     "win": 0.756,
+     "avg": 0.0117
+    },
+    "unseen": {
+     "n": 79,
+     "win": 0.671,
+     "avg": 0.0187
+    }
+   },
+   "now": {
+    "train": {
+     "n": 53,
+     "days": 11,
+     "win": 0.792,
+     "avg": 0.044,
+     "day_win": 1.0
+    },
+    "unseen": {
+     "n": 3,
+     "days": 3,
+     "win": 0.667,
+     "avg": 0.0189,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 47,
+     "win": 0.745,
+     "avg": 0.0405
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 8,
+     "days": 4,
+     "win": 0.625,
+     "avg": -0.0307
+    },
+    "today_market": {
+     "n": 3,
+     "days": 2,
+     "win": 1.0,
+     "avg": 0.0531
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs_pct <= 0.3",
+    "close <= min7c",
+    "stress < 0.5 and stress[1] > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3d-15%",
+    "ran-30%"
+   ],
+   "market": "breadth<15%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.62,
+   "all": {
+    "train": {
+     "n": 104,
+     "win": 0.702,
+     "avg": 0.0271
+    },
+    "unseen": {
+     "n": 71,
+     "win": 0.648,
+     "avg": 0.0171
+    }
+   },
+   "now": {
+    "train": {
+     "n": 33,
+     "days": 24,
+     "win": 0.758,
+     "avg": 0.0409,
+     "day_win": 0.708
+    },
+    "unseen": {
+     "n": 8,
+     "days": 8,
+     "win": 0.75,
+     "avg": 0.0102,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 34,
+     "win": 0.706,
+     "avg": 0.0119
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret3 <= -0.15",
+    "rmax(ret7, 5) >= 0.30",
+    "breadth50 < 0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "vol-spike",
+    "major"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.03,
+   "all": {
+    "train": {
+     "n": 222,
+     "win": 0.82,
+     "avg": 0.0049
+    },
+    "unseen": {
+     "n": 174,
+     "win": 0.816,
+     "avg": 0.0
+    }
+   },
+   "now": {
+    "train": {
+     "n": 32,
+     "days": 19,
+     "win": 0.781,
+     "avg": 0.0062,
+     "day_win": 0.684
+    },
+    "unseen": {
+     "n": 12,
+     "days": 6,
+     "win": 0.917,
+     "avg": 0.0013,
+     "day_win": 0.833
+    },
+    "without_best_days": {
+     "n": 36,
+     "win": 0.806,
+     "avg": 0.0012
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 37,
+     "days": 12,
+     "win": 0.811,
+     "avg": -0.0064
+    },
+    "today_market": {
+     "n": 1,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.0235
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "vol_ratio >= 2.5",
+    "is_major > 0.5",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "long-wick",
+    "up-day"
+   ],
+   "market": "surge-5d",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.15,
+   "all": {
+    "train": {
+     "n": 126,
+     "win": 0.73,
+     "avg": 0.0061
+    },
+    "unseen": {
+     "n": 694,
+     "win": 0.625,
+     "avg": -0.0188
+    }
+   },
+   "now": {
+    "train": {
+     "n": 39,
+     "days": 16,
+     "win": 0.667,
+     "avg": 0.0187,
+     "day_win": 0.75
+    },
+    "unseen": {
+     "n": 13,
+     "days": 8,
+     "win": 0.538,
+     "avg": -0.0401,
+     "day_win": 0.625
+    },
+    "without_best_days": {
+     "n": 39,
+     "win": 0.641,
+     "avg": -0.0074
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 83,
+     "days": 37,
+     "win": 0.518,
+     "avg": -0.0223
+    },
+    "today_market": {
+     "n": 25,
+     "days": 13,
+     "win": 0.36,
+     "avg": -0.0472
+    }
+   },
+   "spec_conditions": [
+    "lower_wick >= 0.5",
+    "ret1 > 0.02",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above200d",
+    "major"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.68,
+   "all": {
+    "train": {
+     "n": 814,
+     "win": 0.611,
+     "avg": -0.0114
+    },
+    "unseen": {
+     "n": 801,
+     "win": 0.584,
+     "avg": -0.0016
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 66,
+     "days": 15,
+     "win": 0.5,
+     "avg": -0.0068
+    },
+    "today_market": {
+     "n": 2,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.1987
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close > sma200",
+    "is_major > 0.5",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "month-strong",
+    "hammer"
+   ],
+   "market": "alts-wk-12%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.59,
+   "all": {
+    "train": {
+     "n": 193,
+     "win": 0.575,
+     "avg": -0.0037
+    },
+    "unseen": {
+     "n": 706,
+     "win": 0.591,
+     "avg": 0.0052
+    }
+   },
+   "now": {
+    "train": {
+     "n": 41,
+     "days": 10,
+     "win": 0.78,
+     "avg": 0.0276,
+     "day_win": 0.7
+    },
+    "unseen": {
+     "n": 8,
+     "days": 1,
+     "win": 0.0,
+     "avg": -0.0935,
+     "day_win": 0.0
+    },
+    "without_best_days": {
+     "n": 28,
+     "win": 0.393,
+     "avg": -0.0338
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 63,
+     "days": 12,
+     "win": 0.603,
+     "avg": -0.0046
+    },
+    "today_market": {
+     "n": 3,
+     "days": 1,
+     "win": 0.667,
+     "avg": -0.0197
+    }
+   },
+   "spec_conditions": [
+    "rs30_pct > 0.5",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "alt_ret7 <= -0.12"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "7d-low",
+    "weekend"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t0.75/s3/4d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.37,
+   "all": {
+    "train": {
+     "n": 118,
+     "win": 0.754,
+     "avg": 0.0323
+    },
+    "unseen": {
+     "n": 509,
+     "win": 0.68,
+     "avg": 0.0217
+    }
+   },
+   "now": {
+    "train": {
+     "n": 49,
+     "days": 6,
+     "win": 0.918,
+     "avg": 0.0501,
+     "day_win": 0.833
+    },
+    "unseen": {
+     "n": 90,
+     "days": 4,
+     "win": 0.767,
+     "avg": 0.019,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 97,
+     "win": 0.763,
+     "avg": 0.0267
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 151,
+     "days": 15,
+     "win": 0.583,
+     "avg": -0.0071
+    },
+    "today_market": {
+     "n": 98,
+     "days": 5,
+     "win": 0.612,
+     "avg": -0.0081
+    }
+   },
+   "spec_conditions": [
+    "close <= min7c",
+    "dow >= 5",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "crushed",
+    "ran-30%"
+   ],
+   "market": "washout-50%",
+   "plan": "open|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.54,
+   "all": {
+    "train": {
+     "n": 97,
+     "win": 0.763,
+     "avg": 0.0394
+    },
+    "unseen": {
+     "n": 26,
+     "win": 0.731,
+     "avg": 0.038
+    }
+   },
+   "now": {
+    "train": {
+     "n": 38,
+     "days": 11,
+     "win": 0.816,
+     "avg": 0.0459,
+     "day_win": 0.636
+    },
+    "unseen": {
+     "n": 11,
+     "days": 7,
+     "win": 0.636,
+     "avg": 0.0295,
+     "day_win": 0.714
+    },
+    "without_best_days": {
+     "n": 37,
+     "win": 0.703,
+     "avg": 0.0163
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 3,
+     "days": 3,
+     "win": 0.0,
+     "avg": -0.032
+    },
+    "today_market": {
+     "n": 3,
+     "days": 3,
+     "win": 0.0,
+     "avg": -0.032
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dd90 <= -0.55",
+    "rmax(ret7, 5) >= 0.30",
+    "washed >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "quiet-dip",
+    "hammer"
+   ],
+   "market": "surge-5d",
+   "plan": "open|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.57,
+   "all": {
+    "train": {
+     "n": 29,
+     "win": 0.759,
+     "avg": 0.0367
+    },
+    "unseen": {
+     "n": 129,
+     "win": 0.566,
+     "avg": 0.0089
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 41,
+     "days": 19,
+     "win": 0.293,
+     "avg": -0.0363
+    },
+    "today_market": {
+     "n": 27,
+     "days": 9,
+     "win": 0.148,
+     "avg": -0.057
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "lower_wick >= 0.6 and ibs > 0.6",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "crushed",
+    "7d-low"
+   ],
+   "market": "first-calm",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.65,
+   "all": {
+    "train": {
+     "n": 135,
+     "win": 0.77,
+     "avg": 0.0249
+    },
+    "unseen": {
+     "n": 73,
+     "win": 0.767,
+     "avg": 0.0233
+    }
+   },
+   "now": {
+    "train": {
+     "n": 114,
+     "days": 11,
+     "win": 0.825,
+     "avg": 0.0393,
+     "day_win": 0.909
+    },
+    "unseen": {
+     "n": 8,
+     "days": 3,
+     "win": 0.625,
+     "avg": -0.0004,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 88,
+     "win": 0.773,
+     "avg": 0.0324
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 7,
+     "days": 3,
+     "win": 0.714,
+     "avg": 0.0129
+    },
+    "today_market": {
+     "n": 6,
+     "days": 2,
+     "win": 0.833,
+     "avg": 0.0252
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dd90 <= -0.55",
+    "close <= min7c",
+    "stress < 0.5 and stress[1] > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "nr7",
+    "7d-low"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.29,
+   "all": {
+    "train": {
+     "n": 47,
+     "win": 0.638,
+     "avg": 0.0186
+    },
+    "unseen": {
+     "n": 160,
+     "win": 0.525,
+     "avg": 0.0063
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 48,
+     "days": 19,
+     "win": 0.333,
+     "avg": -0.0554
+    },
+    "today_market": {
+     "n": 9,
+     "days": 5,
+     "win": 0.111,
+     "avg": -0.0718
+    }
+   },
+   "spec_conditions": [
+    "nr7 > 0.5",
+    "close <= min7c",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above200d",
+    "ran-30%"
+   ],
+   "market": "washout-50%",
+   "plan": "open|t0.75/s3/4d",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.58,
+   "all": {
+    "train": {
+     "n": 183,
+     "win": 0.661,
+     "avg": 0.0165
+    },
+    "unseen": {
+     "n": 340,
+     "win": 0.635,
+     "avg": 0.0139
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 37,
+     "days": 17,
+     "win": 0.541,
+     "avg": -0.0035
+    },
+    "today_market": {
+     "n": 8,
+     "days": 6,
+     "win": 0.25,
+     "avg": -0.0369
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close > sma200",
+    "rmax(ret7, 5) >= 0.30",
+    "washed >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "trending",
+    "reclaim"
+   ],
+   "market": "surge-5d",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.47,
+   "all": {
+    "train": {
+     "n": 74,
+     "win": 0.811,
+     "avg": 0.012
+    },
+    "unseen": {
+     "n": 540,
+     "win": 0.615,
+     "avg": -0.0125
+    }
+   },
+   "now": {
+    "train": {
+     "n": 28,
+     "days": 11,
+     "win": 0.75,
+     "avg": 0.0091,
+     "day_win": 0.545
+    },
+    "unseen": {
+     "n": 32,
+     "days": 4,
+     "win": 0.906,
+     "avg": 0.0074,
+     "day_win": 0.5
+    },
+    "without_best_days": {
+     "n": 31,
+     "win": 0.71,
+     "avg": 0.0002
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 68,
+     "days": 26,
+     "win": 0.485,
+     "avg": -0.0291
+    },
+    "today_market": {
+     "n": 12,
+     "days": 8,
+     "win": 0.333,
+     "avg": -0.0633
+    }
+   },
+   "spec_conditions": [
+    "adx14 >= 30",
+    "close > high[1] and rmin(rsi2, 3) < 15",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3-down",
+    "weekend"
+   ],
+   "market": "surge-5d",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.49,
+   "all": {
+    "train": {
+     "n": 276,
+     "win": 0.736,
+     "avg": 0.013
+    },
+    "unseen": {
+     "n": 356,
+     "win": 0.699,
+     "avg": 0.0005
+    }
+   },
+   "now": {
+    "train": {
+     "n": 85,
+     "days": 11,
+     "win": 0.847,
+     "avg": 0.0284,
+     "day_win": 0.818
+    },
+    "unseen": {
+     "n": 31,
+     "days": 3,
+     "win": 0.774,
+     "avg": 0.0041,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 83,
+     "win": 0.783,
+     "avg": 0.0175
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 41,
+     "days": 12,
+     "win": 0.537,
+     "avg": -0.0277
+    },
+    "today_market": {
+     "n": 22,
+     "days": 5,
+     "win": 0.636,
+     "avg": -0.0148
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "streak >= 3",
+    "dow >= 5",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above20d",
+    "quiet-dip"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.67,
+   "all": {
+    "train": {
+     "n": 90,
+     "win": 0.8,
+     "avg": 0.0387
+    },
+    "unseen": {
+     "n": 129,
+     "win": 0.667,
+     "avg": 0.0198
+    }
+   },
+   "now": {
+    "train": {
+     "n": 25,
+     "days": 9,
+     "win": 0.96,
+     "avg": 0.0819,
+     "day_win": 0.889
+    },
+    "unseen": {
+     "n": 16,
+     "days": 4,
+     "win": 1.0,
+     "avg": 0.0829,
+     "day_win": 1.0
+    },
+    "without_best_days": {
+     "n": 33,
+     "win": 0.97,
+     "avg": 0.0795
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 18,
+     "days": 12,
+     "win": 0.611,
+     "avg": -0.0076
+    },
+    "today_market": {
+     "n": 6,
+     "days": 5,
+     "win": 0.833,
+     "avg": 0.0124
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 > 0",
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "major",
+    "vwap-2sd"
+   ],
+   "market": "late-stress",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 416,
+     "win": 0.673,
+     "avg": 0.0214
+    },
+    "unseen": {
+     "n": 237,
+     "win": 0.603,
+     "avg": 0.0074
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 173,
+     "days": 22,
+     "win": 0.376,
+     "avg": -0.0337
+    },
+    "today_market": {
+     "n": 19,
+     "days": 3,
+     "win": 0.789,
+     "avg": 0.0304
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "is_major > 0.5",
+    "close < vwap20 - 2 * vstd20",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "rsi2<20",
+    "laggard"
+   ],
+   "market": "late-stress",
+   "plan": "deep|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 224,
+     "win": 0.585,
+     "avg": 0.0203
+    },
+    "unseen": {
+     "n": 649,
+     "win": 0.666,
+     "avg": 0.0374
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 256,
+     "days": 27,
+     "win": 0.375,
+     "avg": -0.0414
+    },
+    "today_market": {
+     "n": 12,
+     "days": 3,
+     "win": 0.583,
+     "avg": 0.0041
+    }
+   },
+   "spec_conditions": [
+    "rsi2 < 20",
+    "rs_pct <= 0.3",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "20d-18%",
+    "up-day"
+   ],
+   "market": "btc-mo-15%",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.66,
+   "all": {
+    "train": {
+     "n": 438,
+     "win": 0.687,
+     "avg": 0.0271
+    },
+    "unseen": {
+     "n": 101,
+     "win": 0.574,
+     "avg": 0.0153
+    }
+   },
+   "now": {
+    "train": {
+     "n": 105,
+     "days": 14,
+     "win": 0.762,
+     "avg": 0.0373,
+     "day_win": 0.929
+    },
+    "unseen": {
+     "n": 15,
+     "days": 10,
+     "win": 0.8,
+     "avg": 0.0048,
+     "day_win": 0.8
+    },
+    "without_best_days": {
+     "n": 40,
+     "win": 0.85,
+     "avg": 0.0388
+    }
+   },
+   "holdout": null,
+   "spec_conditions": [
+    "dist20 <= -0.18",
+    "ret1 > 0.02",
+    "btc_ret30 <= -0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3-down",
+    "quiet-dip"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.65,
+   "all": {
+    "train": {
+     "n": 136,
+     "win": 0.831,
+     "avg": 0.0492
+    },
+    "unseen": {
+     "n": 261,
+     "win": 0.682,
+     "avg": 0.016
+    }
+   },
+   "now": {
+    "train": {
+     "n": 45,
+     "days": 8,
+     "win": 0.978,
+     "avg": 0.0857,
+     "day_win": 0.875
+    },
+    "unseen": {
+     "n": 16,
+     "days": 4,
+     "win": 0.938,
+     "avg": 0.0583,
+     "day_win": 1.0
+    },
+    "without_best_days": {
+     "n": 43,
+     "win": 0.953,
+     "avg": 0.0672
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 47,
+     "days": 21,
+     "win": 0.489,
+     "avg": -0.026
+    },
+    "today_market": {
+     "n": 24,
+     "days": 9,
+     "win": 0.458,
+     "avg": -0.0207
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "streak >= 3",
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "month-strong",
+    "7d-low"
+   ],
+   "market": "first-calm",
+   "plan": "deep|t0.75/s3/4d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.6,
+   "all": {
+    "train": {
+     "n": 88,
+     "win": 0.716,
+     "avg": 0.0142
+    },
+    "unseen": {
+     "n": 74,
+     "win": 0.595,
+     "avg": 0.0103
+    }
+   },
+   "now": {
+    "train": {
+     "n": 36,
+     "days": 6,
+     "win": 0.944,
+     "avg": 0.0587,
+     "day_win": 0.667
+    },
+    "unseen": {
+     "n": 6,
+     "days": 4,
+     "win": 0.5,
+     "avg": 0.0204,
+     "day_win": 0.75
+    },
+    "without_best_days": {
+     "n": 22,
+     "win": 0.773,
+     "avg": 0.028
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 14,
+     "days": 1,
+     "win": 0.143,
+     "avg": -0.0742
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs30_pct > 0.5",
+    "close <= min7c",
+    "stress < 0.5 and stress[1] > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.75
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 4
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "long-wick",
+    "beats-btc-wk"
+   ],
+   "market": "btc-washed",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.32,
+   "all": {
+    "train": {
+     "n": 136,
+     "win": 0.625,
+     "avg": -0.0058
+    },
+    "unseen": {
+     "n": 114,
+     "win": 0.728,
+     "avg": 0.01
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 35,
+     "days": 18,
+     "win": 0.429,
+     "avg": -0.0405
+    },
+    "today_market": {
+     "n": 6,
+     "days": 3,
+     "win": 0.167,
+     "avg": -0.081
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "lower_wick >= 0.5",
+    "ret7 > btc_ret7 + 0.05",
+    "btc_rsi2 < 10"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "crushed",
+    "reclaim"
+   ],
+   "market": "surge-5d",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.27,
+   "all": {
+    "train": {
+     "n": 69,
+     "win": 0.754,
+     "avg": 0.0123
+    },
+    "unseen": {
+     "n": 172,
+     "win": 0.674,
+     "avg": -0.0048
+    }
+   },
+   "now": {
+    "train": {
+     "n": 14,
+     "days": 10,
+     "win": 0.571,
+     "avg": -0.0032,
+     "day_win": 0.7
+    },
+    "unseen": {
+     "n": 44,
+     "days": 6,
+     "win": 0.841,
+     "avg": 0.005,
+     "day_win": 0.5
+    },
+    "without_best_days": {
+     "n": 21,
+     "win": 0.429,
+     "avg": -0.0319
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 43,
+     "days": 22,
+     "win": 0.488,
+     "avg": -0.0332
+    },
+    "today_market": {
+     "n": 21,
+     "days": 11,
+     "win": 0.619,
+     "avg": -0.0194
+    }
+   },
+   "spec_conditions": [
+    "dd90 <= -0.55",
+    "close > high[1] and rmin(rsi2, 3) < 15",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above20d",
+    "weekend"
+   ],
+   "market": "washout-50%",
+   "plan": "close|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.36,
+   "all": {
+    "train": {
+     "n": 160,
+     "win": 0.637,
+     "avg": -0.0038
+    },
+    "unseen": {
+     "n": 257,
+     "win": 0.669,
+     "avg": 0.013
+    }
+   },
+   "now": {
+    "train": {
+     "n": 74,
+     "days": 9,
+     "win": 0.757,
+     "avg": 0.0124,
+     "day_win": 0.556
+    },
+    "unseen": {
+     "n": 41,
+     "days": 3,
+     "win": 0.78,
+     "avg": 0.0034,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 86,
+     "win": 0.733,
+     "avg": 0.0023
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 53,
+     "days": 13,
+     "win": 0.849,
+     "avg": 0.0226
+    },
+    "today_market": {
+     "n": 30,
+     "days": 6,
+     "win": 0.867,
+     "avg": 0.0262
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 > 0",
+    "dow >= 5",
+    "washed >= 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "rsi2<20",
+    "long-wick"
+   ],
+   "market": "surge-5d",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.63,
+   "all": {
+    "train": {
+     "n": 365,
+     "win": 0.578,
+     "avg": -0.0055
+    },
+    "unseen": {
+     "n": 434,
+     "win": 0.599,
+     "avg": 0.0025
+    }
+   },
+   "now": {
+    "train": {
+     "n": 54,
+     "days": 16,
+     "win": 0.87,
+     "avg": 0.0398,
+     "day_win": 0.875
+    },
+    "unseen": {
+     "n": 7,
+     "days": 5,
+     "win": 0.714,
+     "avg": 0.0282,
+     "day_win": 0.8
+    },
+    "without_best_days": {
+     "n": 34,
+     "win": 0.765,
+     "avg": 0.0188
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 38,
+     "days": 16,
+     "win": 0.421,
+     "avg": -0.0291
+    },
+    "today_market": {
+     "n": 27,
+     "days": 9,
+     "win": 0.37,
+     "avg": -0.0344
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rsi2 < 20",
+    "lower_wick >= 0.5",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "ibs<0.15"
+   ],
+   "market": "late-stress",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.49,
+   "all": {
+    "train": {
+     "n": 1188,
+     "win": 0.654,
+     "avg": 0.0073
+    },
+    "unseen": {
+     "n": 1040,
+     "win": 0.608,
+     "avg": 0.0079
+    }
+   },
+   "now": {
+    "train": {
+     "n": 65,
+     "days": 9,
+     "win": 0.646,
+     "avg": 0.0263,
+     "day_win": 0.667
+    },
+    "unseen": {
+     "n": 2,
+     "days": 2,
+     "win": 0.0,
+     "avg": -0.1042,
+     "day_win": 0.0
+    },
+    "without_best_days": {
+     "n": 47,
+     "win": 0.489,
+     "avg": 0.0115
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 67,
+     "days": 21,
+     "win": 0.537,
+     "avg": -0.0118
+    },
+    "today_market": {
+     "n": 17,
+     "days": 2,
+     "win": 1.0,
+     "avg": 0.0678
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ibs < 0.15",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "ran-30%",
+    "7d-low"
+   ],
+   "market": "breadth<15%",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.66,
+   "all": {
+    "train": {
+     "n": 123,
+     "win": 0.715,
+     "avg": 0.0271
+    },
+    "unseen": {
+     "n": 71,
+     "win": 0.704,
+     "avg": 0.0454
+    }
+   },
+   "now": {
+    "train": {
+     "n": 46,
+     "days": 27,
+     "win": 0.674,
+     "avg": 0.017,
+     "day_win": 0.481
+    },
+    "unseen": {
+     "n": 12,
+     "days": 11,
+     "win": 0.667,
+     "avg": 0.0653,
+     "day_win": 0.727
+    },
+    "without_best_days": {
+     "n": 41,
+     "win": 0.537,
+     "avg": -0.0169
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 1,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.0472
+    },
+    "today_market": {
+     "n": 1,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.0472
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rmax(ret7, 5) >= 0.30",
+    "close <= min7c",
+    "breadth50 < 0.15"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "long-wick",
+    "7d-low"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t1/s3/5d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.6,
+   "all": {
+    "train": {
+     "n": 55,
+     "win": 0.691,
+     "avg": 0.0335
+    },
+    "unseen": {
+     "n": 295,
+     "win": 0.515,
+     "avg": 0.0094
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 64,
+     "days": 25,
+     "win": 0.375,
+     "avg": -0.0216
+    },
+    "today_market": {
+     "n": 26,
+     "days": 9,
+     "win": 0.231,
+     "avg": -0.0385
+    }
+   },
+   "spec_conditions": [
+    "lower_wick >= 0.5",
+    "close <= min7c",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.0
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "month-strong",
+    "50d-25%"
+   ],
+   "market": "first-calm",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.38,
+   "all": {
+    "train": {
+     "n": 123,
+     "win": 0.732,
+     "avg": 0.0143
+    },
+    "unseen": {
+     "n": 41,
+     "win": 0.805,
+     "avg": 0.0178
+    }
+   },
+   "now": {
+    "train": {
+     "n": 109,
+     "days": 13,
+     "win": 0.743,
+     "avg": 0.0144,
+     "day_win": 0.692
+    },
+    "unseen": {
+     "n": 3,
+     "days": 3,
+     "win": 0.667,
+     "avg": -0.0603,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 77,
+     "win": 0.688,
+     "avg": 0.0006
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 7,
+     "days": 2,
+     "win": 0.857,
+     "avg": -0.0245
+    },
+    "today_market": {
+     "n": 6,
+     "days": 1,
+     "win": 1.0,
+     "avg": 0.019
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "rs30_pct > 0.5",
+    "dist50 <= -0.25",
+    "stress < 0.5 and stress[1] > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "3d-8%",
+    "beats-btc-wk"
+   ],
+   "market": "late-stress",
+   "plan": "close|sma5",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.45,
+   "all": {
+    "train": {
+     "n": 213,
+     "win": 0.704,
+     "avg": -0.0068
+    },
+    "unseen": {
+     "n": 155,
+     "win": 0.581,
+     "avg": 0.0025
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 16,
+     "days": 7,
+     "win": 0.562,
+     "avg": -0.01
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "ret3 <= -0.08",
+    "ret7 > btc_ret7 + 0.05",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "sma5",
+    "target": {
+     "atr": 2.5
+    },
+    "stop": {
+     "atr": 2.5
+    },
+    "max_hold": 6
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "above200d",
+    "3-down"
+   ],
+   "market": "surge-5d",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_stress",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.62,
+   "all": {
+    "train": {
+     "n": 327,
+     "win": 0.685,
+     "avg": 0.0004
+    },
+    "unseen": {
+     "n": 886,
+     "win": 0.622,
+     "avg": -0.0031
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 94,
+     "days": 30,
+     "win": 0.585,
+     "avg": -0.0152
+    },
+    "today_market": {
+     "n": 19,
+     "days": 11,
+     "win": 0.421,
+     "avg": -0.0275
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close > sma200",
+    "streak >= 3",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "below200d",
+    "quiet-dip"
+   ],
+   "market": "late-stress",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm",
+    "bear_stress"
+   ],
+   "overlap_with_book": 0.62,
+   "all": {
+    "train": {
+     "n": 199,
+     "win": 0.704,
+     "avg": 0.0298
+    },
+    "unseen": {
+     "n": 171,
+     "win": 0.643,
+     "avg": 0.0126
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 24,
+     "days": 10,
+     "win": 0.583,
+     "avg": 0.0045
+    },
+    "today_market": {
+     "n": 6,
+     "days": 2,
+     "win": 1.0,
+     "avg": 0.0837
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close < sma200",
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "major",
+    "quiet-dip"
+   ],
+   "market": "surge-5d",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bull_calm",
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.61,
+   "all": {
+    "train": {
+     "n": 99,
+     "win": 0.758,
+     "avg": 0.0276
+    },
+    "unseen": {
+     "n": 81,
+     "win": 0.691,
+     "avg": 0.0079
+    }
+   },
+   "now": null,
+   "holdout": {
+    "all": {
+     "n": 19,
+     "days": 10,
+     "win": 0.737,
+     "avg": 0.008
+    },
+    "today_market": {
+     "n": 16,
+     "days": 7,
+     "win": 0.75,
+     "avg": 0.0089
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "is_major > 0.5",
+    "rsi2 < 15 and vol_ratio < 0.7",
+    "rmax(up7, 5) >= 0.4"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "trending",
+    "long-wick"
+   ],
+   "market": "btc-rsi14<35",
+   "plan": "close|prev-high",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.62,
+   "all": {
+    "train": {
+     "n": 334,
+     "win": 0.74,
+     "avg": 0.0403
+    },
+    "unseen": {
+     "n": 418,
+     "win": 0.687,
+     "avg": 0.023
+    }
+   },
+   "now": {
+    "train": {
+     "n": 15,
+     "days": 6,
+     "win": 0.733,
+     "avg": 0.0313,
+     "day_win": 0.667
+    },
+    "unseen": {
+     "n": 56,
+     "days": 7,
+     "win": 0.625,
+     "avg": -0.0072,
+     "day_win": 0.429
+    },
+    "without_best_days": {
+     "n": 61,
+     "win": 0.59,
+     "avg": -0.0122
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 163,
+     "days": 29,
+     "win": 0.466,
+     "avg": -0.0197
+    },
+    "today_market": {
+     "n": 101,
+     "days": 14,
+     "win": 0.554,
+     "avg": -0.0
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "adx14 >= 30",
+    "lower_wick >= 0.5",
+    "btc_rsi14 < 35"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close"
+    },
+    "exit": "prev_high",
+    "target": {
+     "atr": 1.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "20d-10%",
+    "50d-25%"
+   ],
+   "market": "first-calm",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.67,
+   "all": {
+    "train": {
+     "n": 102,
+     "win": 0.804,
+     "avg": 0.0324
+    },
+    "unseen": {
+     "n": 120,
+     "win": 0.617,
+     "avg": 0.0141
+    }
+   },
+   "now": {
+    "train": {
+     "n": 42,
+     "days": 14,
+     "win": 0.762,
+     "avg": 0.0205,
+     "day_win": 0.643
+    },
+    "unseen": {
+     "n": 30,
+     "days": 5,
+     "win": 0.6,
+     "avg": 0.0066,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 45,
+     "win": 0.533,
+     "avg": -0.0039
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 17,
+     "days": 3,
+     "win": 0.588,
+     "avg": -0.0219
+    },
+    "today_market": {
+     "n": 12,
+     "days": 2,
+     "win": 0.833,
+     "avg": 0.0149
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dist20 <= -0.10",
+    "dist50 <= -0.25",
+    "stress < 0.5 and stress[1] > 0.5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "crushed",
+    "long-wick"
+   ],
+   "market": "flush-20%",
+   "plan": "open|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.69,
+   "all": {
+    "train": {
+     "n": 633,
+     "win": 0.697,
+     "avg": 0.0153
+    },
+    "unseen": {
+     "n": 389,
+     "win": 0.612,
+     "avg": -0.0104
+    }
+   },
+   "now": {
+    "train": {
+     "n": 120,
+     "days": 22,
+     "win": 0.8,
+     "avg": 0.0202,
+     "day_win": 0.682
+    },
+    "unseen": {
+     "n": 31,
+     "days": 5,
+     "win": 0.484,
+     "avg": -0.0061,
+     "day_win": 0.6
+    },
+    "without_best_days": {
+     "n": 82,
+     "win": 0.524,
+     "avg": -0.0144
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 11,
+     "days": 7,
+     "win": 0.273,
+     "avg": -0.076
+    },
+    "today_market": {
+     "n": 0,
+     "days": 0,
+     "win": null,
+     "avg": null
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "dd90 <= -0.55",
+    "lower_wick >= 0.5",
+    "flush7 >= 0.20"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  },
+  {
+   "tier": "core",
+   "coin": [
+    "below200d",
+    "vol-spike"
+   ],
+   "market": "alts-wk+8%",
+   "plan": "open|t1/s3/5d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.01,
+   "all": {
+    "train": {
+     "n": 117,
+     "win": 0.658,
+     "avg": 0.0098
+    },
+    "unseen": {
+     "n": 163,
+     "win": 0.607,
+     "avg": -0.012
+    }
+   },
+   "now": {
+    "train": {
+     "n": 47,
+     "days": 25,
+     "win": 0.702,
+     "avg": 0.0196,
+     "day_win": 0.72
+    },
+    "unseen": {
+     "n": 32,
+     "days": 9,
+     "win": 0.688,
+     "avg": -0.0042,
+     "day_win": 0.667
+    },
+    "without_best_days": {
+     "n": 57,
+     "win": 0.579,
+     "avg": -0.0062
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 24,
+     "days": 12,
+     "win": 0.75,
+     "avg": -0.0065
+    },
+    "today_market": {
+     "n": 6,
+     "days": 4,
+     "win": 0.833,
+     "avg": 0.0175
+    }
+   },
+   "spec_conditions": [
+    "is_core > 0.5",
+    "close < sma200",
+    "vol_ratio >= 2.5",
+    "alt_ret7 >= 0.08"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "open_next"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 1.0
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 5
+   }
+  },
+  {
+   "tier": "wide",
+   "coin": [
+    "20d-10%",
+    "leader"
+   ],
+   "market": "late-stress",
+   "plan": "deep|t0.5/s3/3d",
+   "conditions_won": [
+    "bear_calm"
+   ],
+   "overlap_with_book": 0.65,
+   "all": {
+    "train": {
+     "n": 227,
+     "win": 0.696,
+     "avg": 0.0066
+    },
+    "unseen": {
+     "n": 509,
+     "win": 0.621,
+     "avg": 0.0142
+    }
+   },
+   "now": {
+    "train": {
+     "n": 18,
+     "days": 5,
+     "win": 0.556,
+     "avg": -0.0065,
+     "day_win": 0.8
+    },
+    "unseen": {
+     "n": 22,
+     "days": 4,
+     "win": 0.818,
+     "avg": 0.024,
+     "day_win": 0.5
+    },
+    "without_best_days": {
+     "n": 29,
+     "win": 0.586,
+     "avg": 0.0001
+    }
+   },
+   "holdout": {
+    "all": {
+     "n": 184,
+     "days": 26,
+     "win": 0.527,
+     "avg": -0.0024
+    },
+    "today_market": {
+     "n": 11,
+     "days": 4,
+     "win": 0.636,
+     "avg": 0.0
+    }
+   },
+   "spec_conditions": [
+    "dist20 <= -0.10",
+    "rs_pct >= 0.7",
+    "rsum(stress, 7) >= 5"
+   ],
+   "spec_plan": {
+    "entry": {
+     "kind": "limit_next",
+     "price": "close - 0.3*atr10"
+    },
+    "exit": "none",
+    "target": {
+     "atr": 0.5
+    },
+    "stop": {
+     "atr": 3.0
+    },
+    "max_hold": 3
+   }
+  }
+ ]
+}

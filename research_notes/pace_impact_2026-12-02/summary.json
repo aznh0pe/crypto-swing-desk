@@ -1,0 +1,119 @@
+{
+ "cal_base": {
+  "pace": {
+   "since": "2023-01-01",
+   "weeks": 205,
+   "per_week": 51.71,
+   "weeks_with_any": 0.546,
+   "weeks_at_min": 0.459,
+   "min_week": 5,
+   "days_with_setups_pct": 25.1
+  },
+  "pace_last_52": {
+   "since": "2025-12-01",
+   "weeks": 53,
+   "per_week": 19.19,
+   "weeks_with_any": 0.377,
+   "weeks_at_min": 0.264,
+   "min_week": 5,
+   "days_with_setups_pct": 18.1
+  },
+  "honest_core": {
+   "trades": 1941,
+   "win_rate": 0.7728,
+   "avg_ret": 0.05552,
+   "profit_factor": 3.694
+  },
+  "zones_blocked": [
+   "slide"
+  ],
+  "slide_exempt": [
+   "R_BAND_ALT_SLUMP|core",
+   "R_FLUSH_WITH_MARKET|core",
+   "R_LATE_SELLOFF_WASHED|core",
+   "R_LOWER_BAND_QUIET_BTC_STRETCHED|core",
+   "R_SLIDE_FLUSH_AT_CLOSE|core"
+  ]
+ },
+ "cal_new": {
+  "pace": {
+   "since": "2023-01-01",
+   "weeks": 205,
+   "per_week": 49.84,
+   "weeks_with_any": 0.673,
+   "weeks_at_min": 0.546,
+   "min_week": 5,
+   "days_with_setups_pct": 30.7
+  },
+  "pace_last_52": {
+   "since": "2025-12-01",
+   "weeks": 53,
+   "per_week": 26.49,
+   "weeks_with_any": 0.604,
+   "weeks_at_min": 0.472,
+   "min_week": 5,
+   "days_with_setups_pct": 29.1
+  },
+  "honest_core": {
+   "trades": 3289,
+   "win_rate": 0.7647,
+   "avg_ret": 0.03862,
+   "profit_factor": 2.894
+  },
+  "zones_blocked": [
+   "shallow",
+   "slide"
+  ],
+  "slide_exempt": [
+   "R_BAND_ALT_SLUMP|core",
+   "R_FLUSH_WITH_MARKET|core",
+   "R_LATE_SELLOFF_WASHED|core",
+   "R_LOWER_BAND_QUIET_BTC_STRETCHED|core",
+   "R_OWN1202_CRUSHED_FIVE_DOWN_BTC_MONTH|wide",
+   "R_OWN1202_MAJOR_QUIET_DIP_AFTER_SURGE|core",
+   "R_OWN1202_QUIET_DIP_ALT_SLUMP|core",
+   "R_SLIDE_FLUSH_AT_CLOSE|core",
+   "R_TUNED_MARKET_WASHOUT_N053|core"
+  ]
+ },
+ "cal_new2": {
+  "pace": {
+   "since": "2023-01-01",
+   "weeks": 205,
+   "per_week": 54.38,
+   "weeks_with_any": 0.698,
+   "weeks_at_min": 0.571,
+   "min_week": 5,
+   "days_with_setups_pct": 32.5
+  },
+  "pace_last_52": {
+   "since": "2025-12-01",
+   "weeks": 53,
+   "per_week": 23.36,
+   "weeks_with_any": 0.642,
+   "weeks_at_min": 0.472,
+   "min_week": 5,
+   "days_with_setups_pct": 30.2
+  },
+  "honest_core": {
+   "trades": 2608,
+   "win_rate": 0.7696,
+   "avg_ret": 0.04635,
+   "profit_factor": 3.327
+  },
+  "zones_blocked": [
+   "slide"
+  ],
+  "slide_exempt": [
+   "R_BAND_ALT_SLUMP|core",
+   "R_FLUSH_WITH_MARKET|core",
+   "R_LATE_SELLOFF_WASHED|core",
+   "R_LOWER_BAND_QUIET_BTC_STRETCHED|core",
+   "R_OWN1202_CRUSHED_FIVE_DOWN_BTC_MONTH|wide",
+   "R_OWN1202_MAJOR_QUIET_DIP_AFTER_SURGE|core",
+   "R_OWN1202_QUIET_DIP_ALT_SLUMP|core",
+   "R_SLIDE_FLUSH_AT_CLOSE|core"
+  ]
+ },
+ "about": "Local recalibrations on the 23 Nov book (st8): cal_base as is; cal_new with the 4 own quiet-market designs + tuned Whole-Market Washout + tuned Bear Oversold Majors; cal_new2 the same without tuned Whole-Market Washout (it blocked the 0-10% zone)."
+}

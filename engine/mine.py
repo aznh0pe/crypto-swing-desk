@@ -33,9 +33,16 @@ COIN = {  # name: rule text. One or two of these describe the coin on the signal
     "1d-8%": "ret1 <= -0.08", "ibs<0.15": "ibs < 0.15", "below-band": "pctb < 0", "above50d": "close > sma50",
     "above200d": "close > sma200", "below200d": "close < sma200", "leader": "rs_pct >= 0.7", "laggard": "rs_pct <= 0.3",
     "month-strong": "rs30_pct > 0.5", "near-high": "dd90 > -0.20", "crushed": "dd90 <= -0.55", "vol-spike": "vol_ratio >= 2.5",
-    "3-down": "streak <= -3", "trending": "adx14 >= 30", "long-wick": "lower_wick >= 0.5 * range", "nr7": "nr7 > 0.5",
+    "3-down": "streak >= 3", "trending": "adx14 >= 30", "long-wick": "lower_wick >= 0.5", "nr7": "nr7 > 0.5",
     "major": "is_major > 0.5", "heavy": "dv30 > 6000000", "ran-30%": "rmax(ret7, 5) >= 0.30", "7d-low": "close <= min7c",
     "weekend": "dow >= 5", "up-day": "ret1 > 0.02", "washed-3d": "rmin(rsi2, 3) < 10",
+    # own designs, 2 Dec 2026, for quiet markets where nothing flushes (the desk's flush triggers find nothing there):
+    # stretch against the coin's own volume-weighted value, re-entries and first turns after a washout (a higher win
+    # rate than buying the falling bar), drops sized by the coin's own volatility, quiet dips on drying volume
+    "vwap-2sd": "close < vwap20 - 2 * vstd20", "band-reentry": "pctb > 0 and pctb[1] < 0", "rsi2-hook": "rsi2 > 25 and rsi2[1] < 10",
+    "reclaim": "close > high[1] and rmin(rsi2, 3) < 15", "3d-2atr": "close - close[3] <= -2 * atr10", "5-down": "streak >= 5",
+    "quiet-dip": "rsi2 < 15 and vol_ratio < 0.7", "inside-washed": "inside > 0.5 and rmin(rsi2, 3) < 10", "50d-25%": "dist50 <= -0.25",
+    "beats-btc-wk": "ret7 > btc_ret7 + 0.05", "hammer": "lower_wick >= 0.6 and ibs > 0.6",
 }
 MARKET = {  # at most one of these describes the market on the signal day
     "any": None, "btc-wk-10%": "btc_ret7 <= -0.10", "btc-wk-flat": "abs(btc_ret7) < 0.04", "btc-wk+8%": "btc_ret7 >= 0.08",
@@ -45,6 +52,9 @@ MARKET = {  # at most one of these describes the market on the signal day
     "first-calm": "stress < 0.5 and stress[1] > 0.5", "late-stress": "rsum(stress, 7) >= 5", "fear<20": "fng < 20",
     "greed>70": "fng > 70", "eth-leads": "eth_btc_up > 0.5", "btc-washed": "btc_rsi2 < 10", "btc-quiet": "btc_vol_ratio < 0.8",
     "alts-wk-12%": "alt_ret7 <= -0.12", "alts-wk+8%": "alt_ret7 >= 0.08",
+    # own designs, 2 Dec 2026: extreme fear, almost no coin above its 50-day, Bitcoin's first strong day, the slide zone
+    "fear<15": "fng < 15", "breadth<5%": "breadth50 < 0.05", "btc-up-day": "btc_ret1 > 0.02", "btc-rsi14<35": "btc_rsi14 < 35",
+    "slide-zone": "btc_dist200 <= -0.10 and btc_dist200 > -0.35",
 }
 # the trade plans tried on every candidate: the desk's standard plan, the same bought at the next open, a quick
 # exit with a near target (a higher win rate for a smaller win), and a deeper bid

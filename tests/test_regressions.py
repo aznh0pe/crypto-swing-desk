@@ -493,6 +493,48 @@ def main():
     cv = II.alert_cover(Pc, "bear_calm", "slide")
     assert set(cv["can_alert"]) == {"S2"} and set(cv["benched_by_zone"]) == {"S1"} and cv["all_weather"] == ["S1"], cv
     assert set(II.alert_cover(Pc, "bear_calm", "bull")["can_alert"]) == {"S1", "S2"}
+    # 20. the miner's and hunt's states mean what their names say (2 Dec: "3-down" never fired and "long-wick" compared a
+    # fraction with a price range); every state parses and none uses a negative streak or a price-range multiple
+    import engine.mine as MN
+    ev20 = rules.evaluator(ind)
+    for nm, rule in list(MN.COIN.items()) + [(k, v) for k, v in MN.MARKET.items() if v]:
+        assert "streak <=" not in rule and "* range" not in rule, (nm, rule)
+        ev20.mask(rule)
+    assert int(ev20.mask(MN.COIN["3-down"]).values.sum()) > 0, "3-down never fires"
+    # 21. the tuner: ids stay valid, a cell is A+ only on the hunt's bar in both periods, and tuned specs validate
+    import engine.tune as TU
+    for sid in ("R_LOWER_BAND_QUIET_BTC_STRETCHED", "POWER_DAY", "R_" + "X" * 39):
+        for en, xn in TU.VARIANTS:
+            nid = TU._new_id(sid, TU._code(en, xn))
+            assert rules.ID_RE.match(nid), nid
+    rows21 = []
+    for d in pd.bdate_range("2021-01-04", periods=40):
+        for i in range(3):
+            rows21.append({"signal_date": d, "tier": "core", "condition": "bear_calm", "ret": 0.02 if i < 2 else -0.01})
+    for d in pd.bdate_range("2024-01-08", periods=30):
+        for i in range(3):
+            rows21.append({"signal_date": d, "tier": "core", "condition": "bear_calm", "ret": 0.02 if i < 2 else -0.01})
+            rows21.append({"signal_date": d, "tier": "core", "condition": "bull_calm", "ret": 0.02 if i < 1 else -0.01})
+    c21 = TU.cells(pd.DataFrame(rows21), pd.Timestamp("2023-01-01"), pd.Timestamp("2026-03-01"))
+    assert c21[("core", "bear_calm")]["aplus"] and not c21[("core", "bull_calm")]["aplus"], {k: v["aplus"] for k, v in c21.items()}
+    sp21 = TU._variant({"id": "X1", "conditions": ["rsi2 < 10"], "entry": {"kind": "limit_next", "price": "close"}, "exit": "sma5", "stop": {"atr": 2.5},
+                        "target": {"atr": 2.5}, "max_hold": 6, "market_conditions": ["bull_calm"]}, "open", "t0.5/s3/3d")
+    assert sp21["entry"] == {"kind": "open_next"} and sp21["target"] == {"atr": 0.5} and sp21["max_hold"] == 3 and "market_conditions" not in sp21
+    # 22. a wider-list strategy ("is_core < 0.5") is judged on its own list: before 2 Dec it had no core trades, so it
+    # could never be switched on or graded A+, and the 101 wider-list coins could not have strategies of their own
+    import engine.calibrate as CA22
+    assert CA22.wide_only({"conditions": ["is_core < 0.5", "rsi2 < 10"]}) and not CA22.wide_only({"conditions": ["is_core > 0.5"]}) and CA22.main_tier({"conditions": []}) == "core"
+    rows22 = []
+    for per_, start in ((0, "2021-01-04"), (1, "2024-01-08")):
+        for d in pd.bdate_range(start, periods=30):
+            for i in range(3):
+                rows22.append({"signal_date": d, "strategy": "WONLY", "condition": "bear_calm", "tier": "wide", "ret": 0.03 if i < 2 or d.day % 2 else -0.02})
+    g22 = pd.DataFrame(rows22).assign(filled=True)
+    G22 = {"aplus_win": 0.66, "watch_win": 0.58, "wide_min_n": 40, "wide_min_days": 15, "aplus_day_win": 0.58}
+    assert CA22.grade_table_wide(g22, {}, G22)["WONLY"]["bear_calm"]["grade"] != "A+"
+    assert CA22.grade_table_wide(g22, {}, G22, own={"WONLY": "2023-01-01"})["WONLY"]["bear_calm"]["grade"] == "A+"
+    bad22 = g22.assign(ret=np.where(g22["signal_date"] >= pd.Timestamp("2023-01-01"), -0.01, g22["ret"]))
+    assert CA22.grade_table_wide(bad22, {}, G22, own={"WONLY": "2023-01-01"})["WONLY"]["bear_calm"]["grade"] != "A+"
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})

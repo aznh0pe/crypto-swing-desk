@@ -245,7 +245,8 @@ def fit_report(tr: pd.DataFrame, ind: dict, P: dict) -> dict:
     years and 8+ on unseen data."""
     now = I.regime_now(ind)
     G, cut = P["grading"], pd.Timestamp(P["split"])
-    t = bt.done(C.tier_of(tr, "core")) if tr is not None and len(tr) else pd.DataFrame(columns=["ret", "signal_date", "condition"])
+    tier_ = "wide" if tr is not None and len(tr) and "tier" in tr and (tr["tier"] == "wide").all() else "core"     # a wider-list strategy is judged on its own list
+    t = bt.done(C.tier_of(tr, tier_)) if tr is not None and len(tr) else pd.DataFrame(columns=["ret", "signal_date", "condition"])
     if len(t):
         t = t.assign(zone=t["signal_date"].map(ind["market"]["btc_dist200"]).map(I.zone_of))
     def st(x):
@@ -395,8 +396,8 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
         if ev["market_conditions"]:
             tr = tr[tr["condition"].isin(ev["market_conditions"])]
         cells = C.grade_table(C.tier_of(tr, "core"), P["split"], P["grading"]).get(r["id"], {})
-        cells_w = C.grade_table_wide(C.tier_of(tr, "wide"), {r["id"]: cells}, P["grading"]).get(r["id"], {})
-        if not any(c.get("grade") in ("A+", "A") for c in cells.values()):
+        cells_w = C.grade_table_wide(C.tier_of(tr, "wide"), {r["id"]: cells}, P["grading"], own={r["id"]: P["split"]} if C.wide_only(r["spec"]) else None).get(r["id"], {})
+        if not any(c.get("grade") in ("A+", "A") for c in (list(cells.values()) + (list(cells_w.values()) if C.wide_only(r["spec"]) else []))):
             notes.append(f"{r['id']}: passes the bar but none of its condition cells grades A or A+, so it would never alert")
             continue
         P.setdefault("custom", {})[r["id"]] = {"spec": r["spec"], "promoted_at": C.now_iso()}
@@ -414,9 +415,56 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
     return res
 
 
+SERVED_SINCE = "2026-12-02T05:00:00Z"      # from this engine on, redundancy is judged against served trades only
+
+
+def cmd_rejudge(data_dir, state_dir, out_dir, limit: int = 15) -> dict:
+    """Ideas called redundant before 2 Dec 2026 were judged against every live strategy's trades, including trades the
+    book never sends (cells below A+, danger zones). Re-judge them against the trades the book actually sends, once each:
+    an idea that passed every live-trading check and now overlaps under 70% becomes a candidate for promotion."""
+    out = pathlib.Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    st = load_state(state_dir)
+    P = S.load_params(st["params"])
+    todo = sorted((k for k, v in st["research"].items() if v.get("verdict") == "redundant" and v.get("spec") and not v.get("rejudged_at")
+                   and str(v.get("tested_at") or "") < SERVED_SINCE), key=lambda k: str(st["research"][k].get("tested_at")), reverse=True)[:limit]
+    if not todo:
+        res = {"ok": True, "rejudged": [], "note": "No idea waits for a re-judgement."}
+        print(json.dumps(res, indent=1))
+        return res
+    ind, w, part, meta = C.load_ind(data_dir, P)
+    b = I.base_masks(ind)
+    served = served_trades(ind, P)
+    docs, rows = [], []
+    for rid in todo:
+        d = dict(st["research"][rid])
+        try:
+            r = C.evaluate(d["spec"], ind, P, b)
+        except Exception as e:
+            rows.append({"id": rid, "error": str(e)})
+            continue
+        tr = r.pop("_trades")
+        ov = overlap(tr, served)
+        verdict = "candidate" if r["enabled"] and ov < 0.7 else "redundant" if r["enabled"] else d.get("verdict")
+        if not r["enabled"]:
+            verdict = "watch" if (r["train"].get("win_rate") or 0) >= 0.55 and (r["train"].get("profit_factor") or 0) >= 1.15 and (r["oos"].get("profit_factor") or 0) >= 1.0 else "rejected"
+        note = (f"Re-judged {C.now_iso()[:10]} against the trades the live book actually sends: overlap {100 * ov:.0f}%, "
+                + ("now a candidate." if verdict == "candidate" else f"verdict {verdict}."))
+        d.update({"verdict": verdict, "rejudged_at": C.now_iso(), "rejudge_note": note, "previous_verdict": "redundant",
+                  "summary": (str(d.get("summary") or "") + " " + note).strip(), "params": r["params"], "market_conditions": r["market_conditions"]})
+        docs.append(("research", rid, d))
+        rows.append({"id": rid, "verdict": verdict, "overlap": round(ov, 3), "enabled": r["enabled"]})
+    C.write_docs_coll(out, docs)
+    res = {"ok": True, "rejudged": rows, "left": max(0, len([k for k, v in st["research"].items() if v.get("verdict") == "redundant" and v.get("spec")
+                                                            and not v.get("rejudged_at") and str(v.get("tested_at") or "") < SERVED_SINCE]) - len(todo))}
+    (out / "rejudge.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1))
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["next", "test", "states", "promote", "archive"])
+    ap.add_argument("cmd", choices=["next", "test", "states", "promote", "archive", "rejudge"])
     ap.add_argument("--spec")
     ap.add_argument("--data")
     ap.add_argument("--state", default=None)
@@ -430,6 +478,8 @@ def main():
         cmd_states(a.spec, a.data, a.out)
     elif a.cmd == "archive":
         print(json.dumps(archive(a.state, a.out), indent=1))
+    elif a.cmd == "rejudge":
+        cmd_rejudge(a.data, a.state, a.out)
     else:
         cmd_promote(a.data, a.state, a.out)
 

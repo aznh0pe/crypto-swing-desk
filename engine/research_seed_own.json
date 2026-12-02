@@ -1,0 +1,138 @@
+[
+ {
+  "id": "R_OWN1202_QUIET_DIP_ALT_SLUMP",
+  "label": "Core Coin 10% under Its 20-Day Dipping on Drying Volume in an Alt Slump, Next Open, Near Target",
+  "family": "Own design (quiet-market triggers, hunt with holdout)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "dist20 <= -0.10",
+   "rsi2 < 15 and vol_ratio < 0.7",
+   "alt_ret7 <= -0.12"
+  ],
+  "entry": {
+   "kind": "open_next"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Own design of 2 Dec 2026: a quiet-market trigger (20d-10%, quiet-dip; market: alts-wk-12%) traded with a win-rate exit (open|t0.5/s3/3d). Found by the widened hunt on data before March 2026: training 72% of 583, unseen 72% of 716, winning in bull_stress, bear_calm, bear_stress; then confirmed on March to December 2026, which the hunt never saw: 21 trades won 81% at +1.7% a trade (7 of them in a market like today's, 100% won).",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, quiet-market triggers, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_OWN1202_CRUSHED_FIVE_DOWN_BTC_MONTH",
+  "label": "Wider-List Coin 55% off Its High after Five Down Days, Bitcoin Down 15% in a Month, Deep Bid, Near Target",
+  "family": "Own design (quiet-market triggers, hunt with holdout)",
+  "universe": "all",
+  "conditions": [
+   "is_core < 0.5",
+   "dd90 <= -0.55",
+   "streak >= 5",
+   "btc_ret30 <= -0.15"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Own design of 2 Dec 2026: a quiet-market trigger (crushed, 5-down; market: btc-mo-15%) traded with a win-rate exit (deep|t0.5/s3/3d). Found by the widened hunt on data before March 2026: training 67% of 178, unseen 87% of 117, winning in bear_calm; then confirmed on March to December 2026, which the hunt never saw: 49 trades won 74% at +1.6% a trade (17 of them in a market like today's, 76% won).",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, quiet-market triggers, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  },
+  "market_conditions": [
+   "bear_calm"
+  ]
+ },
+ {
+  "id": "R_OWN1202_LEADER_HAMMER_ALT_SLUMP",
+  "label": "Core Leader with a Long Lower Wick in an Alt Slump, Next Open, Near Target",
+  "family": "Own design (quiet-market triggers, hunt with holdout)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "rs_pct >= 0.7",
+   "lower_wick >= 0.5",
+   "alt_ret7 <= -0.12"
+  ],
+  "entry": {
+   "kind": "open_next"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Own design of 2 Dec 2026: a quiet-market trigger (leader, long-wick; market: alts-wk-12%) traded with a win-rate exit (open|t0.5/s3/3d). Found by the widened hunt on data before March 2026: training 62% of 487, unseen 63% of 602, winning in bear_calm; then confirmed on March to December 2026, which the hunt never saw: 30 trades won 73% at +1.1% a trade (1 of them in a market like today's, 100% won).",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, quiet-market triggers, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  },
+  "market_conditions": [
+   "bear_calm"
+  ]
+ },
+ {
+  "id": "R_OWN1202_MAJOR_QUIET_DIP_AFTER_SURGE",
+  "label": "Major Coin Dipping on Drying Volume after a Market Surge, Deep Bid, Near Target",
+  "family": "Own design (quiet-market triggers, hunt with holdout)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "is_major > 0.5",
+   "rsi2 < 15 and vol_ratio < 0.7",
+   "rmax(up7, 5) >= 0.4"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Own design of 2 Dec 2026: a quiet-market trigger (major, quiet-dip; market: surge-5d) traded with a win-rate exit (deep|t0.5/s3/3d). Found by the widened hunt on data before March 2026: training 76% of 99, unseen 69% of 81, winning in bull_calm, bear_calm; then confirmed on March to December 2026, which the hunt never saw: 19 trades won 74% at +0.8% a trade (16 of them in a market like today's, 75% won).",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, quiet-market triggers, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  },
+  "market_conditions": [
+   "bull_calm",
+   "bear_calm"
+  ]
+ }
+]

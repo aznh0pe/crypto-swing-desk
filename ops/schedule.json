@@ -58,7 +58,7 @@
    "note": "Added 2026-11-29 at the user's request: the report for the month just ended, emailed. Email can only be chosen when a task is created, hence its own task."
   }
  },
- "prompts_synced": "2026-12-02 05:16 UTC: learning prompt (served-trades overlap, near-target exits, hunt leads in the backlog) and research prompt (hunt with holdout, 12 ideas in 120 minutes) synced; every crypto task's schedule set to a fixed UTC cron (the learning review and research run were still on Pacific clocks and would have drifted an hour in March).",
+ "prompts_synced": "2026-12-02 06:38 UTC: research prompt (tuning step t, re-judge step r, widened hunt, up to eight backlog ideas) and learning prompt synced; engine 224a1720094b published (tuner, own quiet-market states, wider-list strategies, re-judge).",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
