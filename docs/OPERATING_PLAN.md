@@ -54,7 +54,7 @@ Every store has a limit somewhere. The rule is the same for all of them: nothing
 | When | Step | What it does |
 |---|---|---|
 | Done 2 Dec | Size brake and earlier warnings | Promotion stops before the book passes 220 KB; any document over 200 KB raises a warning in the nightly review |
-| By 9 Dec | Split the strategy book | `strategy/params` and `strategy/backtest` become a small main document plus one document per strategy; every reader merges them and refuses to run on a partial book; rehearsed on a copy before any scan depends on it. The book can then hold any number of strategies |
+| By 5 Dec (moved up: the book grew from 40 to 63 strategies on 2 Dec) | Split the strategy book | `strategy/params` and `strategy/backtest` become a small main document plus one document per strategy; every reader merges them and refuses to run on a partial book; rehearsed on a copy before any scan depends on it. The book can then hold any number of strategies |
 | By 16 Dec | Index of every idea ever tested | Compact parts of about 1,000 entries (id, rule signature, verdict, family, key numbers). The duplicate check, the research digest and the tuner read it, so no idea is ever re-tested by accident and every verdict keeps steering research after its full record moves to cold storage |
 | By 31 Dec | Cold storage | A second artifact, Crypto Swing Desk Archive, with its own database (another 100 MB and 25,000 documents). The weekly maintenance run moves archive documents older than three months there: copy, read back and compare, and only then delete from the live database. A catalogue in the live database says where every month lives, and any run can open an archived month. When an archive database passes 70% a new one is opened, so there is no end date |
 | Running | Lessons into principles | Monthly consolidation (at most 120 principles); every run reads all principles plus the lessons since. The registry splits into parts of 200 lessons when it passes 200 KB |
@@ -116,7 +116,7 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 
 The working list is `docs/ROADMAP.md` in the repo. In order:
 
-1. Split the strategy book (due 9 Dec), the index of every idea tested (due 16 Dec) and cold storage (due 31 Dec): section 4.
+1. Split the strategy book (due 5 Dec), the index of every idea tested (due 16 Dec) and cold storage (due 31 Dec): section 4.
 2. Exit upgrades for A+ strategies found by the tuner, and the weekly-pace figure for every promotion.
 3. Walk-forward audit: replay past promotion decisions and measure what the promoted strategies did afterwards, so the win odds can be corrected for ideas that passed by luck.
 4. Paper grading and backtests count a fill only from the moment the alert existed.
