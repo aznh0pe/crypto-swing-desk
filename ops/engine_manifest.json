@@ -1,10 +1,11 @@
 {
- "fingerprint": "cd8ea97439de",
+ "fingerprint": "87ea2ce80d72",
  "files": [
   "engine/__init__.py",
   "engine/backtest.py",
   "engine/calibrate.py",
   "engine/data.py",
+  "engine/hunt.py",
   "engine/indicators.py",
   "engine/learn.py",
   "engine/lessons.py",
@@ -18,6 +19,7 @@
   "engine/version.py",
   "engine/params.json",
   "engine/research_seed.json",
+  "engine/research_seed_hunt.json",
   "engine/research_seed_mined.json",
   "engine/strategies.json"
  ],
@@ -26,6 +28,7 @@
   "engine/backtest.py.txt",
   "engine/calibrate.py.txt",
   "engine/data.py.txt",
+  "engine/hunt.py.txt",
   "engine/indicators.py.txt",
   "engine/learn.py.txt",
   "engine/lessons.py.txt",
@@ -39,6 +42,7 @@
   "engine/version.py.txt",
   "engine/params.json",
   "engine/research_seed.json",
+  "engine/research_seed_hunt.json",
   "engine/research_seed_mined.json",
   "engine/strategies.json"
  ],
