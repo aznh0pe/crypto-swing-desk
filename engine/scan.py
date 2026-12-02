@@ -23,6 +23,7 @@ import traceback
 import numpy as np
 import pandas as pd
 
+from . import calibrate as C
 from . import data as D
 from . import indicators as I
 from . import rules
@@ -216,6 +217,7 @@ def find_entries(ind, P, uni, cond, paused: dict) -> tuple[list, list]:
                     cell, p, zone_cell = {**cell, **zc}, zc["p"], True
                 else:
                     grade, zone_blocked = "A", True
+            p_raw, p = p, C.calibrated_p(p, P.get("odds_map"))     # shown odds never above what comparable odds delivered on unseen data
             fee_in = taker if market else maker
             net_win = (tg * (1 - maker)) / (entry * (1 + fee_in)) - 1
             net_loss = (stop * (1 - taker)) / (entry * (1 + fee_in)) - 1
@@ -224,7 +226,7 @@ def find_entries(ind, P, uni, cond, paused: dict) -> tuple[list, list]:
             score = round(100 * p + 2.0 * min(4.0, (tg - entry) / max(entry - stop, 1e-12)) + 3.0 * rs, 1)
             sp = specs[sid]
             e = {"ticker": tk, "product": u.get("product") or f"{tk}-USD", "strategy": sid, "strategy_label": sp["label"], "family": sp.get("family"),
-                 "about": sp.get("about"), "grade": grade, "score": score, "win_pct": round(100 * p, 1), "cell_n": cell.get("n"), "cell_days": cell.get("days"),
+                 "about": sp.get("about"), "grade": grade, "score": score, "win_pct": round(100 * p, 1), "win_pct_raw": round(100 * p_raw, 1), "cell_n": cell.get("n"), "cell_days": cell.get("days"),
                  "tier": tier, "min_size": u.get("min_size"), "zone": zone, "zone_blocked": zone_blocked, "zone_cell": zone_cell,
                  "cell_train": cell.get("train"), "cell_oos": cell.get("oos"), "condition": cond, "entry_kind": plan["entry_kind"],
                  "entry": entry, "stop": stop, "target": tg, "atr": round(atr, 10), "last_close": last,
@@ -734,15 +736,17 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                          f"Buy limit {sz['qty']:g} {e['ticker']} at {e['entry']:.6g} (about ${sz['total_cost']:,.2f}), post-only if offered and the price is above the limit; cancel if unfilled by {iso(vu)[:16].replace('T', ' ')} UTC")
                 tier_txt = "" if e["tier"] == "core" else " This coin is on the wider list (thinner trading): the record shown is for wider-list coins, tested with harsher fills. Use a limit order only and expect a wider spread."
                 why = [f"{e['strategy_label']}: {e['about']}",
-                       f"Market now: {mkt['label']}. In this condition the setup won {e['win_pct']:.0f}% of {e['cell_n']} tested trades after fees"
+                       f"Market now: {mkt['label']}. In this condition the setup won {e.get('win_pct_raw', e['win_pct']):.0f}% of {e['cell_n']} tested trades after fees"
                        + (f" ({100 * e['cell_train']:.0f}% in the training years, {100 * e['cell_oos']:.0f}% on unseen data)." if e.get("cell_train") is not None and e.get("cell_oos") is not None else ".") + tier_txt,
                        f"Coin: RSI(2) {e['rsi2']}, {e['vs_50d_pct']:+.1f}% vs its 50-day average, 90-day strength rank {e['rs_pct']}/100, daily range about {e['atr_pct']}%.",
                        f"After fees: +{e['net_win_pct']:.1f}% at the target, {e['net_loss_pct']:.1f}% at the stop (reward to risk {e['rr']:.2f})."]
+                if e.get("win_pct_raw") is not None and e["win_pct_raw"] - e["win_pct"] >= 0.5:
+                    why.insert(2, f"Win odds shown: {e['win_pct']:.0f}%, not {e['win_pct_raw']:.0f}%: setups graded at odds like these on the training years won {e['win_pct']:.0f}% on unseen data, so that is the honest estimate.")
                 if e["entry_kind"] != "open_next":
                     why.append(PRE_CLOSE if mode == "preclose" else BID_UNDER_CLOSE if e.get("last_close") and e["entry"] < 0.997 * float(e["last_close"]) else BID_AT_CLOSE)
                 if e.get("zone_cell"):
                     why.insert(1, f"Danger zone ({I.ZONE_LABEL[e['zone']]}): most A+ setups lose here, but this strategy on {'core' if e['tier'] == 'core' else 'wider-list'} coins has its own record in the zone: "
-                                  f"{e['win_pct']:.0f}% of {e['cell_n']} trades on {e.get('cell_days')} days. The win odds shown are for this zone.")
+                                  f"{e.get('win_pct_raw', e['win_pct']):.0f}% of {e['cell_n']} trades on {e.get('cell_days')} days, and it still wins without its best days there. The win odds shown are for this zone.")
                 if e.get("confluence", 1) > 1:
                     cf = {r["agree"]: r for r in (P.get("confluence") or [])}
                     one, many = cf.get("1 strategy"), cf.get("2 strategies" if e["confluence"] == 2 else "3 or more")

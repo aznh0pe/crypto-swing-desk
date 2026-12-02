@@ -103,7 +103,7 @@ def main():
     cf, s5 = wf["close"], wf["close"].rolling(5).mean()
     up = "C00"
     assert cf[up].iloc[-1] > s5[up].iloc[-1]
-    held = {"id": "tp1", "ticker": up, "status": "open", "entry_price": float(cf[up].iloc[-1]) * 0.9, "qty": 5, "stop": float(cf[up].iloc[-1]) * 0.5, "target": float(cf[up].iloc[-1]) * 3,
+    held = {"id": "tp1", "zone_cell": True, "ticker": up, "status": "open", "entry_price": float(cf[up].iloc[-1]) * 0.9, "qty": 5, "stop": float(cf[up].iloc[-1]) * 0.5, "target": float(cf[up].iloc[-1]) * 3,
             "hold_max_days": 6, "dyn_exit": "sma5", "entry_at": (now.normalize() - pd.Timedelta(days=2)).isoformat(), "strategy": "DIP_UPTREND"}
     (stp / "trades").mkdir()
     (stp / "trades" / "tp1.json").write_text(json.dumps(held))
@@ -425,6 +425,44 @@ def main():
     assert carried["blocked"] == ["slide"], carried["blocked"]
     broad = zframe([(10, 7, 0.05, 0.03)] * 22)                                                                  # the same zone winning on every unseen day stays open
     assert broad["blocked"] == [] and broad["table"]["slide"]["robust_unseen"]["win_rate"] >= 0.66, broad["table"]["slide"]
+    # 18c. a zone exemption must also hold without its best signal days (2026-12-02: the one exempt strategy alerting in the
+    #      quiet slide zone won 67% of 510 there, but 53% at -3.6% a trade without its best tenth of days)
+    def ex_frame(s2_days):
+        rows = []
+        def add(sid, d, n, wins, up, down):
+            for i in range(n):
+                rows.append({"signal_date": pd.Timestamp(d), "ticker": f"{sid}{i}", "strategy": sid, "tier": "core", "grade": "A+", "filled": True, "reason": "signal",
+                             "ret": up if i < wins else -down, "score": 70.0, "p": 0.7})
+        tr_days, un_days = pd.bdate_range("2022-01-03", periods=40), pd.bdate_range("2025-01-06", periods=22)
+        for k, d in enumerate(tr_days):
+            add("S1", d, 10, 4 if k % 2 else 5, 0.02, 0.045)
+        for k, d in enumerate(un_days):
+            add("S1", d, 5, 2, 0.03, 0.05)
+        days = list(pd.bdate_range("2022-03-07", periods=30)) + list(pd.bdate_range("2025-03-03", periods=30))
+        for d, spec in zip(days, s2_days):
+            add("S2", d, *spec)
+        gz = pd.DataFrame(rows)
+        distz = pd.Series(-0.20, index=pd.DatetimeIndex(sorted(gz["signal_date"].unique())))
+        return CAL.apply_zones(gz, {"market": {"btc_dist200": distz}}, {**P0, "split": "2023-01-01"})[1]
+    broad_s2 = [(5, 4, 0.05, 0.03)] * 60
+    big, good, bad = (40, 38, 0.10, 0.05), (4, 3, 0.03, 0.08), (4, 0, 0.03, 0.08)
+    carried_s2 = [big] * 2 + [good, bad] * 11 + [good] * 6 + [big] * 3 + [good, bad] * 10 + [good] * 7     # 68% of 420, 65% of days winning; 48% without its best days
+    zb, zc = ex_frame(broad_s2), ex_frame(carried_s2)
+    assert zb["blocked"] == ["slide"] and "S2|core" in zb["exempt"]["slide"], zb["exempt"]
+    assert zc["blocked"] == ["slide"] and "S2|core" not in (zc["exempt"].get("slide") or {}), zc["exempt"]
+    # 18d. the odds alerts show never exceed what comparable odds delivered on unseen data (first 28 live alerts: promised 85%, won 75%)
+    om = {"knots": [[0.70, 0.72, 400], [0.78, 0.785, 700], [0.89, 0.81, 600]]}
+    assert CAL.calibrated_p(0.66, om) == 0.66 and CAL.calibrated_p(0.75, om) == 0.75 and abs(CAL.calibrated_p(0.89, om) - 0.81) < 1e-9
+    assert abs(CAL.calibrated_p(0.95, om) - 0.81) < 1e-9 and CAL.calibrated_p(0.84, om) < 0.80 and CAL.calibrated_p(0.84, {}) == 0.84
+    rowsm = []
+    for k, d in enumerate(pd.bdate_range("2021-01-04", periods=60)):
+        for i in range(10):
+            rowsm.append({"signal_date": d, "ticker": f"T{i}", "strategy": "HOT", "condition": "bear_calm", "tier": "core", "filled": True, "reason": "signal", "ret": 0.04 if i < 9 else -0.05})
+    for k, d in enumerate(pd.bdate_range("2024-01-08", periods=60)):
+        for i in range(10):
+            rowsm.append({"signal_date": d, "ticker": f"T{i}", "strategy": "HOT", "condition": "bear_calm", "tier": "core", "filled": True, "reason": "signal", "ret": 0.04 if i < 7 else -0.05})
+    om2 = CAL.odds_map(pd.DataFrame(rowsm), "2023-01-01", P0["grading"])
+    assert om2["knots"] and om2["knots"][-1][1] == 0.7 and CAL.calibrated_p(0.89, om2) == 0.7, om2
     # 19. the regime is read from the newest bar, and cover respects a blocked zone
     import engine.indicators as II
     dd = pd.date_range("2026-01-01", periods=6, freq="D")

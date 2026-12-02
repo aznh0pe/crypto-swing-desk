@@ -1,0 +1,29 @@
+{
+ "universe": "all",
+ "stop": {
+  "atr": 2.5
+ },
+ "target": {
+  "atr": 3.0
+ },
+ "valid_days": 1,
+ "source": {
+  "title": "Crypto Swing Desk own design (2026-12-02)",
+  "url": "https://github.com/aznh0pe/crypto-swing-desk"
+ },
+ "params": {},
+ "grid": {},
+ "id": "R_RS_BREAKOUT_ANY_MARKET",
+ "label": "20-day breakout by a top-strength coin, any market",
+ "family": "Momentum",
+ "about": "A coin in the top tenth of 30-day strength closes above its prior 20-day high. Bought at the next open, sold when it loses its 10-day EMA.",
+ "conditions": [
+  "rs30_pct >= 0.9",
+  "close > hh20[1]"
+ ],
+ "entry": {
+  "kind": "open_next"
+ },
+ "exit": "ema10_lost",
+ "max_hold": 10
+}

@@ -149,6 +149,70 @@ def grade_table(trades: pd.DataFrame, split: str, G: dict, train_only: bool = Fa
     return out
 
 
+def odds_map(trades: pd.DataFrame, split: str, G: dict, min_trades: int = 150) -> dict:
+    """What the win odds really deliver. Cells are graded A+ on the training years only, as the desk would have graded
+    them then; their predicted odds are set against what those cells won on unseen data. Bins of predicted odds
+    (merged until each holds `min_trades` unseen trades) are fitted with a non-decreasing line (pool adjacent
+    violators). Alerts then show the lower of the raw estimate and this map, so the odds are never higher than what
+    comparable odds delivered. On 2026-12-02 cells predicted at 85%+ delivered 80% on 344 unseen trades, and the first
+    28 live alerts promised 85% on average and delivered 75%."""
+    t = bt.done(trades)
+    if t.empty:
+        return {"knots": [], "note": "no trades"}
+    cut = pd.Timestamp(split)
+    tab = grade_table(t, split, G, train_only=True)
+    rows = []
+    for sid, cells in tab.items():
+        for c, cell in cells.items():
+            if cell["grade"] != "A+":
+                continue
+            o = t[(t["strategy"] == sid) & (t["condition"] == c) & (t["signal_date"] >= cut)]
+            if len(o):
+                rows.append((float(cell["p"]), int(len(o)), int((o["ret"] > 0).sum())))
+    if not rows:
+        return {"knots": [], "note": "no A+ cell graded on the training years has unseen trades"}
+    rows.sort()
+    bins, cur = [], [0.0, 0, 0]                                   # [sum of p * n, n, wins]
+    for p_, n_, w_ in rows:
+        cur = [cur[0] + p_ * n_, cur[1] + n_, cur[2] + w_]
+        if cur[1] >= min_trades:
+            bins.append(cur); cur = [0.0, 0, 0]
+    if cur[1]:
+        if bins:
+            bins[-1] = [bins[-1][0] + cur[0], bins[-1][1] + cur[1], bins[-1][2] + cur[2]]
+        else:
+            bins.append(cur)
+    pts = [[b[0] / b[1], b[2] / b[1], b[1]] for b in bins]    # predicted, delivered, unseen trades
+    i = 0                                                       # pool adjacent violators: delivered must not fall as predicted rises
+    while i < len(pts) - 1:
+        if pts[i][1] > pts[i + 1][1]:
+            n = pts[i][2] + pts[i + 1][2]
+            pts[i] = [(pts[i][0] * pts[i][2] + pts[i + 1][0] * pts[i + 1][2]) / n, (pts[i][1] * pts[i][2] + pts[i + 1][1] * pts[i + 1][2]) / n, n]
+            del pts[i + 1]
+            i = max(i - 1, 0)
+        else:
+            i += 1
+    return {"knots": [[round(a, 4), round(b, 4), int(n)] for a, b, n in pts], "cells": len(rows), "unseen_trades": int(sum(r[1] for r in rows)),
+            "note": "Each knot: predicted odds of A+ cells graded on the training years, what they won on unseen data, unseen trades."}
+
+
+def calibrated_p(p: float, omap: dict | None) -> float:
+    """The odds an alert shows: the lower of the raw estimate and what comparable odds delivered (linear between
+    knots, flat beyond the ends). Without a map the raw estimate stands."""
+    k = (omap or {}).get("knots") or []
+    if p is None or not k:
+        return p
+    if p <= k[0][0]:
+        d = k[0][1]
+    elif p >= k[-1][0]:
+        d = k[-1][1]
+    else:
+        j = next(i for i in range(1, len(k)) if p <= k[i][0])
+        (x0, y0, _), (x1, y1, _) = k[j - 1], k[j]
+        d = y0 + (y1 - y0) * (p - x0) / max(x1 - x0, 1e-9)
+    return float(min(p, d))
+
+
 def grade_table_wide(trades: pd.DataFrame, core_table: dict, G: dict) -> dict:
     """Wider list: graded on its own record. A cell is A+ only if the strategy has already earned A or A+ there on
     the core list AND the wider list's own trades clear the A+ bar (more trades and days are asked for, and the
@@ -281,6 +345,11 @@ def apply_zones(g: pd.DataFrame, ind: dict, P: dict) -> tuple[pd.DataFrame, dict
             return bool(n >= G.get("wide_min_n", 40) and days >= G.get("wide_min_days", 15) and p >= G["aplus_win"] and float(x["ret"].mean()) > 0.004 and dwin >= G.get("aplus_day_win", 0.58)
                         and len(tr_) >= 10 and len(un_) >= 5 and float((tr_["ret"] > 0).mean()) >= G["watch_win"] and float((un_["ret"] > 0).mean()) >= G["watch_win"])
         ok = passes(x) and passes(x[settled_mask(x)])      # an exemption must hold without its freshest trades too
+        # ...and without its best signal days, the same view that judges the zone itself. On 2026-12-02 the one exempt
+        # strategy still alerting in the quiet slide zone (Coin a Quarter Below Its 20-Day Average: 67% of 510, +3.5%)
+        # read 53% and -3.6% a trade without its best tenth of days: its zone record was a few flush days.
+        rb = without_best_days(x[settled_mask(x)], R["drop_days"])
+        ok = ok and len(rb) >= 10 and float((rb["ret"] > 0).mean()) >= G["watch_win"] and float(rb["ret"].mean()) > 0
         # A strategy that wins in the zone on its own record but falls short of the exemption bar is set aside too:
         # its trades must never lift the rest of the book over the block test (2026-11-24: one at 65.7% against 66%
         # reopened the zone for every strategy that loses there). It stays blocked in the zone like the rest.
@@ -497,6 +566,7 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         honest = apply_grades(core_all, grade_table(core_all, P["split"], G, train_only=True))
         ho = bt.done(honest[(honest["grade"] == "A+") & (honest["signal_date"] >= pd.Timestamp(P["split"]))])
         grading["honest_check"] = {"what": "Core list: A+ cells chosen from the training years only, measured on unseen data", **bt.stats(ho)}
+        P["odds_map"] = grading["odds_map"] = odds_map(core_all, P["split"], G)
         wide_all, wcut = tier_of(allt, "wide"), pd.Timestamp(WIDE_SPLIT)
         if len(wide_all):
             hw = apply_grades(wide_all, table, grade_table_wide(wide_all[wide_all["signal_date"] < wcut], table, G))

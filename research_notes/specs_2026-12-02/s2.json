@@ -1,0 +1,31 @@
+{
+ "universe": "all",
+ "stop": {
+  "atr": 2.5
+ },
+ "target": {
+  "atr": 3.0
+ },
+ "valid_days": 1,
+ "source": {
+  "title": "Crypto Swing Desk own design (2026-12-02)",
+  "url": "https://github.com/aznh0pe/crypto-swing-desk"
+ },
+ "params": {},
+ "grid": {},
+ "id": "R_BEAR_STRONG_COIN_PULLBACK",
+ "label": "Strong coin's pullback in a bear market",
+ "family": "Relative strength pullback",
+ "about": "Bitcoin under its 200-day; a coin in the top fifth of 30-day strength pulls back hard (RSI(2) under 15). Bid at the close, sold on the first close above the 5-day average.",
+ "conditions": [
+  "btc_above200 < 0.5",
+  "rs30_pct >= 0.8",
+  "rsi2 < 15"
+ ],
+ "entry": {
+  "kind": "limit_next",
+  "price": "close"
+ },
+ "exit": "sma5",
+ "max_hold": 6
+}
