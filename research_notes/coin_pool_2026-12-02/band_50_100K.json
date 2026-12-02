@@ -1,0 +1,21 @@
+{
+ "band": "$50-100K",
+ "holdout_from": "2026-03-01",
+ "tried": 146041,
+ "found": 103,
+ "all_weather": {
+  "chosen": 0,
+  "held": 0,
+  "best_held": []
+ },
+ "today": {
+  "chosen": 8,
+  "held": 0,
+  "best_held": []
+ },
+ "current_condition": {
+  "chosen": 13,
+  "held": 0,
+  "best_held": []
+ }
+}

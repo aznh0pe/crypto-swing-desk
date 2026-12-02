@@ -1,0 +1,41 @@
+{
+ "band": "$100-150K",
+ "holdout_from": "2026-03-01",
+ "tried": 131803,
+ "found": 335,
+ "all_weather": {
+  "chosen": 0,
+  "held": 0,
+  "best_held": []
+ },
+ "today": {
+  "chosen": 7,
+  "held": 0,
+  "best_held": []
+ },
+ "current_condition": {
+  "chosen": 21,
+  "held": 1,
+  "best_held": [
+   {
+    "coin": [
+     "1d-8%",
+     "trending"
+    ],
+    "market": "btc-washed",
+    "plan": "open|t0.5/s3/3d",
+    "unseen": {
+     "n": 162,
+     "win": 0.673,
+     "avg": 0.0115
+    },
+    "holdout": {
+     "n": 49,
+     "days": 19,
+     "win": 0.714,
+     "avg": 0.0165
+    }
+   }
+  ]
+ }
+}
