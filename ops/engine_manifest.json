@@ -1,5 +1,5 @@
 {
- "fingerprint": "4a0b78db9c2c",
+ "fingerprint": "bdcf5ebc3e20",
  "files": [
   "engine/__init__.py",
   "engine/backtest.py",

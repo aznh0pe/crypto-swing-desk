@@ -549,6 +549,26 @@ def main():
     assert RS23.BOOK_WARN_KB < RS23.BOOK_MAX_KB <= 230 and RS23.book_kb({"x": "a" * (RS23.BOOK_MAX_KB * 1024)}) > RS23.BOOK_MAX_KB
     import engine.learn as LN24
     assert LN24.DOC_WARN_KB <= 200 and LN24.BOOK_WARN_KB == RS23.BOOK_WARN_KB
+    # 25. a candidate whose A+ trades lose money without their best days in a Bitcoin zone is barred from that zone
+    # (or held back if its whole record fails), so it can never drag a zone down for the whole book (2 Dec: tuned washout)
+    rows25 = []
+    for k, d in enumerate(pd.bdate_range("2022-01-03", periods=60)):
+        for i in range(4):
+            rows25.append({"signal_date": d, "tier": "core", "condition": "bear_stress", "ret": 0.03 if i < 3 else -0.02, "filled": True, "reason": "target"})
+    big = pd.bdate_range("2024-01-08", periods=6)
+    for d in big:
+        for i in range(40):
+            rows25.append({"signal_date": d, "tier": "core", "condition": "bear_stress", "ret": (0.08 if d == big[0] else (0.01 if i < 20 else -0.03)), "filled": True, "reason": "target"})
+    tr25 = pd.DataFrame(rows25)
+    zone25 = pd.Series(-0.05, index=pd.bdate_range("2021-01-01", "2025-12-31"))
+    zone25[zone25.index < pd.Timestamp("2023-01-01")] = 0.05
+    why25, bad25, all25 = RS23.crowded(tr25, {"bear_stress": {"grade": "A+"}}, {}, zone25)
+    assert why25 and bad25 == ["shallow"] and not all25, (why25, bad25, all25)
+    assert RS23.crowded(tr25, {"bear_stress": {"grade": "A"}}, {}, zone25)[0] is None      # only A+ trades count
+    sp25 = RS23.without_zones({"conditions": ["rsi2 < 10"]}, ["shallow", "deep", "bull"])
+    assert sp25["conditions"] == ["rsi2 < 10", "btc_dist200 <= -0.1 or btc_dist200 > 0.0", "btc_dist200 > -0.35", "btc_dist200 <= 0.0"], sp25
+    for c25 in sp25["conditions"][1:]:
+        rules.evaluator(ind).mask(c25)
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})

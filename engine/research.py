@@ -399,6 +399,52 @@ def today_rank(r: dict, now: dict) -> int:
     return 1 if good(f.get("current_condition")) else 2
 
 
+CROWD = dict(drop=0.10, win=0.58, min_n=40)
+
+
+def crowded(tr: pd.DataFrame, cells: dict, cells_w: dict, zone: pd.Series | None = None) -> tuple:
+    """A candidate's A+ trades must still win and make money without their best tenth of signal days, overall and in
+    every Bitcoin zone where it trades often (40+ trades): the test the danger zones themselves use. On 2 Dec 2026 a
+    tuned Whole-Market Washout won 72-75% in both periods, but in the 0-10% zone its 1,027 A+ trades came on 11 days and
+    lost 1.1% a trade without the best of them; in a test recalibration that blocked the zone for the whole book.
+    Returns (reason or None, the zones that fail, whether the whole record fails)."""
+    ap = {("core", c) for c, v in (cells or {}).items() if v.get("grade") == "A+"} | {("wide", c) for c, v in (cells_w or {}).items() if v.get("grade") == "A+"}
+    if not ap or tr is None or not len(tr):
+        return None, [], False
+    x = bt.done(tr[[(t, c) in ap for t, c in zip(tr["tier"], tr["condition"])]])
+    if len(x) < CROWD["min_n"]:
+        return None, [], False
+    groups = [(None, x)]
+    if zone is not None:
+        zx = x["signal_date"].map(zone).map(lambda v: I.zone_of(v) if pd.notna(v) else None)
+        groups += [(z, g) for z, g in x.groupby(zx) if z is not None]
+    bad, why = [], []
+    for z, g in groups:
+        if len(g) < CROWD["min_n"]:
+            continue
+        y = C.without_best_days(g, CROWD["drop"])
+        if not len(y):
+            continue
+        w, a = float((y["ret"] > 0).mean()), float(y["ret"].mean())
+        if w < CROWD["win"] or a <= 0:
+            bad.append(z)
+            why.append(f"in {'all its A+ trades' if z is None else 'the ' + I.ZONE_LABEL.get(z, z) + ' zone'} its A+ trades ({len(g)} on {g['signal_date'].nunique()} days) "
+                       f"win {100 * w:.0f}% at {100 * a:+.2f}% a trade without their best tenth of days (needs {100 * CROWD['win']:.0f}% and a profit)")
+    if not bad:
+        return None, [], False
+    return "; ".join(why), [z for z in bad if z is not None], None in bad
+
+
+def without_zones(spec: dict, zones: list) -> dict:
+    """The same spec, barred from the Bitcoin zones where its trades fail (one condition on btc_dist200 per zone)."""
+    lim = {z[0]: (z[1], z[2]) for z in I.ZONES}
+    conds = list(spec.get("conditions") or [])
+    for z in zones:
+        lo, hi = lim[z]
+        conds.append(f"btc_dist200 > {hi}" if z == "deep" else f"btc_dist200 <= {lo}" if z == "bull" else f"btc_dist200 <= {lo} or btc_dist200 > {hi}")   # zone_of: lo < d <= hi
+    return {**spec, "conditions": conds}
+
+
 def cmd_promote(data_dir, state_dir, out_dir) -> dict:
     """Candidates join the live book: parameters, market conditions and their win-odds cells are added to strategy/params."""
     out = pathlib.Path(out_dir)
@@ -414,7 +460,10 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
     ind, *_ = C.load_ind(data_dir, P)
     b, promoted, notes = I.base_masks(ind), [], []
     now = I.regime_now(ind)
-    for r in sorted(cands, key=lambda r: (today_rank(r, now), str(r.get('tested_at'))))[:3]:
+    held_docs = []
+    for r in sorted(cands, key=lambda r: (today_rank(r, now), str(r.get('tested_at')))):
+        if len(promoted) >= 3:
+            break
         ev = C.evaluate(r["spec"], ind, P, b)
         tr = ev.pop("_trades")
         if not ev["enabled"]:
@@ -426,6 +475,27 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
         cells_w = C.grade_table_wide(C.tier_of(tr, "wide"), {r["id"]: cells}, P["grading"], own={r["id"]: P["split"]} if C.wide_only(r["spec"]) else None).get(r["id"], {})
         if not any(c.get("grade") in ("A+", "A") for c in (list(cells.values()) + (list(cells_w.values()) if C.wide_only(r["spec"]) else []))):
             notes.append(f"{r['id']}: passes the bar but none of its condition cells grades A or A+, so it would never alert")
+            continue
+        zs = ind["market"]["btc_dist200"]
+        crowd, bad_zones, all_bad = crowded(tr, cells, cells_w, zs)
+        if crowd and bad_zones and not all_bad:
+            # bar it from the zones where it fails and judge it again; it joins only if it still passes everything
+            spec2 = without_zones(r["spec"], bad_zones)
+            ev2 = C.evaluate(spec2, ind, P, b)
+            tr2 = ev2.pop("_trades")
+            if ev2["enabled"]:
+                if ev2["market_conditions"]:
+                    tr2 = tr2[tr2["condition"].isin(ev2["market_conditions"])]
+                cells2 = C.grade_table(C.tier_of(tr2, "core"), P["split"], P["grading"]).get(r["id"], {})
+                cells_w2 = C.grade_table_wide(C.tier_of(tr2, "wide"), {r["id"]: cells2}, P["grading"], own={r["id"]: P["split"]} if C.wide_only(spec2) else None).get(r["id"], {})
+                c2, _, _ = crowded(tr2, cells2, cells_w2, zs)
+                if c2 is None and any(c.get("grade") in ("A+", "A") for c in (list(cells2.values()) + list(cells_w2.values()))):
+                    notes.append(f"{r['id']}: barred from the {', '.join(I.ZONE_LABEL[z] for z in bad_zones)} zone ({crowd}); without it the strategy still passes every check.")
+                    r = {**r, "spec": spec2}
+                    ev, tr, cells, cells_w, crowd = ev2, tr2, cells2, cells_w2, None
+        if crowd:
+            notes.append(f"{r['id']}: held back, {crowd}, so it would drag that record down for the whole book; set to watch, so it is re-tested at the weekly recalibration and never blocks the queue.")
+            held_docs.append(("research", r["id"], {**r, "verdict": "watch", "promotion_hold": crowd, "promotion_hold_at": C.now_iso()}))
             continue
         trial = json.loads(json.dumps(P, default=str))
         trial.setdefault("custom", {})[r["id"]] = {"spec": r["spec"], "promoted_at": C.now_iso()}
@@ -439,11 +509,15 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
             break
         P = trial
         promoted.append(r["id"])
-        notes.append(f"{r['id']} promoted: {ev['reason']} A+ in: " + (", ".join(c for c, v in cells.items() if v.get("grade") == "A+") or "none yet (watchlist grade)"))
-    res = {"promoted": promoted, "note": " ".join(notes)}
+        aplus_ = [c for c, v in cells.items() if v.get("grade") == "A+"] + [f"{c} (wider list)" for c, v in cells_w.items() if v.get("grade") == "A+"]
+        notes.append(f"{r['id']} promoted: {ev['reason']} A+ in: " + (", ".join(aplus_) or "none yet (watchlist grade)"))
+    res = {"promoted": promoted, "held_back": [d[1] for d in held_docs], "note": " ".join(notes) or "No candidate passed today."}
+    docs = list(held_docs)
     if promoted:
         P["rev"] = int(P.get("rev", 0)) + 1
-        C.write_docs_coll(out, [("strategy", "params", P)])
+        docs.append(("strategy", "params", P))
+    if docs:
+        C.write_docs_coll(out, docs)
     (out / "promote_report.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
     return res
