@@ -196,6 +196,36 @@ def archive(state_dir, out_dir, today: str | None = None) -> dict:
     return res
 
 
+def served_trades(ind: dict, P: dict) -> pd.DataFrame:
+    """The trades the live book actually sends: each enabled strategy inside its market conditions, graded A+ for its
+    condition and coin tier, and not blocked by a danger zone unless the strategy has its own exemption there. Until
+    2 Dec 2026 an idea was called redundant when ANY live strategy took the same trade, even one benched in that zone or
+    graded below A+ in that market, so ideas that win exactly where the book is silent were thrown out."""
+    table, tw = P.get("grade_table") or {}, P.get("grade_table_wide") or {}
+    zs = P.get("zones") or {}
+    blocked, exempt = set(zs.get("blocked") or []), zs.get("exempt") or {}
+    dist = ind["market"]["btc_dist200"]
+    frames = []
+    for sid, plan in S.all_plans(ind, P).items():
+        try:
+            t = bt.done(bt.simulate(plan, ind, P["costs"], manage=P.get("manage")))
+        except Exception:
+            continue
+        if t.empty:
+            continue
+        mc = (P["strategies"].get(sid) or {}).get("market_conditions")
+        if mc:
+            t = t[t["condition"].isin(mc)]
+        if table or tw:
+            t = C.apply_grades(t, table, tw)
+            t = t[t["grade"] == "A+"]
+        if blocked and len(t):
+            z = [I.zone_of(x) for x in dist.reindex(pd.to_datetime(t["signal_date"])).values]
+            t = t[[(zz not in blocked) or (f"{sid}|{tr_}" in (exempt.get(zz) or {})) for zz, tr_ in zip(z, t["tier"])]]
+        frames.append(t[["ticker", "signal_date"]])
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["ticker", "signal_date"])
+
+
 def overlap(tr: pd.DataFrame, live: pd.DataFrame) -> float:
     """Share of this idea's filled trades that a live strategy already takes (same coin, signal within 2 days)."""
     t = bt.done(tr)
@@ -262,13 +292,7 @@ def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
     b = I.base_masks(ind)
     r = C.evaluate(spec, ind, P, b)
     tr = r.pop("_trades")
-    frames = []
-    for sid, plan in S.all_plans(ind, P).items():
-        try:
-            frames.append(bt.done(bt.simulate(plan, ind, P["costs"], manage=P.get("manage")))[["ticker", "signal_date"]])
-        except Exception:
-            pass
-    ov = overlap(tr, pd.concat(frames, ignore_index=True) if frames else pd.DataFrame())
+    ov = overlap(tr, served_trades(ind, P))           # redundant only against trades the book actually sends
     tr_n, te = r["train"], r["oos"]
     if r["enabled"] and ov < 0.7:
         verdict = "candidate"
@@ -282,7 +306,7 @@ def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
     f = lambda s: f"{100 * s['win_rate']:.0f}% of {s['trades']} (PF {s.get('profit_factor')}, avg {100 * s['avg_ret']:+.1f}%)" if s.get("trades") else "no trades"
     wd = r.get("wide") or {}
     summary = (f"Training {f(tr_n)}; unseen {f(te)}; " + (f"wider list {f(wd)}; " if wd.get("trades") else "")
-               + f"overlap with live strategies {100 * ov:.0f}%. {r['reason']} {fit['text']}")
+               + f"overlap with the trades the live book sends {100 * ov:.0f}%. {r['reason']} {fit['text']}")
     rid = spec["id"]
     doc = {"id": rid, "spec": spec, "signature": sig, "about": spec.get("about"), "verdict": verdict, "summary": summary, "tested_at": C.now_iso(), "family": spec.get("family"),
            "label": spec.get("label"), "params": r["params"], "market_conditions": r["market_conditions"], "mode": r["mode"],

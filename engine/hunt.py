@@ -1,0 +1,241 @@
+"""The hunter: a wide, systematic search for A+ strategies, every market condition first, today's market second.
+
+The miner (engine/mine.py) screens one or two coin states with one market state, on core coins only, under four
+trade plans. The hunter widens all three:
+
+* every coin the desk scans (core and wider list), scored per tier, because each tier is graded on its own record;
+* a grid of trade plans built for win rate first: near profit targets (0.5 to 1.5 ATR) with a time limit and a wide
+  stop, beside the desk's standard exit, the quick exit and deeper bids;
+* three goals, in the user's order: (1) all-weather: clears the A+ screen in three or more of the four market
+  conditions in the training years AND on unseen data; (2) today's market: clears it in today's condition and Bitcoin
+  zone, both periods, and still wins without its best tenth of signal days (the test a zone exemption must pass, so
+  a strategy found here can alert while the zone is blocked); (3) near misses (grade A territory) worth a variant.
+
+  python -m engine.hunt --data DATA [--state STATE] --out OUT [--top 30] [--plans all|fast]
+
+It is a screen: with hundreds of thousands of combinations tried, some pass by luck. Every candidate is printed as a
+ready spec for `engine.research test`, which re-judges it under the live-trading checks; candidates are ranked on the
+weaker of the two periods and thinned so near-copies of a better one are dropped.
+"""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import pathlib
+import time
+
+import numpy as np
+import pandas as pd
+
+from . import calibrate as C, indicators as I, rules, strategies as S
+from .mine import COIN, MARKET, book_mask, returns_matrix
+from .portfolio import load_state
+
+ENTRIES = {"close": {"kind": "limit_next", "price": "close"}, "deep": {"kind": "limit_next", "price": "close - 0.3*atr10"},
+           "open": {"kind": "open_next"}}
+EXITS_ = {  # name: (dynamic exit, target ATR, stop ATR, max hold days)
+    "t0.5/s3/3d": ("none", 0.5, 3.0, 3), "t0.75/s3/4d": ("none", 0.75, 3.0, 4), "t1/s3/5d": ("none", 1.0, 3.0, 5),
+    "t1.5/s3/6d": ("none", 1.5, 3.0, 6), "t1/s2/3d": ("none", 1.0, 2.0, 3), "sma5": ("sma5", 2.5, 2.5, 6), "prev-high": ("prev_high", 1.5, 3.0, 5)}
+FAST = {"close": ["t0.5/s3/3d", "t0.75/s3/4d", "t1/s3/5d", "sma5", "prev-high"], "deep": ["t0.75/s3/4d", "sma5"], "open": ["t0.75/s3/4d", "sma5"]}
+BAR = {"train": dict(n=25, days=10, win=0.66, avg=0.004, day=0.55), "unseen": dict(n=15, days=8, win=0.64, avg=0.004, day=0.52)}
+NEAR = {"train": dict(n=25, days=10, win=0.60, avg=0.002, day=0.50), "unseen": dict(n=15, days=8, win=0.58, avg=0.002, day=0.48)}
+ROBUST = dict(drop=0.10, win=0.62)
+
+
+def plans(which: str = "all") -> dict:
+    out = {}
+    for en, entry in ENTRIES.items():
+        for xn, (dyn, tg, sp, hold) in EXITS_.items():
+            if which == "fast" and xn not in FAST[en]:
+                continue
+            out[f"{en}|{xn}"] = {"entry": entry, "exit": dyn, "target": {"atr": tg}, "stop": {"atr": sp}, "max_hold": hold}
+    return out
+
+
+def _passes(nn, days, w, s, dw, B) -> bool:
+    return bool(nn >= B["n"] and days >= B["days"] and w / nn >= B["win"] and s / nn > B["avg"] and dw / max(days, 1) >= B["day"]) if nn else False
+
+
+def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print, holdout: str | None = None) -> dict:
+    st = load_state(state_dir)
+    P = S.params_with_defaults(st.get("params")) if st.get("params") else S.load_params(None)
+    ind, *_ = C.load_ind(data_dir, P)
+    ev = rules.evaluator(ind)
+
+    def _holdout(R, okh, names, mname):
+        """The candidate's record on the held-out days, overall and in today's market (never used to choose it)."""
+        if not holdout:
+            return None
+        m = okh.copy()
+        for n_ in names:
+            m &= cm[n_]
+        if mm[mname] is not None:
+            m &= mm[mname].reshape(m.shape)
+        out = {}
+        for lab, dm in (("all", np.ones(T, dtype=bool)), ("today_market", now_all)):
+            mm_ = m & dm[:, None]
+            r = R[mm_]
+            dd = np.nonzero(mm_)[0]
+            out[lab] = {"n": int(r.size), "days": int(np.unique(dd).size), "win": round(float((r > 0).mean()), 3) if r.size else None,
+                        "avg": round(float(r.mean()), 4) if r.size else None}
+        return out
+    dates = ind["close"].index
+    T, N = ind["close"].shape
+    cond = I.condition_series(ind["market"]).reindex(dates)
+    ci = cond.map({c: i for i, c in enumerate(I.CONDITIONS)}).fillna(-1).astype(int).values
+    zone = np.array([I.zone_of(x) for x in ind["market"]["btc_dist200"].reindex(dates).values], dtype=object)
+    now_c, now_z = str(cond.iloc[-1]), str(zone[-1])
+    per = (dates >= pd.Timestamp(P["split"])).astype(int)
+    hold = np.zeros(T, dtype=bool) if not holdout else (dates >= pd.Timestamp(holdout))
+    # with a holdout, the screen never sees those days: candidates are chosen on the rest and then judged on the holdout
+    key_day = np.where((ci >= 0) & ~hold, per * 4 + ci, -1)                 # 0..3 training, 4..7 unseen
+    now_all = (cond.values == now_c) & (zone == now_z)
+    now_day = now_all & ~hold
+    core = np.asarray(ind["is_core"].values, dtype=bool)
+    liquid = np.asarray(ind["liquid"].values, dtype=bool)
+    book = book_mask(ind, P)
+    cm = {k: np.asarray(ev.mask(v).values, dtype=bool) for k, v in COIN.items()}
+    mm = {k: (None if v is None else np.asarray(ev.mask(v).values, dtype=bool).ravel()) for k, v in MARKET.items()}
+    book_f = book.ravel()
+    years = dates.year.values
+    found, near, tried = [], [], 0
+    for pname, plan in plans(which).items():
+        t0 = time.time()
+        R = returns_matrix(ind, P, plan, universe_cond="close > 0")
+        Rf = R.ravel()
+        ok_h = np.isfinite(R) & liquid & hold[:, None]
+        ok = np.isfinite(R) & liquid & (key_day[:, None] >= 0)
+        for tier_name, tier_m in (("core", core), ("wide", ~core)):
+            okt = ok & tier_m
+            for names in itertools.chain(((a,) for a in COIN), itertools.combinations(COIN, 2)):
+                base = okt & cm[names[0]] if len(names) == 1 else okt & cm[names[0]] & cm[names[1]]
+                idx0 = np.flatnonzero(base)
+                if idx0.size < 120:
+                    continue
+                r0, d0 = Rf[idx0], idx0 // N
+                for mname, mk in mm.items():
+                    sel = None if mk is None else mk[idx0]
+                    idx = idx0 if sel is None else idx0[sel]
+                    tot = int(idx.size)
+                    if tot < 100:
+                        continue
+                    tried += 1
+                    r, d = (r0, d0) if sel is None else (r0[sel], d0[sel])
+                    k = key_day[d]
+                    n = np.bincount(k, minlength=8)
+                    w = np.bincount(k, weights=(r > 0), minlength=8)
+                    s = np.bincount(k, weights=r, minlength=8)
+                    dsum, dn = np.bincount(d, weights=r, minlength=T), np.bincount(d, minlength=T)
+                    has = dn > 0
+                    dk = key_day[has]
+                    days = np.bincount(dk, minlength=8)
+                    dwin = np.bincount(dk, weights=(dsum[has] / dn[has] > 0), minlength=8)
+                    won, near_won = [], []
+                    for i, c in enumerate(I.CONDITIONS):
+                        a = [_passes(int(n[q]), int(days[q]), w[q], s[q], dwin[q], BAR[pn]) for pn, q in (("train", i), ("unseen", 4 + i))]
+                        b = [_passes(int(n[q]), int(days[q]), w[q], s[q], dwin[q], NEAR[pn]) for pn, q in (("train", i), ("unseen", 4 + i))]
+                        if all(a):
+                            won.append(c)
+                        elif all(b):
+                            near_won.append(c)
+                    # today's market: same condition AND same Bitcoin zone, both periods, and without its best days
+                    nm = now_day[d]
+                    now_ok, now = False, None
+                    if nm.sum() >= 40:
+                        pp = per[d[nm]]
+                        cells = {}
+                        good = True
+                        for pi, pn in enumerate(("train", "unseen")):
+                            sel = pp == pi
+                            rr, dd = r[nm][sel], d[nm][sel]
+                            if not len(rr):
+                                good = False
+                                cells[pn] = {"n": 0}
+                                continue
+                            ds = pd.Series(rr).groupby(dd).mean()
+                            cells[pn] = {"n": int(len(rr)), "days": int(ds.size), "win": round(float((rr > 0).mean()), 3), "avg": round(float(rr.mean()), 4),
+                                         "day_win": round(float((ds > 0).mean()), 3)}
+                            good &= _passes(len(rr), ds.size, float((rr > 0).sum()), float(rr.sum()), float((ds > 0).sum()), BAR[pn])
+                        rr_all, dd_all = r[nm], d[nm]
+                        dsum_now = pd.Series(rr_all).groupby(dd_all).sum().sort_values(ascending=False)
+                        drop = set(dsum_now.index[:max(1, int(round(ROBUST["drop"] * dsum_now.size)))])
+                        keep = ~np.isin(dd_all, list(drop))
+                        rb = rr_all[keep]
+                        cells["without_best_days"] = {"n": int(len(rb)), "win": round(float((rb > 0).mean()), 3) if len(rb) else None,
+                                                      "avg": round(float(rb.mean()), 4) if len(rb) else None}
+                        now_ok = bool(good and len(rb) >= 20 and (rb > 0).mean() >= ROBUST["win"] and rb.mean() > 0)
+                        now = cells
+                    is_aw = len(won) >= 3
+                    if not (is_aw or now_ok or len(won) + len(near_won) >= 3 or (now_c in won)):
+                        continue
+                    novi = idx[~book_f[idx]]
+                    rn, pn_ = Rf[novi], per[novi // N]
+                    yr = years[d]
+                    by_year = {int(y): [int((yr == y).sum()), round(float((r[yr == y] > 0).mean()), 2)] for y in np.unique(yr) if (yr == y).sum() >= 15}
+                    rec = {"tier": tier_name, "coin": list(names), "market": mname, "plan": pname, "conditions_won": won, "conditions_near": near_won,
+                           "now_ready": now_ok, "now": now, "all_weather": is_aw,
+                           "overlap_with_book": round(1 - float(novi.size) / float(tot), 2),
+                           "novel": {p_: {"n": int((pn_ == i_).sum()), "win": round(float((rn[pn_ == i_] > 0).mean()), 3) if (pn_ == i_).any() else None}
+                                     for i_, p_ in enumerate(("train", "unseen"))},
+                           "all": {pn: {"n": int(n[q0:q0 + 4].sum()), "win": round(float(w[q0:q0 + 4].sum() / max(1, n[q0:q0 + 4].sum())), 3),
+                                        "avg": round(float(s[q0:q0 + 4].sum() / max(1, n[q0:q0 + 4].sum())), 4)} for pn, q0 in (("train", 0), ("unseen", 4))},
+                           "by_condition": {c: {pn: {"n": int(n[q]), "win": round(float(w[q] / n[q]), 3) if n[q] else None, "avg": round(float(s[q] / n[q]), 4) if n[q] else None,
+                                                     "days": int(days[q])} for pn, q in (("train", i), ("unseen", 4 + i))} for i, c in enumerate(I.CONDITIONS)},
+                           "by_year": by_year, "worst_year_win": min((v[1] for v in by_year.values()), default=None),
+                           "spec_conditions": ([] if tier_name == "wide" else ["is_core > 0.5"]) + [COIN[x] for x in names] + ([MARKET[mname]] if MARKET[mname] else []),
+                           "spec_plan": plan, "_idx": idx, "_hold": _holdout(R, ok_h & tier_m, names, mname)}
+                    (found if (is_aw or now_ok or now_c in won) else near).append(rec)
+        log(f"{pname}: {round(time.time() - t0)} s, {len(found)} found, {len(near)} near so far")
+
+    def weaker(x, cs=None):
+        cs = cs or x["conditions_won"] or x["conditions_near"]
+        vals = [min(x["by_condition"][c]["train"]["win"] or 0, x["by_condition"][c]["unseen"]["win"] or 0) for c in cs] or [0]
+        return float(np.mean(vals))
+
+    def thin(lst, key, k):
+        lst = sorted(lst, key=key, reverse=True)
+        kept = []
+        for x in lst:
+            if all(np.intersect1d(x["_idx"], y["_idx"], assume_unique=True).size / max(1, min(x["_idx"].size, y["_idx"].size)) < 0.6 for y in kept):
+                kept.append(x)
+            if len(kept) >= k:
+                break
+        return kept
+
+    aw = thin([x for x in found if x["all_weather"]], lambda x: (len(x["conditions_won"]), x["overlap_with_book"] < 0.7, weaker(x), x["all"]["unseen"]["avg"]), top)
+    nowl = thin([x for x in found if x["now_ready"]], lambda x: (min(x["now"]["train"]["win"], x["now"]["unseen"]["win"]), x["now"]["without_best_days"]["win"] or 0), top)
+    cur = thin([x for x in found if now_c in x["conditions_won"] and not x["all_weather"]],
+               lambda x: (x["overlap_with_book"] < 0.7, weaker(x, [now_c]), x["by_condition"][now_c]["unseen"]["avg"] or 0), top)
+    nr = thin(near, lambda x: (len(x["conditions_won"]) + len(x["conditions_near"]), weaker(x)), top)
+    for lst in (aw, nowl, cur, nr):
+        for x in lst:
+            x.pop("_idx", None)
+            x["holdout"] = x.pop("_hold", None)
+    for x in found + near:
+        x.pop("_hold", None) if "holdout" in x else None
+    return {"bar_date": str(dates[-1].date()), "holdout_from": holdout, "market_now": {"condition": now_c, "zone": now_z, "days_like_today": int(now_day.sum())},
+            "combinations_tried": tried, "found": len(found), "near": len(near),
+            "all_weather": aw, "today": nowl, "current_condition": cur, "near_misses": nr,
+            "how_to_read": "all_weather: cleared the A+ screen in 3+ market conditions in the training years and on unseen data. today: cleared it in today's exact "
+                           "condition and Bitcoin zone in both periods and still wins without its best tenth of days (the zone-exemption test), so it could alert now. "
+                           "current_condition: clears today's condition (any zone). near_misses: grade-A territory in 3+ conditions, worth a variant. Every candidate "
+                           "must still pass engine.research test: conditions = spec_conditions; entry, exit, stop, target, max_hold from spec_plan."}
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--state", default=None)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--top", type=int, default=30)
+    ap.add_argument("--plans", default="all", choices=["all", "fast"])
+    ap.add_argument("--holdout", default=None, help="YYYY-MM-DD: the screen never sees these days; candidates are then judged on them")
+    a = ap.parse_args()
+    o = pathlib.Path(a.out)
+    o.mkdir(parents=True, exist_ok=True)
+    res = hunt(a.data, a.state, a.top, a.plans, log=lambda s: print(s, flush=True), holdout=a.holdout)
+    (o / "hunt.json").write_text(json.dumps(res, indent=1, default=str))
+    brief = {k: [{"tier": c["tier"], "coin": c["coin"], "market": c["market"], "plan": c["plan"], "won": c["conditions_won"], "overlap": c["overlap_with_book"],
+                  "train": c["all"]["train"], "unseen": c["all"]["unseen"], "now": c["now"]} for c in res[k][:8]] for k in ("all_weather", "today", "current_condition")}
+    print(json.dumps({"file": str((o / "hunt.json").resolve()), "tried": res["combinations_tried"], "found": res["found"], "market_now": res["market_now"], **brief}, default=str))

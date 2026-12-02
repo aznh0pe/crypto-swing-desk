@@ -1,0 +1,287 @@
+[
+ {
+  "id": "R_HUNT_STRETCH_WEEK_CRASH_IN_FLUSH",
+  "label": "Core Coin 10% under Its 20-Day after a 20% Week in a Market Flush, Deep Bid",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "dist20 <= -0.10",
+   "ret7 <= -0.20",
+   "flush7 >= 0.20"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "sma5",
+  "stop": {
+   "atr": 2.5
+  },
+  "target": {
+   "atr": 2.5
+  },
+  "max_hold": 6,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 86 trades there won 72% at +2.3% a trade. Selection record: training 71% of 1638, unseen 74% of 1381; wins in 4 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_HUNT_RUNNER_CRASH_DAY_AFTER_SURGE",
+  "label": "Recent Runner's 8% Crash Day after a Market Surge, Near Target",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "ret1 <= -0.08",
+   "rmax(ret7, 5) >= 0.30",
+   "rmax(up7, 5) >= 0.4"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.75
+  },
+  "max_hold": 4,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 18 trades there won 72% at +2.1% a trade. Selection record: training 77% of 224, unseen 68% of 177; wins in 3 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_HUNT_UPTREND_COIN_WASHED_IN_FLUSH",
+  "label": "Washed-Out Coin Still above Its 200-Day in a Market Flush, Near Target",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "rsi2 < 10",
+   "close > sma200",
+   "flush7 >= 0.20"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 36 trades there won 83% at +3.7% a trade. Selection record: training 75% of 249, unseen 77% of 699; wins in 3 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_HUNT_DEEP_STRETCH_NEAR_TARGET",
+  "label": "Core Coin a Quarter under Its 20-Day with RSI(2) under 5, Next Open, Near Target",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "rsi2 < 5",
+   "dist20 <= -0.25"
+  ],
+  "entry": {
+   "kind": "open_next"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 35 trades there won 86% at +4.3% a trade. Selection record: training 76% of 491, unseen 79% of 475; wins in 3 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_HUNT_HEAVY_COIN_WEEK_CRASH_WASHOUT",
+  "label": "Heavily Traded Coin Down 20% in a Week in a Market Washout",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "ret7 <= -0.20",
+   "dv30 > 6000000",
+   "washed >= 0.5"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close"
+  },
+  "exit": "sma5",
+  "stop": {
+   "atr": 2.5
+  },
+  "target": {
+   "atr": 2.5
+  },
+  "max_hold": 6,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 35 trades there won 86% at +4.3% a trade. Selection record: training 73% of 976, unseen 72% of 688; wins in 3 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_HUNT_HEAVY_STRETCH_THIN_BREADTH_NEAR",
+  "label": "Heavily Traded Coin 18% under Its 20-Day on Thin Breadth, Near Target",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "dist20 <= -0.18",
+   "dv30 > 6000000",
+   "breadth50 < 0.15"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 25 trades there won 68% at +2.2% a trade. Selection record: training 72% of 1129, unseen 70% of 651; wins in 3 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_HUNT_LEADER_DIP_IN_FLUSH_NEAR",
+  "label": "Strength Leader's 3-Day Dip in a Market Flush, Near Target",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "ret3 <= -0.08",
+   "rs_pct >= 0.7",
+   "flush7 >= 0.20"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 82 trades there won 77% at +3.5% a trade. Selection record: training 64% of 739, unseen 73% of 1001; wins in 3 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_HUNT_WEEKEND_DIP_ABOVE_20D_WASHOUT",
+  "label": "Weekend Close of a Coin above Its 20-Day in a Market Washout, Near Target",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "dist20 > 0",
+   "dow >= 5",
+   "washed >= 0.5"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 53 trades there won 85% at +2.3% a trade. Selection record: training 64% of 160, unseen 67% of 257; wins in 1 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_HUNT_RUNNER_LEADER_IN_FLUSH_NEAR",
+  "label": "Strong Recent Runner in a Market Flush, Next Open, Near Target",
+  "family": "Hunt (systematic, holdout-checked)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "rs_pct >= 0.7",
+   "rmax(ret7, 5) >= 0.30",
+   "flush7 >= 0.20"
+  ],
+  "entry": {
+   "kind": "open_next"
+  },
+  "exit": "none",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 0.5
+  },
+  "max_hold": 3,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Found by the 2 Dec 2026 hunt on data before March 2026 and confirmed on March to December 2026, which the hunt never saw: 28 trades there won 86% at +2.9% a trade. Selection record: training 66% of 206, unseen 70% of 340; wins in 2 market conditions.",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-02, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ }
+]

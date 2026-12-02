@@ -55,13 +55,14 @@ PLANS = {"standard": {"entry": {"kind": "limit_next", "price": "close"}, "exit":
 BAR = {"train": dict(n=25, days=10, win=0.66, avg=0.004, day=0.55), "unseen": dict(n=15, days=8, win=0.62, avg=0.004, day=0.50)}
 
 
-def _template(plan: dict) -> dict:
-    return {"id": "MINE_T", "label": "miner template", "family": "Mean reversion", "universe": "all", "conditions": ["is_core > 0.5"], "valid_days": 1, **plan}
+def _template(plan: dict, universe_cond: str = "is_core > 0.5") -> dict:
+    return {"id": "MINE_T", "label": "miner template", "family": "Mean reversion", "universe": "all", "conditions": [universe_cond], "valid_days": 1, **plan}
 
 
-def returns_matrix(ind, P, plan_: dict) -> np.ndarray:
-    """After-fee return of the standard trade signalled on every core coin on every day (NaN where it did not fill)."""
-    plan = rules.build_plan(_template(plan_), ind, P, I.base_masks(ind), name="MINE_T")
+def returns_matrix(ind, P, plan_: dict, universe_cond: str = "is_core > 0.5") -> np.ndarray:
+    """After-fee return of a trade plan signalled on every coin of the universe on every day (NaN where it did not
+    fill). The miner uses core coins; the hunter (engine/hunt.py) passes "close > 0" for every liquid coin."""
+    plan = rules.build_plan(_template(plan_, universe_cond), ind, P, I.base_masks(ind), name="MINE_T")
     t = bt.done(bt.simulate(plan, ind, P["costs"], manage=P.get("manage")))
     R = np.full(ind["close"].shape, np.nan)
     if len(t):

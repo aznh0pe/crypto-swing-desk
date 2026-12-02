@@ -306,6 +306,24 @@ def main():
     r3 = MT.run(w / "data", lt, w / "wk3", today="2027-03-01")                                  # no usage figures: counted from the export, so the log has no gap
     assert r3["database"]["estimated"] and r3["database"]["documents"] == sum(c["docs"] for c in r3["capacity"]["collections"].values()) and r3["database"]["max_documents"] == 25000
     assert json.loads((w / "wk3" / "docs" / "learning" / "capacity_log.json").read_text())["items"][-1]["estimated"] is True
+    # 10i. the hunt runs end to end with a holdout it never chooses on, and every lead is a valid spec carrying its holdout record
+    from engine import hunt as HU
+    import engine.mine as MNm
+    hold_day = str((pd.Timestamp.now().normalize() - pd.Timedelta(days=120)).date())
+    hu = HU.hunt(w / "data", st, top=3, which="fast", log=lambda *_: None, holdout=hold_day)
+    assert hu["holdout_from"] == hold_day and {"all_weather", "today", "current_condition", "near_misses"} <= set(hu)
+    for lst in ("all_weather", "today", "current_condition"):
+        for cnd in hu[lst]:
+            assert set(cnd["holdout"]) == {"all", "today_market"} and "_idx" not in cnd
+            assert not rules.validate({"id": "R_HUNT_X", "label": "x", "family": "Hunt", "about": "x", "universe": "all", "valid_days": 1,
+                                       "source": {"title": "t", "url": "https://github.com/aznh0pe/crypto-swing-desk"}, "conditions": cnd["spec_conditions"], **cnd["spec_plan"]})
+    # 10j. an idea is redundant only against trades the book actually sends: a strategy blocked in a zone, or not A+ there, does not own them
+    from engine import research as RSx, strategies as Sx, calibrate as Cx
+    Px = Sx.load_params(None)
+    indx, *_ = Cx.load_ind(w / "data", Px)
+    sent_all = RSx.served_trades(indx, Px)                                  # no grade table: every enabled strategy's trades count
+    Pb = {**Px, "grade_table": {"__none__": {}}, "grade_table_wide": {}}
+    assert len(RSx.served_trades(indx, Pb)) == 0 < len(sent_all)            # nothing graded A+, so the book sends nothing
     # 10d. the miner runs end to end and every candidate it returns is a spec the rule language accepts
     mined = MN.mine(w / "data", st, top=3)
     assert {"candidates", "passed", "thinnest_condition"} <= set(mined)
