@@ -51,6 +51,9 @@ def split_trades(tr: pd.DataFrame, split: str):
     return tr[tr["signal_date"] < cut], tr[tr["signal_date"] >= cut]
 
 
+BOOK_MAX_KB = 220        # strategy/params is one database document (see research.BOOK_MAX_KB and learn.BOOK_WARN_KB)
+
+
 def wide_only(spec: dict) -> bool:
     """A strategy written for the wider list alone (its conditions say "is_core < 0.5"). Since 2 Dec 2026 it is chosen,
     switched on and graded on the wider list's own record, training years and unseen data alike; before, every
@@ -695,8 +698,13 @@ def main():
         from .portfolio import load_state
         st = load_state(a.state)
         sp = st.get("params")
-        extra = [r["spec"] for r in st.get("research", {}).values() if r.get("verdict") == "candidate" and r.get("spec")
-                 and r["id"] not in ((sp or {}).get("retired") or {})]
+        # Since 2 Dec 2026 a research candidate joins the book only through promotion (research promote), which applies the
+        # guards: at most three a run, today's market first, barred from Bitcoin zones where it fails without its best days,
+        # and the size brake on this one document. Until then the recalibration tests waiting candidates and reports them,
+        # but never switches them on itself (on 2 Dec it had switched on 23 at once, around all of those guards).
+        waiting = [r["id"] for r in st.get("research", {}).values() if r.get("verdict") == "candidate" and r.get("spec")
+                   and r["id"] not in ((sp or {}).get("retired") or {}) and r["id"] not in ((sp or {}).get("custom") or {})]
+        extra = []
     f = S.HERE / "params.json"
     shipped = json.loads(f.read_text()) if f.exists() else {}
     if not (sp and sp.get("strategies")):   # nothing saved yet: start from the settings shipped with the engine
@@ -717,6 +725,13 @@ def main():
             sp = {**sp, "risk": {**(sp.get("risk") or {}), "max_open_positions": int(s_["max_open_positions"]), "risk_pct": float(s_.get("risk_pct") or 2.0),
                                  "max_position_pct": float(s_.get("max_position_pct") or 30.0)}}
     P, report = run_backtest(a.data, sp, extra)
+    if a.state:
+        report["waiting_for_promotion"] = waiting
+        kb = len(json.dumps(clean(P), default=str).encode()) / 1024
+        report["book_kb"] = round(kb, 1)
+        if kb > BOOK_MAX_KB:
+            report["book_note"] = (f"The strategy book is {kb:.0f} KB, over the {BOOK_MAX_KB} KB safety line for one document: promotion is paused "
+                                   "until it is split into parts (roadmap item 3).")
     P["retired"] = retired
     for sid in [e["id"] for e in extra]:
         if sid in retired:

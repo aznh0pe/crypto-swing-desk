@@ -563,10 +563,12 @@ def main():
     zone25 = pd.Series(-0.05, index=pd.bdate_range("2021-01-01", "2025-12-31"))
     zone25[zone25.index < pd.Timestamp("2023-01-01")] = 0.05
     why25, bad25, all25 = RS23.crowded(tr25, {"bear_stress": {"grade": "A+"}}, {}, zone25)
-    assert why25 and bad25 == ["shallow"] and not all25, (why25, bad25, all25)
+    assert why25 and bad25 == [("core", "shallow")] and not all25, (why25, bad25, all25)
     assert RS23.crowded(tr25, {"bear_stress": {"grade": "A"}}, {}, zone25)[0] is None      # only A+ trades count
-    sp25 = RS23.without_zones({"conditions": ["rsi2 < 10"]}, ["shallow", "deep", "bull"])
-    assert sp25["conditions"] == ["rsi2 < 10", "btc_dist200 <= -0.1 or btc_dist200 > 0.0", "btc_dist200 > -0.35", "btc_dist200 <= 0.0"], sp25
+    assert RS23.crowded(tr25.assign(tier="wide"), {"bear_stress": {"grade": "A+"}}, {}, zone25)[0] is None   # a core cell's grade does not judge wider-list trades
+    sp25 = RS23.without_zones({"conditions": ["rsi2 < 10"]}, [("core", "shallow"), ("wide", "deep"), ("core", "bull")], ["wide"])
+    assert sp25["conditions"] == ["rsi2 < 10", "is_core > 0.5", "is_core < 0.5 or btc_dist200 <= -0.1 or btc_dist200 > 0.0", "is_core > 0.5 or btc_dist200 > -0.35",
+                                  "is_core < 0.5 or btc_dist200 <= 0.0"], sp25
     for c25 in sp25["conditions"][1:]:
         rules.evaluator(ind).mask(c25)
     # a run that updates one alert twice keeps both updates

@@ -58,7 +58,7 @@
    "note": "Added 2026-11-29 at the user's request: the report for the month just ended, emailed. Email can only be chosen when a task is created, hence its own task."
   }
  },
- "prompts_synced": "2026-12-02 06:50 UTC: research prompt synced again (a second research journal on the same bar gets -2 instead of replacing the first); learning prompt synced 05:09 UTC; engine 224a1720094b.",
+ "prompts_synced": "2026-12-02 14:27 UTC: learning and research prompts synced (zone audit after every promotion check); engine f3fcd0f9a942 (new strategies join only through guarded promotion; per-list zone audit).",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
