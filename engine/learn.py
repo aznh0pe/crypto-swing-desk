@@ -170,7 +170,8 @@ def run_health(state: dict, meta: dict, health: dict, now: pd.Timestamp) -> dict
 
 
 EXPORT_LIMIT = 1000       # a run exports at most this many documents of a collection
-DOC_WARN_KB = 400         # one document this large is close to what a single read or write carries comfortably
+DOC_WARN_KB = 200         # one document this large needs splitting: the database reports no per-document limit, so the desk keeps every document well under 256 KB
+BOOK_WARN_KB = 180        # the strategy book and backtest report grow with every promotion; promotion stops at 220 KB (research.BOOK_MAX_KB)
 
 
 def capacity(state_dir) -> dict:
@@ -188,8 +189,8 @@ def capacity(state_dir) -> dict:
                 warn.append(f"The {c.name} collection holds {len(files)} documents and a run exports at most {EXPORT_LIMIT}: run the maintenance task (it archives old research) or open the Crypto Swing Desk chat.")
     big.sort(reverse=True)
     for s, name in big[:5]:
-        if s >= DOC_WARN_KB * 1024:
-            warn.append(f"The document {name} has grown to {round(s / 1024)} KB: it needs compacting before it becomes too large to save; open the Crypto Swing Desk chat.")
+        if s >= DOC_WARN_KB * 1024 or (name in ("strategy/params", "strategy/backtest") and s >= BOOK_WARN_KB * 1024):
+            warn.append(f"The document {name} has grown to {round(s / 1024)} KB: it needs compacting or splitting before it becomes too large to save; open the Crypto Swing Desk chat.")
     return {"collections": rows, "exported_kb": round(sum(s for s, _ in big) / 1024), "largest": [{"doc": n, "kb": round(s / 1024)} for s, n in big[:5]], "warnings": warn}
 
 

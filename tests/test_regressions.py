@@ -545,6 +545,10 @@ def main():
     r_bad = {"fit": {"market_now": now23, "current_condition_and_zone": bad23, "current_condition": bad23}}
     r_old = {"fit": {"market_now": {"condition": "bull_calm", "zone": "bull"}, "current_condition_and_zone": good23, "current_condition": good23}}
     assert [RS23.today_rank(x, now23) for x in (r_zone, r_cond, r_bad, r_old, {})] == [0, 1, 2, 2, 2]
+    # 24. the strategy book is one document: promotion stops before it passes the safety line, and the review warns first
+    assert RS23.BOOK_WARN_KB < RS23.BOOK_MAX_KB <= 230 and RS23.book_kb({"x": "a" * (RS23.BOOK_MAX_KB * 1024)}) > RS23.BOOK_MAX_KB
+    import engine.learn as LN24
+    assert LN24.DOC_WARN_KB <= 200 and LN24.BOOK_WARN_KB == RS23.BOOK_WARN_KB
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})

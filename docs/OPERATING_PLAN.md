@@ -45,24 +45,31 @@ The record grows every day. Three layers keep it usable without ever dropping an
 
 ## 4. Storage and memory: no cap on what the desk can learn
 
-Every store has a limit somewhere. Each one below has a control that is already running and a next tier that is planned, with the measurement that triggers it. The weekly maintenance run logs the whole database every week (`learning/capacity_log`) and works out the months left at the present rate of growth, so each trigger arrives as a phone alert long before a limit.
+Every store has a limit somewhere. The rule is the same for all of them: nothing is ever deleted until a copy is saved somewhere else and read back, and the daily runs read fixed-size layers (principles, digests, indexes, monthly summaries) rather than raw history, so the desk keeps using everything it has learned however large the history grows.
 
-Measured on 29 Nov 2026, two weeks in: 287 of 25,000 documents (1.1%) and 1.6 MB of 100 MB (1.6%).
+**Measured growth (2 Dec 2026).** 29 Nov: 309 of 25,000 documents, 1.72 MB of 100 MB. 2 Dec: 425 documents, 2.34 MB. About 41 documents and 0.22 MB a day since research went to two runs a day with up to 12 ideas each. My first estimate (6 to 9 MB a year) was about ten times too low. At this pace, with no further steps, storage reaches 100 MB in about 15 months and documents reach 25,000 in about 20 months. The steps below keep the live database small for good; the weekly maintenance run logs the whole database (`learning/capacity_log`), works out the months left, and alerts the phone at 50% full or under 12 months of runway.
 
-| Store | How it grows | Limit | Running now | Next tier and its trigger |
-|---|---|---|---|---|
-| Research ideas | 10 to 16 documents a day | 1,000 documents per run export | Rejected ideas packed into one archive document a month after 14 days; runs read a digest | Paging in the review and recalibration exports if a collection reaches 800 |
-| Lessons | Up to 3 a day, in one document | Size of one document | Monthly consolidation into principles; runs read principles plus recent lessons | Split the registry into parts of 200 lessons when it passes 250 KB |
-| Daily journals | 3 documents a day | Database storage | Packed after 90 days into monthly archives that keep every decision, lesson and research verdict; monthly reports kept whole | None needed |
-| Scans | 5 a day | Database storage | Newest 200 kept | None needed |
-| Alerts and their graded record | One per A+ alert | Database documents; size of the graded record | Nothing needed yet | Fold graded alerts older than 12 months into counts when the record passes 400 KB; pack alert tickets older than 12 months when the database passes 30% |
-| The whole database | Logged weekly | 25,000 documents, 100 MB | Phone alert at 50% full or under 12 months of runway | A second database as cold storage for yearly archives, filled by the maintenance run; built when the database passes 30% or the runway falls under 24 months |
-| What one run can read | Fixed | The run's working memory | Digests of fixed size; exports capped; journal by month | Reviewed each quarter |
-| Project documents | One journal file a month, one performance file | Project knowledge | Monthly files; the old Learning Journal is never loaded | Each January, fold journal months older than 12 into one yearly summary |
-| This chat | One long conversation | Conversation memory | The plan, the standing rules and the roadmap live in the project and the repo; heartbeat alarm | Any new chat in the project can take over by reading this plan |
-| GitHub repo | Prices are one replaced commit; code is small | GitHub's size guidance (about 1 GB; 36 MB now) | Nothing needed | Checked each quarter |
+**The nearest wall is one document, not the database.** The strategy book (`strategy/params`, 132 KB on 1 Dec) and the backtest report (`strategy/backtest`, 129 KB) are single documents that grow with every promoted strategy (about 3 KB each). The database reports no per-document limit, so the desk keeps every document well under 256 KB: since 2 Dec promotion stops at 220 KB (`research.BOOK_MAX_KB`, the candidate keeps its place in the queue) and the nightly review warns at 180 KB.
 
-With these controls the database should take in roughly 1,500 to 2,500 documents and 6 to 9 MB a year, which is many years of room. That is an estimate from two weeks of data; the weekly log replaces it with measurement.
+| When | Step | What it does |
+|---|---|---|
+| Done 2 Dec | Size brake and earlier warnings | Promotion stops before the book passes 220 KB; any document over 200 KB raises a warning in the nightly review |
+| By 9 Dec | Split the strategy book | `strategy/params` and `strategy/backtest` become a small main document plus one document per strategy; every reader merges them and refuses to run on a partial book; rehearsed on a copy before any scan depends on it. The book can then hold any number of strategies |
+| By 16 Dec | Index of every idea ever tested | Compact parts of about 1,000 entries (id, rule signature, verdict, family, key numbers). The duplicate check, the research digest and the tuner read it, so no idea is ever re-tested by accident and every verdict keeps steering research after its full record moves to cold storage |
+| By 31 Dec | Cold storage | A second artifact, Crypto Swing Desk Archive, with its own database (another 100 MB and 25,000 documents). The weekly maintenance run moves archive documents older than three months there: copy, read back and compare, and only then delete from the live database. A catalogue in the live database says where every month lives, and any run can open an archived month. When an archive database passes 70% a new one is opened, so there is no end date |
+| Running | Lessons into principles | Monthly consolidation (at most 120 principles); every run reads all principles plus the lessons since. The registry splits into parts of 200 lessons when it passes 200 KB |
+| Running | Research archive | Rejected and redundant ideas packed into monthly archive documents after 14 days, watch-list ideas after 90 |
+| Running | Journals and scans | Daily journals packed after 90 days into monthly archives that keep every decision, lesson and verdict; monthly reports kept whole; newest 200 scans kept |
+| When the graded record passes 200 KB | Graded alerts | Alerts older than 12 months folded into counts by strategy, condition and grade (the record of every alert's result is kept in the counts and in the archive) |
+| Each January | Project documents | Journal months older than 12 folded into one yearly summary; the Performance document keeps every month |
+
+**What every run still reads, however big the history gets:** today's market, the principles and recent lessons, the research digest and the index of every idea tested, the strategy book, the graded record by strategy and condition, and the monthly performance record. These grow by summary, not by raw data, so they stay readable in one run for years.
+
+| Store | Limit | Control |
+|---|---|---|
+| What one run can read | The run's working memory | Digests of fixed size, exports capped, journals by month; reviewed each quarter |
+| This chat | Conversation memory | The plan, the standing rules and the roadmap live in the project and the repo; any new chat in the project can take over by reading this plan |
+| GitHub repo | About 1 GB guidance (36 MB now) | Prices are one replaced commit; checked each quarter |
 
 ## 5. What watches the desk
 

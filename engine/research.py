@@ -373,6 +373,14 @@ def cmd_states(spec_file, data_dir, out_dir) -> dict:
     return res
 
 
+BOOK_MAX_KB = 220        # strategy/params is one database document; promotion stops before it can grow too large to save
+BOOK_WARN_KB = 180       # the nightly review warns from here (learn.capacity), so the split is built before the brake bites
+
+
+def book_kb(P: dict) -> float:
+    return len(json.dumps(P, default=str).encode()) / 1024
+
+
 def today_rank(r: dict, now: dict) -> int:
     """Promotion order (2 Dec 2026): at most three candidates join the book a run, so the ones that win in today's
     market come first (0: today's condition and Bitcoin zone, 1: today's condition), then the rest (2), each group
@@ -419,10 +427,17 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
         if not any(c.get("grade") in ("A+", "A") for c in (list(cells.values()) + (list(cells_w.values()) if C.wide_only(r["spec"]) else []))):
             notes.append(f"{r['id']}: passes the bar but none of its condition cells grades A or A+, so it would never alert")
             continue
-        P.setdefault("custom", {})[r["id"]] = {"spec": r["spec"], "promoted_at": C.now_iso()}
-        P["strategies"][r["id"]] = {"enabled": True, "params": ev["params"], "market_conditions": ev["market_conditions"], "mode": ev["mode"]}
-        P.setdefault("grade_table", {})[r["id"]] = cells
-        P.setdefault("grade_table_wide", {})[r["id"]] = cells_w
+        trial = json.loads(json.dumps(P, default=str))
+        trial.setdefault("custom", {})[r["id"]] = {"spec": r["spec"], "promoted_at": C.now_iso()}
+        trial["strategies"][r["id"]] = {"enabled": True, "params": ev["params"], "market_conditions": ev["market_conditions"], "mode": ev["mode"]}
+        trial.setdefault("grade_table", {})[r["id"]] = cells
+        trial.setdefault("grade_table_wide", {})[r["id"]] = cells_w
+        kb = book_kb(trial)
+        if kb > BOOK_MAX_KB:
+            notes.append(f"{r['id']}: passes, but the strategy book would grow to {kb:.0f} KB, over the {BOOK_MAX_KB} KB safety line for one document, "
+                         "so promotion waits until the book is split into parts (roadmap item 3); the candidate keeps its place in the queue.")
+            break
+        P = trial
         promoted.append(r["id"])
         notes.append(f"{r['id']} promoted: {ev['reason']} A+ in: " + (", ".join(c for c, v in cells.items() if v.get("grade") == "A+") or "none yet (watchlist grade)"))
     res = {"promoted": promoted, "note": " ".join(notes)}
