@@ -535,6 +535,16 @@ def main():
     assert CA22.grade_table_wide(g22, {}, G22, own={"WONLY": "2023-01-01"})["WONLY"]["bear_calm"]["grade"] == "A+"
     bad22 = g22.assign(ret=np.where(g22["signal_date"] >= pd.Timestamp("2023-01-01"), -0.01, g22["ret"]))
     assert CA22.grade_table_wide(bad22, {}, G22, own={"WONLY": "2023-01-01"})["WONLY"]["bear_calm"]["grade"] != "A+"
+    # 23. promotion puts candidates that win in today's market first (three a run), judged only in the market they were tested in
+    import engine.research as RS23
+    good23 = {"train": {"trades": 40, "win_rate": 0.8, "avg_ret": 0.02}, "unseen": {"trades": 12, "win_rate": 0.75, "avg_ret": 0.01}}
+    bad23 = {"train": {"trades": 40, "win_rate": 0.5, "avg_ret": -0.01}, "unseen": {"trades": 12, "win_rate": 0.5, "avg_ret": -0.01}}
+    now23 = {"condition": "bear_calm", "zone": "slide"}
+    r_zone = {"fit": {"market_now": now23, "current_condition_and_zone": good23, "current_condition": good23}}
+    r_cond = {"fit": {"market_now": {"condition": "bear_calm", "zone": "shallow"}, "current_condition_and_zone": good23, "current_condition": good23}}
+    r_bad = {"fit": {"market_now": now23, "current_condition_and_zone": bad23, "current_condition": bad23}}
+    r_old = {"fit": {"market_now": {"condition": "bull_calm", "zone": "bull"}, "current_condition_and_zone": good23, "current_condition": good23}}
+    assert [RS23.today_rank(x, now23) for x in (r_zone, r_cond, r_bad, r_old, {})] == [0, 1, 2, 2, 2]
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})

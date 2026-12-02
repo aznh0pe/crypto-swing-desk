@@ -373,6 +373,24 @@ def cmd_states(spec_file, data_dir, out_dir) -> dict:
     return res
 
 
+def today_rank(r: dict, now: dict) -> int:
+    """Promotion order (2 Dec 2026): at most three candidates join the book a run, so the ones that win in today's
+    market come first (0: today's condition and Bitcoin zone, 1: today's condition), then the rest (2), each group
+    oldest first. Judged from the idea's own test, only while the market is still the one it was tested in."""
+    f = r.get("fit") or {}
+    m = f.get("market_now") or {}
+    if m.get("condition") != now.get("condition"):
+        return 2
+
+    def good(x):
+        a, b = (x or {}).get("train") or {}, (x or {}).get("unseen") or {}
+        return bool(a.get("trades", 0) >= 10 and b.get("trades", 0) >= 5 and (a.get("win_rate") or 0) >= 0.66 and (b.get("win_rate") or 0) >= 0.66
+                    and (a.get("avg_ret") or 0) > 0.004 and (b.get("avg_ret") or 0) > 0)
+    if m.get("zone") == now.get("zone") and good(f.get("current_condition_and_zone")):
+        return 0
+    return 1 if good(f.get("current_condition")) else 2
+
+
 def cmd_promote(data_dir, state_dir, out_dir) -> dict:
     """Candidates join the live book: parameters, market conditions and their win-odds cells are added to strategy/params."""
     out = pathlib.Path(out_dir)
@@ -387,7 +405,8 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
         return res
     ind, *_ = C.load_ind(data_dir, P)
     b, promoted, notes = I.base_masks(ind), [], []
-    for r in sorted(cands, key=lambda r: str(r.get('tested_at')))[:3]:
+    now = I.regime_now(ind)
+    for r in sorted(cands, key=lambda r: (today_rank(r, now), str(r.get('tested_at'))))[:3]:
         ev = C.evaluate(r["spec"], ind, P, b)
         tr = ev.pop("_trades")
         if not ev["enabled"]:
