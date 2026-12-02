@@ -1,6 +1,6 @@
 # Crypto Swing Desk - Long-Term Operating Plan
 
-How the desk runs, learns and keeps its records with no end date. Written 29 Nov 2026. This is the first document a new session should read, followed by "Mistakes and Standing Rules". The Playbook holds the trading rules and was rewritten on 1 Dec 2026 to match this plan.
+How the desk runs, learns and keeps its records with no end date. Written 29 Nov 2026; storage plan rewritten on measured growth 2 Dec 2026. This is the first document a new session should read, followed by "Mistakes and Standing Rules". The Playbook holds the trading rules and was rewritten on 1 Dec 2026 to match this plan.
 
 ## 1. What the desk is for
 
@@ -21,7 +21,7 @@ Every run is fixed to UTC because the daily bar closes at 00:00 UTC. Pacific tim
 | 00:32 | 4:32 PM | 5:32 PM | Desk check-in (this chat) | Reads the review, makes engine changes, works the roadmap |
 | 00:40 | 4:40 PM | 5:40 PM | Recalibration | Re-tunes and re-grades the whole book on the newest data |
 | 03:08, 13:08, 19:08 | 7:08 PM, 5:08 AM, 11:08 AM | 8:08 PM, 6:08 AM, 12:08 PM | Position checks | Fills, expired orders, stops and targets |
-| 09:40 | 1:40 AM | 2:40 AM | Research run | Miner, backlog, own designs; no review |
+| 09:40 | 1:40 AM | 2:40 AM | Research run | Hunt with a holdout, tuning near misses to A+, backlog, own designs; no review |
 | Sunday 12:20 | 4:20 AM | 5:20 AM | Weekly maintenance | Archives, database runway, lessons into principles |
 | 1st of the month, 11:40 | 3:40 AM | 4:40 AM | Monthly report | Report for the month just ended, emailed |
 
@@ -116,9 +116,10 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 
 The working list is `docs/ROADMAP.md` in the repo. In order:
 
-1. Walk-forward audit: replay past promotion decisions and measure what the promoted strategies did afterwards, so the win odds can be corrected for ideas that passed by luck.
-2. Paper grading and backtests count a fill only from the moment the alert existed.
-3. Strategy book limits: a retirement rule and an overlap budget, so the book and the recalibration time stay bounded.
-4. Dashboard: promised against delivered odds, results by year, Bitcoin comparison.
-5. The next storage tiers of section 4, each built when its trigger fires.
-6. First quarterly audit in January 2027; first split move in January 2027.
+1. Split the strategy book (due 9 Dec), the index of every idea tested (due 16 Dec) and cold storage (due 31 Dec): section 4.
+2. Exit upgrades for A+ strategies found by the tuner, and the weekly-pace figure for every promotion.
+3. Walk-forward audit: replay past promotion decisions and measure what the promoted strategies did afterwards, so the win odds can be corrected for ideas that passed by luck.
+4. Paper grading and backtests count a fill only from the moment the alert existed.
+5. Strategy book review: a retirement rule and an overlap budget, so the recalibration time stays bounded.
+6. Dashboard: promised against delivered odds, results by year, Bitcoin comparison.
+7. First quarterly audit in January 2027; first split move in January 2027.
