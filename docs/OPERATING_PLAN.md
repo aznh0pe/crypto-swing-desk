@@ -19,7 +19,7 @@ Every run is fixed to UTC because the daily bar closes at 00:00 UTC. Pacific tim
 | 00:08 | 4:08 PM | 5:08 PM | Daily-close scan | Anything that only showed at the close; exit signals |
 | 00:15 | 4:15 PM | 5:15 PM | Review and research | Grades every alert, checks every run, tests new ideas, promotes what passes |
 | 00:32 | 4:32 PM | 5:32 PM | Desk check-in (this chat) | Reads the review, makes engine changes, works the roadmap |
-| 00:40 | 4:40 PM | 5:40 PM | Recalibration | Re-tunes and re-grades the whole book on the newest data |
+| 00:40 | 4:40 PM | 5:40 PM | Recalibration | Re-tunes and re-grades the whole book on the newest data: danger zones, payoff rule, calm-coin rule, the quiet-day number |
 | 03:08, 13:08, 19:08 | 7:08 PM, 5:08 AM, 11:08 AM | 8:08 PM, 6:08 AM, 12:08 PM | Position checks | Fills, expired orders, stops and targets |
 | 09:40 | 1:40 AM | 2:40 AM | Research run | Hunt with a holdout, tuning near misses to A+, backlog, own designs; no review |
 | Sunday 12:20 | 4:20 AM | 5:20 AM | Weekly maintenance | Archives, database runway, lessons into principles |
@@ -54,13 +54,13 @@ Every store has a limit somewhere. The rule is the same for all of them: nothing
 | When | Step | What it does |
 |---|---|---|
 | Done 2 Dec | Size brake and earlier warnings | Promotion stops before one document of the book passes 220 KB; any document over 200 KB raises a warning in the nightly review |
-| Built 3 Dec, live once the owner's tasks are updated | Records in parts | `strategy/params`, `strategy/backtest` and `learning/lessons` stored as a main document plus parts (`engine/book.py`, regression test 26); rehearsed on a copy of the live book (byte-identical round trip, every dashboard tab identical). Engine and dashboard published 3 Dec; the owner approved the switch, which needs one message from them in the chat (scheduled tasks can only be changed in a turn answering the owner): update five task prompts, then `book repack`. Until then the book stays whole under the 220 KB brake |
-| With the same update | No export cap, no scan deletes | Every export pages with its cursor past 1,000 documents (alerts included, so every alert ever sent is graded); scans are kept, never deleted; nightly clean-up of parts no record names |
+| Built 3 Dec; task prompts updated 3 Dec; one step left | Records in parts | `strategy/params`, `strategy/backtest` and `learning/lessons` stored as a main document plus parts (`engine/book.py`, regression test 26); rehearsed on a copy of the live book (byte-identical round trip, every dashboard tab identical). Engine and dashboard published 3 Dec; all five task prompts handle records in parts since 3 Dec 20:55 UTC. Left: `book repack` on the live book (roadmap item 0 b), run once at a quiet hour. Until then the book stays whole under the 220 KB brake, and the lessons registry moves into parts by itself at 200 KB |
+| Done 3 Dec | No export cap, no scan deletes | Every export pages with its cursor past 1,000 documents (alerts included, so every alert ever sent is graded); scans are kept, never deleted; nightly clean-up of parts no record names |
 | By 16 Dec | Index of every idea ever tested | Compact parts of about 1,000 entries (id, rule signature, verdict, family, key numbers). The duplicate check, the research digest and the tuner read it, so no idea is ever re-tested by accident and every verdict keeps steering research after its full record moves to cold storage |
 | By 31 Dec | Cold storage | A second artifact, Crypto Swing Desk Archive, with its own database (another 100 MB and 25,000 documents). The weekly maintenance run moves archive documents older than three months there: copy, read back and compare, and only then delete from the live database. A catalogue in the live database says where every month lives, and any run can open an archived month. When an archive database passes 70% a new one is opened, so there is no end date |
 | Running | Lessons into principles | Monthly consolidation (at most 120 principles); every run reads all principles plus the lessons since. The registry is stored in parts (since 3 Dec), so it is never trimmed to fit |
 | Running | Research archive | Rejected and redundant ideas packed into monthly archive documents after 14 days, watch-list ideas after 90 |
-| Running | Journals and scans | Daily journals packed after 90 days into monthly archives that keep every decision, lesson and verdict; monthly reports kept whole; every scan kept once the 3 Dec task update is in (before it, the newest 200) |
+| Running | Journals and scans | Daily journals packed after 90 days into monthly archives that keep every decision, lesson and verdict; monthly reports kept whole; every scan kept since the 3 Dec task update (before it, the newest 200) |
 | When the graded record passes 200 KB | Graded alerts | Alerts older than 12 months folded into counts by strategy, condition and grade (the record of every alert's result is kept in the counts and in the archive) |
 | Each January | Project documents | Journal months older than 12 folded into one yearly summary; the Performance document keeps every month |
 
