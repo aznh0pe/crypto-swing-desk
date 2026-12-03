@@ -373,12 +373,15 @@ def cmd_states(spec_file, data_dir, out_dir) -> dict:
     return res
 
 
-BOOK_MAX_KB = C.BOOK_MAX_KB   # strategy/params is one database document; promotion stops before it can grow too large to save
-BOOK_WARN_KB = 180       # the nightly review warns from here (learn.capacity), so the split is built before the brake bites
+BOOK_MAX_KB = C.BOOK_MAX_KB   # no single document of the strategy book may pass this; promotion stops before one could
+BOOK_WARN_KB = 180       # the nightly review warns from here (learn.capacity)
 
 
 def book_kb(P: dict) -> float:
-    return len(json.dumps(P, default=str).encode()) / 1024
+    """The largest single document the book would be stored as. Since 3 Dec 2026 the book is stored in parts
+    (engine/book.py) that split again as it grows, so the brake no longer caps how many strategies it holds."""
+    from . import book
+    return book.largest_kb("strategy", "params", C.clean(P))
 
 
 def today_rank(r: dict, now: dict) -> int:
@@ -516,8 +519,8 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
         trial.setdefault("grade_table_wide", {})[r["id"]] = cells_w
         kb = book_kb(trial)
         if kb > BOOK_MAX_KB:
-            notes.append(f"{r['id']}: passes, but the strategy book would grow to {kb:.0f} KB, over the {BOOK_MAX_KB} KB safety line for one document, "
-                         "so promotion waits until the book is split into parts (roadmap item 3); the candidate keeps its place in the queue.")
+            notes.append(f"{r['id']}: passes, but one document of the strategy book would grow to {kb:.0f} KB, over the {BOOK_MAX_KB} KB safety line, "
+                         "so promotion waits until another of its growing keys is stored in parts (engine/book.py LAYOUT); the candidate keeps its place in the queue.")
             break
         P = trial
         promoted.append(r["id"])

@@ -49,17 +49,18 @@ Every store has a limit somewhere. The rule is the same for all of them: nothing
 
 **Measured growth (2 Dec 2026).** 29 Nov: 309 of 25,000 documents, 1.72 MB of 100 MB. 2 Dec: 425 documents, 2.34 MB. About 41 documents and 0.22 MB a day since research went to two runs a day with up to 12 ideas each. My first estimate (6 to 9 MB a year) was about ten times too low. At this pace, with no further steps, storage reaches 100 MB in about 15 months and documents reach 25,000 in about 20 months. The steps below keep the live database small for good; the weekly maintenance run logs the whole database (`learning/capacity_log`), works out the months left, and alerts the phone at 50% full or under 12 months of runway.
 
-**The nearest wall is one document, not the database.** The strategy book (`strategy/params`, 132 KB on 1 Dec) and the backtest report (`strategy/backtest`, 129 KB) are single documents that grow with every promoted strategy (about 3 KB each). The database reports no per-document limit, so the desk keeps every document well under 256 KB: since 2 Dec promotion stops at 220 KB (`research.BOOK_MAX_KB`, the candidate keeps its place in the queue) and the nightly review warns at 180 KB.
+**No single document can be outgrown (since 3 Dec).** The records that grow without end are stored in parts (`engine/book.py`): the strategy book (`strategy/params`, 138 KB stored on 3 Dec), the backtest report (`strategy/backtest`, 143 KB) and the lessons registry (`learning/lessons`, 93 KB) are each a small main document plus part documents. The book's per-strategy maps are spread over buckets by a hash of the strategy id, and the number of buckets doubles whenever one would pass 96 KB, so the book holds any number of strategies; the registry keeps its newest lessons in the main document and moves older ones into parts of about 90 KB that never change again. Every write creates its parts under new ids before the main document that names them, so a half-finished write can never leave a broken book; every reader (the engine's loader, the dashboard) merges the parts and refuses a record with a part missing; the nightly review deletes parts no record names any more, six hours after they were made. On 3 Dec the book's largest document went from 138 KB to 26 KB. The 220 KB brake (`research.BOOK_MAX_KB`) now only guards a main document, and the nightly size check measures documents as stored (compact), not as exported (pretty-printed, about 60% larger).
 
 | When | Step | What it does |
 |---|---|---|
-| Done 2 Dec | Size brake and earlier warnings | Promotion stops before the book passes 220 KB; any document over 200 KB raises a warning in the nightly review |
-| By 5 Dec (moved up: the book grew from 40 to 63 strategies on 2 Dec) | Split the strategy book | `strategy/params` and `strategy/backtest` become a small main document plus one document per strategy; every reader merges them and refuses to run on a partial book; rehearsed on a copy before any scan depends on it. The book can then hold any number of strategies |
+| Done 2 Dec | Size brake and earlier warnings | Promotion stops before one document of the book passes 220 KB; any document over 200 KB raises a warning in the nightly review |
+| Done 3 Dec | Records in parts | `strategy/params`, `strategy/backtest` and `learning/lessons` stored as a main document plus parts (`engine/book.py`, regression test 26); rehearsed on a copy of the live book (byte-identical round trip, every dashboard tab identical) before any run depended on it |
+| Done 3 Dec | No export cap, no scan deletes | Every export pages with its cursor past 1,000 documents (alerts included, so every alert ever sent is graded); scans are kept, never deleted |
 | By 16 Dec | Index of every idea ever tested | Compact parts of about 1,000 entries (id, rule signature, verdict, family, key numbers). The duplicate check, the research digest and the tuner read it, so no idea is ever re-tested by accident and every verdict keeps steering research after its full record moves to cold storage |
 | By 31 Dec | Cold storage | A second artifact, Crypto Swing Desk Archive, with its own database (another 100 MB and 25,000 documents). The weekly maintenance run moves archive documents older than three months there: copy, read back and compare, and only then delete from the live database. A catalogue in the live database says where every month lives, and any run can open an archived month. When an archive database passes 70% a new one is opened, so there is no end date |
-| Running | Lessons into principles | Monthly consolidation (at most 120 principles); every run reads all principles plus the lessons since. The registry splits into parts of 200 lessons when it passes 200 KB |
+| Running | Lessons into principles | Monthly consolidation (at most 120 principles); every run reads all principles plus the lessons since. The registry is stored in parts (since 3 Dec), so it is never trimmed to fit |
 | Running | Research archive | Rejected and redundant ideas packed into monthly archive documents after 14 days, watch-list ideas after 90 |
-| Running | Journals and scans | Daily journals packed after 90 days into monthly archives that keep every decision, lesson and verdict; monthly reports kept whole; newest 200 scans kept |
+| Running | Journals and scans | Daily journals packed after 90 days into monthly archives that keep every decision, lesson and verdict; monthly reports kept whole; every scan kept (until 3 Dec only the newest 200 were) |
 | When the graded record passes 200 KB | Graded alerts | Alerts older than 12 months folded into counts by strategy, condition and grade (the record of every alert's result is kept in the counts and in the archive) |
 | Each January | Project documents | Journal months older than 12 folded into one yearly summary; the Performance document keeps every month |
 
@@ -67,7 +68,7 @@ Every store has a limit somewhere. The rule is the same for all of them: nothing
 
 | Store | Limit | Control |
 |---|---|---|
-| What one run can read | The run's working memory | Digests of fixed size, exports capped, journals by month; reviewed each quarter |
+| What one run can read | The run's working memory | Digests of fixed size, journals by month, big documents read from files, never into the conversation; reviewed each quarter |
 | This chat | Conversation memory | The plan, the standing rules and the roadmap live in the project and the repo; any new chat in the project can take over by reading this plan |
 | GitHub repo | About 1 GB guidance (36 MB now) | Prices are one replaced commit; checked each quarter |
 
@@ -78,7 +79,7 @@ Every store has a limit somewhere. The rule is the same for all of them: nothing
 | A scan does not run | Each scheduled scan needs its own run inside its window | Nightly review, `learn.run_health` |
 | A scan email does not arrive | Every email names the next one and its time | Scan prompt |
 | The price feed stalls | Watchdog restarts it; scans refuse stale bars | GitHub Actions, `data.health` |
-| Records outgrow a limit (25,000 documents, 100 MB, 1,000 per export) | Size per collection and largest documents every night; whole database and months of runway every week | `learn.capacity`, `maintain.database` |
+| Records outgrow a limit (25,000 documents, 100 MB, 256 KB a document) | Size per collection and largest documents (as stored) every night, exports that stop at a page boundary, records with a part missing; whole database and months of runway every week | `learn.capacity`, `book.gc`, `maintain.database` |
 | The desk check-in chain stops | Heartbeat stamp; the review alerts the user after 50 hours | `learn.desk_checkin` |
 | A strategy stops working live | Paper grading pauses it; recalibration switches it off | Review, recalibration |
 | A code change breaks a rule | Regression test for every past fault | `tests/test_regressions.py` |
@@ -109,14 +110,14 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 
 - **Code:** GitHub `aznh0pe/crypto-swing-desk` (branch `main`); prices on `data`, hourly history on `data-hourly`.
 - **Engine the runs use:** published with the dashboard (`engine/*.py.txt`, fingerprint in every scan).
-- **Records:** dashboard database: `trades`, `ledger`, `alerts`, `scans` (newest 200), `journal` and `research` (each with `_archive-YYYY-MM` documents), `research_results`, `learning` (`lessons`, `principles`, `stats`, `adjust`, `capacity_log`, `desk_lessons`, `desk_checkin`), `strategy` (`params`, `backtest`).
+- **Records:** dashboard database: `trades`, `ledger`, `alerts`, `scans` (all kept), `journal` and `research` (each with `_archive-YYYY-MM` documents), `research_results`, `learning` (`lessons`, `principles`, `stats`, `adjust`, `capacity_log`, `desk_lessons`, `desk_checkin`), `strategy` (`params`, `backtest`; with `learning/lessons` each stored as a main document plus `~` part documents, `engine/book.py`).
 - **Project docs:** this plan, Mistakes and Standing Rules, Journal by month, Performance by month, Playbook.
 
 ## 9. Roadmap
 
 The working list is `docs/ROADMAP.md` in the repo. In order:
 
-1. Split the strategy book (due 5 Dec), the index of every idea tested (due 16 Dec) and cold storage (due 31 Dec): section 4.
+1. The index of every idea tested (due 16 Dec) and cold storage (due 31 Dec): section 4. (The strategy book and lessons in parts, exports past 1,000 and keeping every scan were done on 3 Dec.)
 2. Exit upgrades for A+ strategies found by the tuner, and the weekly-pace figure for every promotion.
 3. Walk-forward audit: replay past promotion decisions and measure what the promoted strategies did afterwards, so the win odds can be corrected for ideas that passed by luck.
 4. Paper grading and backtests count a fill only from the moment the alert existed.

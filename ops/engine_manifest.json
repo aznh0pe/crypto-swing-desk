@@ -1,8 +1,9 @@
 {
- "fingerprint": "f3fcd0f9a942",
+ "fingerprint": "c49a00214af3",
  "files": [
   "engine/__init__.py",
   "engine/backtest.py",
+  "engine/book.py",
   "engine/calibrate.py",
   "engine/data.py",
   "engine/hunt.py",
@@ -29,6 +30,7 @@
  "published": [
   "engine/__init__.py.txt",
   "engine/backtest.py.txt",
+  "engine/book.py.txt",
   "engine/calibrate.py.txt",
   "engine/data.py.txt",
   "engine/hunt.py.txt",

@@ -1035,9 +1035,29 @@ setInterval(() => { if (pending && !busy()) { pending = false; render(); } }, 15
   db.collection("scans").orderBy("started_at", "desc").limit(40).onSnapshot((s) => { S.scans = list(s); mergeAlerts(); rerender(); }, onErr("scans"));
   db.collection("journal").orderBy("date", "desc").limit(40).onSnapshot((s) => { S.journal = list(s).filter((d) => !d.archive); rerender(); }, onErr("journal"));   // older days are packed into monthly archive documents
   db.collection("research").limit(300).onSnapshot((s) => { S.research = list(s); rerender(); }, onErr("research"));
-  db.collection("learning").limit(20).onSnapshot((s) => { S.learning = Object.fromEntries(list(s).map((d) => [d.id, d])); rerender(); }, onErr("learning record"));
-  db.doc("strategy/params").onSnapshot((d) => { S.params = d.exists ? d.data() : null; rerender(); }, onErr("strategy settings"));
-  db.doc("strategy/backtest").onSnapshot((d) => { S.backtest = d.exists ? d.data() : null; rerender(); }, onErr("backtest"));
+  // Records that grow without end are stored in parts since 3 Dec 2026 (engine/book.py): the strategy book, the backtest
+  // report and the lessons registry are a main document that names its part documents. Merge them; while a write is
+  // still landing (a named part not here yet) keep showing the last whole record.
+  const whole = (docs, id, prev) => {
+    const by = Object.fromEntries(docs.map((d) => [d.id, d])), m = by[id];
+    if (!m) return null;
+    const pi = m.parts;
+    if (!pi || !Array.isArray(pi.ids) || !["maps", "list"].includes(pi.kind)) return m;
+    if (pi.ids.some((p) => !by[p])) return prev ?? null;
+    const out = { ...m };
+    delete out.parts;
+    if (pi.kind === "list") { const k = pi.key || "items"; out[k] = pi.ids.flatMap((p) => by[p].items || []).concat(m[k] || []); return out; }
+    for (const k of pi.keys || []) {
+      const rows = [];
+      for (const p of pi.ids) { const mp = (by[p].maps || {})[k] || {}, ps = (by[p].pos || {})[k] || []; Object.entries(mp).forEach(([sid, v], j) => rows.push([ps[j] ?? 1e9, sid, v])); }
+      rows.sort((x, y) => x[0] - y[0]);
+      out[k] = Object.fromEntries(rows.map((r) => [r[1], r[2]]));
+    }
+    return out;
+  };
+  db.collection("learning").limit(500).onSnapshot((s) => { const docs = list(s), L = Object.fromEntries(docs.filter((d) => !d.part_of).map((d) => [d.id, d]));
+    if (L.lessons) L.lessons = whole(docs, "lessons", S.learning?.lessons); S.learning = L; rerender(); }, onErr("learning record"));
+  db.collection("strategy").onSnapshot((s) => { const docs = list(s); S.params = whole(docs, "params", S.params); S.backtest = whole(docs, "backtest", S.backtest); rerender(); }, onErr("strategy settings"));
 })();
 })();
 </script>

@@ -12,6 +12,7 @@ import pathlib
 import numpy as np
 import pandas as pd
 
+from . import book
 from . import data as D
 from . import indicators as I
 from . import strategies as S
@@ -169,9 +170,18 @@ def run_health(state: dict, meta: dict, health: dict, now: pd.Timestamp) -> dict
             "last_scan": scans[-1]["started_at"] if scans else None}
 
 
-EXPORT_LIMIT = 1000       # a run exports at most this many documents of a collection
+EXPORT_LIMIT = 1000       # one export page; since 3 Dec every export pages with its cursor until there is none
 DOC_WARN_KB = 200         # one document this large needs splitting: the database reports no per-document limit, so the desk keeps every document well under 256 KB
-BOOK_WARN_KB = 180        # the strategy book and backtest report grow with every promotion; promotion stops at 220 KB (research.BOOK_MAX_KB)
+BOOK_WARN_KB = 180        # main documents of the strategy book and backtest report (their growing maps are in parts since 3 Dec, engine/book.py)
+
+
+def _stored_bytes(f) -> int:
+    """A document's size as the database stores it (compact JSON). Exports are pretty-printed, which overstated the
+    strategy book by about 60% (223 KB exported for 138 KB stored on 3 Dec 2026)."""
+    try:
+        return len(json.dumps(json.loads(f.read_text()), separators=(",", ":"), ensure_ascii=False).encode())
+    except Exception:
+        return f.stat().st_size
 
 
 def capacity(state_dir) -> dict:
@@ -182,11 +192,12 @@ def capacity(state_dir) -> dict:
     if sd and sd.exists():
         for c in sorted(p for p in sd.iterdir() if p.is_dir()):
             files = list(c.glob("*.json"))
-            sizes = [(f.stat().st_size, f"{c.name}/{f.stem}") for f in files]
+            sizes = [(_stored_bytes(f), f"{c.name}/{f.stem}") for f in files]
             rows[c.name] = {"docs": len(files), "kb": round(sum(s for s, _ in sizes) / 1024)}
             big += sizes
-            if c.name not in ("alerts", "scans") and len(files) >= 0.8 * EXPORT_LIMIT:     # those two are exported newest-first on purpose
-                warn.append(f"The {c.name} collection holds {len(files)} documents and a run exports at most {EXPORT_LIMIT}: run the maintenance task (it archives old research) or open the Crypto Swing Desk chat.")
+            if c.name not in ("alerts", "scans") and files and len(files) % EXPORT_LIMIT == 0:   # exports page past 1,000 since 3 Dec
+                warn.append(f"The {c.name} export holds exactly {len(files)} documents, a whole number of {EXPORT_LIMIT}-document pages: the export may have stopped "
+                            f"at a page boundary. Every export must page with its cursor until there is none; check the run's export step.")
     big.sort(reverse=True)
     for s, name in big[:5]:
         if s >= DOC_WARN_KB * 1024 or (name in ("strategy/params", "strategy/backtest") and s >= BOOK_WARN_KB * 1024):
@@ -375,13 +386,7 @@ def review(data_dir, state_dir, out_dir) -> dict:
             docs.append(("learning", "lessons", reg))
             journal["lessons"] = [d["lesson"] for d in new]
             opps.insert(0, {"area": "Desk lessons", "text": f"{len(new)} lesson(s) filed by the desk after a mistake or a test were added to the registry today. Read them before any research: " + " | ".join(str(d["lesson"]).strip() for d in new)})
-    writes = []
-    for coll, did, doc in docs:
-        p = out / "docs" / coll / f"{did}.json"
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(clean(doc), default=str))
-        writes.append({"op": "set", "collection": coll, "doc_id": did, "file_path": str(p.resolve())})
-    (out / "writes.json").write_text(json.dumps(writes, indent=1))
+    book.write_docs(out, docs, clean)      # the lessons registry is written in parts (engine/book.py), parts first
     (out / "journal.json").write_text(json.dumps(clean(journal), indent=1, default=str))
     return {"journal": jid, "graded_today": len(newly), "record": a_all, "changes": changes, "condition": cond_now, "insights": insights,
             "opportunities": opps, "pace": {k: pace[k] for k in ("this_week", "pace", "min_week", "behind")}, "runs_ok": runs["ok"]}

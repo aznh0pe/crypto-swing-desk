@@ -5,6 +5,8 @@ import json
 import math
 import pathlib
 
+from . import book
+
 DEFAULT_SETTINGS = {"initial_balance": 1500.0, "income_default_pct": 0.0, "max_open_positions": 8, "risk_pct": 2.0,
                     "max_position_pct": 30.0, "maker_fee_pct": 0.50, "taker_fee_pct": 0.90, "exchange": "Coinbase Advanced"}
 # Risk governor: full risk per trade is earned by the live record. Size steps down to the floor while the account is
@@ -27,9 +29,11 @@ def _unwrap(obj):
     return {k: v for k, v in obj.items() if k not in ("version", "_version")}, version
 
 
-def load_collection(state_dir, name) -> dict:
+def load_collection(state_dir, name, merge: bool = True) -> dict:
     """{doc_id: {'doc': {...}, 'version': n}} from <state_dir>/<name>/*.json, <name>.json (a list or
-    {"documents": [...]}) or <name>.jsonl. Tolerant of the shapes the database tools export."""
+    {"documents": [...]}) or <name>.jsonl. Tolerant of the shapes the database tools export. Records stored in parts
+    (engine/book.py: strategy/params, strategy/backtest, learning/lessons) come back whole, with their parts left out;
+    a record with a part missing raises book.BookIncomplete, so no run ever works from a partial book."""
     out, sd = {}, pathlib.Path(state_dir)
     def add(obj, fallback_id=None):
         doc, ver = _unwrap(obj)
@@ -64,6 +68,9 @@ def load_collection(state_dir, name) -> dict:
                         add(json.loads(line))
                     except Exception:
                         pass
+    if merge and any(book.is_main(v["doc"]) or book.is_part(k, v["doc"]) for k, v in out.items()):
+        merged = book.merge({k: v["doc"] for k, v in out.items()}, name)
+        out = {k: {"doc": d, "version": out[k]["version"]} for k, d in merged.items()}
     return out
 
 

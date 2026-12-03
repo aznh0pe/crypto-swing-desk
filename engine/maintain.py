@@ -226,7 +226,7 @@ def run(data_dir, state_dir, out_dir, today: str | None = None, usage: dict | No
         est = True
     log, res["database"] = database(st, now, u.get("docs"), u.get("bytes"), u.get("max_docs") or DB_MAX_DOCS, u.get("max_bytes") or DB_MAX_BYTES, est)
     if est:
-        res["database"].update({"estimated": True, "note": "Counted from this run's export because the database's own usage figures could not be read: scans (at most 200 documents) and alerts beyond the newest 1,000 are not in the count."})
+        res["database"].update({"estimated": True, "note": "Counted from this run's export because the database's own usage figures could not be read: scans are not exported by this run, so they are not in the count."})
     if log:
         docs.append(("learning", "capacity_log", log))
     # 2. pack old daily journals

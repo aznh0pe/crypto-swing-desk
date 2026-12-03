@@ -14,6 +14,7 @@ import argparse
 import json
 import pathlib
 
+from . import book
 from .calibrate import now_iso
 from .portfolio import load_state
 
@@ -29,11 +30,12 @@ def add(state_dir, out_dir, topic: str, lesson: str, evidence: str) -> dict:
     items.append({"n": len(items) + 1, "date": now_iso()[:10], "topic": topic if topic in TOPICS else "research method", "lesson": lesson.strip(), "evidence": evidence.strip()})
     doc.update({"id": "lessons", "items": items, "updated_at": now_iso()})
     out = pathlib.Path(out_dir)
-    p = out / "docs" / "learning" / "lessons.json"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(doc))
-    (out / "writes.json").write_text(json.dumps([{"op": "set", "collection": "learning", "doc_id": "lessons", "file_path": str(p.resolve())}], indent=1))
-    return {"added": True, "count": len(items)}
+    out.mkdir(parents=True, exist_ok=True)
+    # Stored in parts once it is large (engine/book.py): the newest lessons in learning/lessons, older ones in parts that
+    # never change. writes.json lists any new part first, then learning/lessons; copy every file in out/docs/learning/
+    # into the state before adding the next lesson.
+    w = book.write_docs(out, [("learning", "lessons", doc)])
+    return {"added": True, "count": len(items), "writes": len(w)}
 
 
 def principles(state_dir, out_dir, file: str, through: int) -> dict:

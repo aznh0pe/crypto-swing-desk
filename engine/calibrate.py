@@ -51,7 +51,7 @@ def split_trades(tr: pd.DataFrame, split: str):
     return tr[tr["signal_date"] < cut], tr[tr["signal_date"] >= cut]
 
 
-BOOK_MAX_KB = 220        # strategy/params is one database document (see research.BOOK_MAX_KB and learn.BOOK_WARN_KB)
+BOOK_MAX_KB = 220        # no single document of the strategy book may pass this (since 3 Dec it is stored in parts, engine/book.py, so only a main document that outgrows its layout can reach it)
 
 
 def wide_only(spec: dict) -> bool:
@@ -672,16 +672,11 @@ def slim_report(report: dict) -> dict:
 
 
 def write_docs_coll(out, docs: list) -> list:
-    """docs = [(collection, doc_id, data)]. Writes each under out/docs/ plus out/writes.json for the database."""
-    out = pathlib.Path(out)
-    writes = []
-    for coll, did, doc in docs:
-        f = out / "docs" / coll / f"{did}.json"
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(clean(doc), separators=(",", ":"), default=str))
-        writes.append({"op": "set", "collection": coll, "doc_id": did, "file_path": str(f.resolve())})
-    (out / "writes.json").write_text(json.dumps(writes, indent=1))
-    return writes
+    """docs = [(collection, doc_id, data)]. Writes each under out/docs/ plus out/writes.json for the database. The
+    strategy book, the backtest report and the lessons registry are written in parts (engine/book.py): their part
+    documents first, then the main document that names them."""
+    from . import book
+    return book.write_docs(out, docs, clean)
 
 
 def main():
@@ -726,12 +721,16 @@ def main():
                                  "max_position_pct": float(s_.get("max_position_pct") or 30.0)}}
     P, report = run_backtest(a.data, sp, extra)
     if a.state:
+        from . import book
         report["waiting_for_promotion"] = waiting
-        kb = len(json.dumps(clean(P), default=str).encode()) / 1024
-        report["book_kb"] = round(kb, 1)
+        report["book_kb"] = round(book.kb(clean(P)), 1)                                   # the whole book
+        kb = book.largest_kb("strategy", "params", clean(P))                              # its largest single document
+        report["book_largest_doc_kb"] = round(kb, 1)
         if kb > BOOK_MAX_KB:
-            report["book_note"] = (f"The strategy book is {kb:.0f} KB, over the {BOOK_MAX_KB} KB safety line for one document: promotion is paused "
-                                   "until it is split into parts (roadmap item 3).")
+            report["book_note"] = (f"One document of the strategy book is {kb:.0f} KB, over the {BOOK_MAX_KB} KB safety line: promotion is paused "
+                                   "until another of its growing keys is stored in parts (engine/book.py LAYOUT).")
+        if st.get("params"):   # the book as exported, merged from its parts, for the run's before/after comparison
+            (out / "params_before.json").write_text(json.dumps(clean(st["params"]), indent=1, default=str))
     P["retired"] = retired
     for sid in [e["id"] for e in extra]:
         if sid in retired:
