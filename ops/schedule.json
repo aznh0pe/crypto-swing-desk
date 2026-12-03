@@ -56,6 +56,15 @@
    "prompt": "ops/generated/monthly.md",
    "notify": "push + email (the final message is the report)",
    "note": "Added 2026-11-29 at the user's request: the report for the month just ended, emailed. Email can only be chosen when a task is created, hence its own task."
+  },
+  "migration": {
+   "id": "trig_01MaUUGuTRVDqtpot7njSM1Y",
+   "run_once_utc": "2026-12-05T05:00:00Z",
+   "pacific_winter": "Fri 4 Dec, 9:00 PM",
+   "prompt": "ops/generated/migrate.md",
+   "notify": "push; approvals automatic (created 2026-12-03 22:35 UTC)",
+   "guard": "changes nothing unless learning/desk_checkin.migration has go true with a set_at under 12 hours old (set by the 5 Dec 00:32 UTC check-in after clean runs on 4 Dec) and the time is 04:30 to 08:30 UTC; compares every record before and after and puts a record back if it differs",
+   "after": "one-off: it disables itself after firing; remove this entry once the journal <date>-migration says moved"
   }
  },
  "prompts_synced": "2026-12-03 20:56 UTC: all five task prompts set to ops/generated of main at 052434c: recalibration (20:47), research run (20:48), nightly review (20:50), weekly maintenance (20:52) and monthly report (20:55); the scan prompt is unchanged. New on 3 Dec (third pass): the quiet-day rule in the design guidance and in the recalibration journal, the account replay's win rate reported beside the setups' win rate, the hunt read novel leads first with at most one other engine process beside it, leads at 0.7+ overlap skipped; engine ce7bc67a2f44. Roadmap item 0 (a) is complete; the migration (b) is still open.",

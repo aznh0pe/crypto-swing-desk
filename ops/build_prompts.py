@@ -205,9 +205,29 @@ Final message (this is the email; markdown, to be read on a phone): line 1 in bo
 If the engine can't run (setup 1a and 1b both unavailable or refused): send a PushNotification saying "Crypto Swing Desk monthly report could not run: open the Crypto Swing Desk chat", and make the final message say so."""
 
 
+MIGRATE = f"""Move the three large Crypto Swing Desk records into parts for me now. Work unattended: don't ask me anything. This is a one-off run (roadmap item 0 b). The strategy book (strategy/params), the backtest report (strategy/backtest) and the lessons registry (learning/lessons) are each still stored as one document; the engine and every scheduled task already read and write them as a main document plus part documents, and this run rewrites them that way, so that none of them can outgrow the 256 KB limit on one document. It changes no setting, grade, rule or lesson: the records must read exactly the same afterwards.
+
+{CONTEXT}
+
+Steps
+{SETUP}
+{PARTS}
+2. Go or hold. ArtifactData "get" learning/desk_checkin (out_dir "$W/chk") and read its "migration" field. Go on only if it is an object with "go": true and a "set_at" time less than 12 hours old, and the UTC time now is between 04:30 and 08:30 (the other runs write these records outside that window). Otherwise change nothing, skip to the final message and say which of the two held the run; that is not a problem and sends no phone alert.
+3. Export with out_dir "$W/state" on {ART}: ArtifactData "list" with query.limit 1000 for collections strategy and learning, paging with query.cursor until no next_cursor is left. Note the versions of strategy/params, strategy/backtest and learning/lessons. The engine reads $W/state/<collection>/<doc id>.json; check the files landed that way and move them into that shape if not. Keep a second copy that nothing touches: `cp -r $W/state $W/before`. Run `cd $C && python3 -m engine.book check --state $W/state`: it must print "ok": true. If it does not, change nothing, put its "problems" into ISSUES and go to the final message. If it shows "in_parts": true for every record it lists, they were already moved: change nothing and say so.
+4. Run `cd $C && python3 -m engine.book repack --state $W/state --out $W/out`. It writes $W/out/writes.json: for each record its part documents first (ids with "~"), then its main document.
+5. Write $W/out/writes.json with ArtifactData "batch", in its order, at most 40 per call (if a call is refused as too large, split it in two, still in order). Part documents are new: write them without if_version. Pin each main document (strategy/params, strategy/backtest, learning/lessons) with if_version to its version from step 3. If a main document is refused because its version changed, another run wrote it in between: do not write it with the newer version; start again from step 3 once (fresh folders $W/state2, $W/before2, $W/out2). If it is refused a second time, stop and add a sentence to ISSUES; the parts already written are harmless (the nightly review removes parts no record names).
+6. Confirm. Export strategy and learning again with out_dir "$W/after" (list, paging to the end). Run `cd $C && python3 -m engine.book check --state $W/after` ("ok": true, "in_parts": true for every record it lists, no problems) and compare the records as the engine reads them, before and after: `cd $C && python3 -c "import json, sys; from engine.portfolio import load_collection as L; a, b = sys.argv[1], sys.argv[2]; r = {{c + '/' + d: (json.dumps(L(a, c)[d]['doc'], sort_keys=True) == json.dumps(L(b, c)[d]['doc'], sort_keys=True)) for c, d in (('strategy', 'params'), ('strategy', 'backtest'), ('learning', 'lessons')) if d in L(a, c)}}; print(json.dumps(r))" $W/before $W/after`. Every record must print true.
+7. If step 6 fails for a record (the check is not ok, or the comparison prints false): put that record back as it was. ArtifactData "set" its main document from its file in $W/before/<collection>/<doc id>.json, pinned with if_version to its present version (ArtifactData "get" gives it), then export once more and run the check again. Add a sentence to ISSUES saying which record was put back and what the check printed.
+8. Journal: ArtifactData "set" in collection journal, doc_id "<today's UTC date>-migration", fields id, date (today's UTC date), created_at (UTC ISO), market_label "Records in parts", insights (plain sentences: for each record the size of its main document and the number of parts before and after, from the two check outputs; the result of the comparison), changes (one sentence: moved, held, already moved, or put back), issues (ISSUES, if any). Then ArtifactData "update" learning/desk_checkin with the field "migration" set to {{"go": false, "done": true or false, "at": "<UTC time now>", "result": "<one sentence>"}}.
+Run problems: if ISSUES is not empty, load PushNotification with ToolSearch and send one notification: "Crypto Swing Desk records in parts: <the most important problem, under 150 characters>". NOTES never trigger a notification.
+Final message: every ISSUES item first as "⚠ RUN PROBLEM: <sentence>"; then at most four lines: moved, held (and why), already moved or put back; the three records' sizes and parts before and after; the comparison result.
+
+If the engine can't run: send a PushNotification "Crypto Swing Desk records in parts could not run: open the Crypto Swing Desk chat" and say so in the final message."""
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    files = {"scan.md": scan_prompt(), "learning.md": LEARN + "\n", "research.md": research_prompt(), "weekly.md": WEEKLY + "\n", "maintain.md": MAINTAIN + "\n", "monthly.md": MONTHLY + "\n"}
+    files = {"scan.md": scan_prompt(), "learning.md": LEARN + "\n", "research.md": research_prompt(), "weekly.md": WEEKLY + "\n", "maintain.md": MAINTAIN + "\n", "monthly.md": MONTHLY + "\n", "migrate.md": MIGRATE + "\n"}
     for name, text in files.items():
         (OUT / name).write_text(text)
         print(name, len(text))
