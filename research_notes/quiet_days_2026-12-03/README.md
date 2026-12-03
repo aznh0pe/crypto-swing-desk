@@ -29,7 +29,7 @@ Findings
    82.7% and 86.2% wins with $4,866, $4,198, $4,200, $4,118 and $4,312. The win rate rises with the gate in both
    periods while the profit stays about level and the weeks with five or more setups fall (unseen 41%, 37%, 36%, 30%,
    27%). A gate on the share of core coins flushing over the week helps on unseen data and not in training.
-5. `an9.py`: adding the coin's daily range to the slot score lifts the unseen end capital by 6 to 18% and the training
+5. `an9.py`: adding the coin's daily range to the slot score lifts the unseen end capital by 4 to 18% and the training
    one by 2 to 7%, and costs 0.3 to 1.6 points of win rate in training. Win rate comes first on this desk: not adopted.
 6. `an10.py`, `an10.csv`: risking 1.5 or 2 times more on days with 9+ or 21+ coins. At an equal worst drop the tilt
    earns more in training ($8,392 against $4,339 at a 20% drop) and nothing more on unseen data ($6,451 against $6,471).
