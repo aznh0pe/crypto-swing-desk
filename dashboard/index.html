@@ -552,12 +552,16 @@ function attention() {
   const last = S.scans[0];
   const miss = deskHealth().filter((r) => !r.scan);
   if (miss.length && !(last && Date.now() - Date.parse(last.started_at) > 26 * 3600000)) out += `<div class="banner warn" style="margin-bottom:12px"><b>${miss.length} scheduled scan${miss.length === 1 ? "" : "s"} did not run</b> (${miss.map((r) => dtPT(r.at)).join(", ")}). ${last ? `The last scan was ${dtPT(last.started_at)}.` : ""} The next run catches up; press Scan now to do it right away. <button class="btn small" type="button" data-tab="scans">Desk health</button></div>`;
-  const cal = S.params?.calibrated_at, lastSetups = S.scans.find((x) => x.mode === "close");
-  if (cal && lastSetups && Date.parse(cal) > Date.parse(lastSetups.started_at) + 60000) out += `<div class="banner warn" style="margin-bottom:12px"><b>The strategy book was updated ${dtPT(cal)}, after the last scan that looked for setups (${dtPT(lastSetups.started_at)}).</b> Tickets, positions and the market panel below are from before the update. The next scan applies it; press Scan now to do it right away.</div>`;
+  // The nightly recalibration always follows the daily-close scan, so a book newer than the last setups scan is the normal state every day: it is a quiet line under the market panel (bookNote), not a warning.
   if (last && Date.now() - Date.parse(last.started_at) > 26 * 3600000) out += `<div class="banner warn" style="margin-bottom:12px"><b>No scan in over a day</b> (last: ${dtPT(last.started_at)}). Open positions are not being checked. Press Scan now, or open the Crypto Swing Desk chat.</div>`;
   if (last?.data?.status && last.data.status !== "ok") out += `<div class="banner warn" style="margin-bottom:12px"><b>Prices were behind at the last scan.</b> ${esc((last.data.notes || []).join(" "))}</div>`;
   if (last?.run_issues?.length) out += `<div class="banner crit" style="margin-bottom:12px"><b>Problem in the last scan:</b> ${last.run_issues.map(esc).join(" ")}</div>`;
   return out;
+}
+function bookNote() {
+  const cal = S.params?.calibrated_at, lastSetups = S.scans.find((x) => x.mode === "close" || x.mode === "preclose");
+  if (!cal || !lastSetups || Date.parse(cal) <= Date.parse(lastSetups.started_at) + 60000) return "";
+  return `Strategy book recalibrated ${dtPT(cal)} (done every night after the daily close). Position checks already use it; the next pre-close scan (3:08 PM PT) looks for new setups with it. `;
 }
 function marketPanel() {
   const sc = latestScan(true); if (!sc) return `<div class="empty"><b>No scans have run yet.</b> The first scan writes the market condition, A+ setups and position checks here.</div>`;
@@ -580,7 +584,7 @@ function marketPanel() {
     ${kpi("Breadth", m.breadth_above_50d_pct != null ? pct(m.breadth_above_50d_pct, 0) : "–", "Liquid coins above their 50-day")}
     ${kpi("Fear & Greed", m.fear_greed != null ? esc(m.fear_greed) : "–", m.fear_greed == null ? "" : m.fear_greed <= 25 ? "Extreme fear" : m.fear_greed <= 45 ? "Fear" : m.fear_greed < 55 ? "Neutral" : m.fear_greed < 75 ? "Greed" : "Extreme greed")}
     ${kpi("A+ strategies here", String(can.length), !ap.length ? "None has an A+ record in this condition" : exz ? `Can alert in today's market${held.length ? ` · ${held.length} more held back by the danger zone` : ""}` : "With an A+ record in this market condition")}
-  </div>${stratList}<div class="small muted">${esc(m.rule || "")} As of the ${dtPT(sc.started_at)} scan · ${esc(sc.universe?.scanned ?? sc.data?.tradable ?? "–")} coins scanned · daily bar closes in <span class="clock" id="utcClock">–</span> (4:00 PM PT in winter, 5:00 PM in summer).</div></div>`;
+  </div>${stratList}<div class="small muted">${bookNote()}${esc(m.rule || "")} As of the ${dtPT(sc.started_at)} scan · ${esc(sc.universe?.scanned ?? sc.data?.tradable ?? "–")} coins scanned · daily bar closes in <span class="clock" id="utcClock">–</span> (4:00 PM PT in winter, 5:00 PM in summer).</div></div>`;
 }
 function viewOverview() {
   const f = funds(), st = settings(), all = closedTrades(), hist = statsOf(all);
