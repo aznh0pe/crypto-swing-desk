@@ -594,6 +594,9 @@ def main():
              "custom": {f"R_S{i:04d}": {"spec": {"id": f"R_S{i:04d}", "about": "x" * 900, "conditions": ["rsi2 < 10"]}} for i in range(899, -1, -1)},
              "grade_table": {f"R_S{i:04d}": {"bull_calm": {"p": 0.7, "grade": "A+"}} for i in range(0, 900, 2)}, "grade_table_wide": {}}
     small26 = {"strategies": {"A": {"label": "a"}}, "grading": {"a": 1}}
+    wb26 = BK26.write_docs(s26 / "o0", [("strategy", "params", big26)])          # never migrated: the book stays whole, guarded by the size brake
+    assert [x["doc_id"] for x in wb26] == ["params"] and RS23.book_kb(big26) > RS23.BOOK_MAX_KB
+    BK26.STORED_IN_PARTS["strategy/params"] = {}                                   # the migration (book repack) puts it in parts
     w26 = BK26.write_docs(s26 / "o1", [("strategy", "params", big26), ("strategy", "backtest", small26),
                                        ("learning", "lessons", {"id": "lessons", "items": [{"n": i + 1, "lesson": "y" * 700} for i in range(600)]})])
     ids26 = [x["doc_id"] for x in w26]
@@ -653,7 +656,9 @@ def main():
         pass
     assert BK26.gc(db26, s26 / "gc3")["problems"]
     BK26.STORED_IN_PARTS.clear()
-    assert RS23.book_kb(big26) <= BK26.PART_KB + 1 < RS23.BOOK_MAX_KB                           # the brake no longer caps how many strategies the book holds
+    BK26.STORED_IN_PARTS["strategy/params"] = {}
+    assert RS23.book_kb(big26) <= BK26.PART_KB + 1 < RS23.BOOK_MAX_KB                           # once in parts the brake no longer caps how many strategies the book holds
+    BK26.STORED_IN_PARTS.clear()
     assert RS23.book_kb(small26) == BK26.kb(small26)                                            # a whole book is measured whole
     pretty26 = s26 / "cap" / "strategy"
     pretty26.mkdir(parents=True)
