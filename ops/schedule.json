@@ -58,7 +58,7 @@
    "note": "Added 2026-11-29 at the user's request: the report for the month just ended, emailed. Email can only be chosen when a task is created, hence its own task."
   }
  },
- "prompts_synced": "2026-12-03 03:53 UTC: research run (03:48), nightly review (03:50) and recalibration (03:52) set to ops/generated of main (records in parts wording, payoff rule, calm-coin rule, research order, no scan deletes; the recalibration journal reports zones, payoff figures and the replay); engine 733651770537. Maintenance and monthly are still on their 2 Dec text and are updated before the migration (roadmap item 0).",
+ "prompts_synced": "2026-12-03 20:56 UTC: all five task prompts set to ops/generated of main at 052434c: recalibration (20:47), research run (20:48), nightly review (20:50), weekly maintenance (20:52) and monthly report (20:55); the scan prompt is unchanged. New on 3 Dec (third pass): the quiet-day rule in the design guidance and in the recalibration journal, the account replay's win rate reported beside the setups' win rate, the hunt read novel leads first with at most one other engine process beside it, leads at 0.7+ overlap skipped; engine ce7bc67a2f44. Roadmap item 0 (a) is complete; the migration (b) is still open.",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
