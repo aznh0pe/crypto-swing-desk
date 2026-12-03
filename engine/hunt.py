@@ -224,26 +224,37 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
                 break
         return kept
 
+    def held_on_holdout(x):
+        """The holdout record clears the A+ win bar AND the plan's own breakeven, with a real average trade."""
+        ha = ((x.get("_hold") or x.get("holdout") or {}).get("all")) or {}
+        return bool(ha.get("n", 0) >= 15 and (ha.get("win") or 0) >= max(0.66, x["breakeven"]) and (ha.get("avg") or 0) >= 0.004)
     # win rate first, then what the trade earns for what it risks: the margin of its weaker win rate over its breakeven
     edge = lambda x, cs=None: round(weaker(x, cs) - x["breakeven"], 3)
+    # Novel first (3 Dec 2026): leads the book does not already trade (under half of their signals fall on setups the
+    # book actually sends, see mine.book_mask), the ones that held on the holdout ahead of the rest. On 3 Dec all 7
+    # held leads were 93-99% the book's own by the old measure (any live signal) and the four tested came back
+    # redundant, so the lists below now come second.
+    novel = thin([x for x in found if x["overlap_with_book"] < 0.5],
+                 lambda x: (held_on_holdout(x) if holdout else False, len(x["conditions_won"]), round(weaker(x), 2), edge(x), -x["overlap_with_book"]), top)
     aw = thin([x for x in found if x["all_weather"]], lambda x: (len(x["conditions_won"]), x["overlap_with_book"] < 0.7, round(weaker(x), 2), edge(x), x["all"]["unseen"]["avg"]), top)
     nowl = thin([x for x in found if x["now_ready"]], lambda x: (min(x["now"]["train"]["win"], x["now"]["unseen"]["win"]), x["now"]["without_best_days"]["win"] or 0), top)
     cur = thin([x for x in found if now_c in x["conditions_won"] and not x["all_weather"]],
                lambda x: (x["overlap_with_book"] < 0.7, weaker(x, [now_c]), x["by_condition"][now_c]["unseen"]["avg"] or 0), top)
     nr = thin(near, lambda x: (len(x["conditions_won"]) + len(x["conditions_near"]), weaker(x)), top)
-    for lst in (aw, nowl, cur, nr):
+    for lst in (novel, aw, nowl, cur, nr):
         for x in lst:
             x.pop("_idx", None)
-            x["holdout"] = x.pop("_hold", None)
-            ha = (x["holdout"] or {}).get("all") or {}
-            # held = the holdout record clears the A+ win bar AND the plan's own breakeven, with a real average trade
-            x["held"] = bool(ha.get("n", 0) >= 15 and (ha.get("win") or 0) >= max(0.66, x["breakeven"]) and (ha.get("avg") or 0) >= 0.004) if x["holdout"] else None
+            if "holdout" not in x:
+                x["holdout"] = x.pop("_hold", None)
+            x["held"] = held_on_holdout(x) if x["holdout"] else None
     for x in found + near:
         x.pop("_hold", None) if "holdout" in x else None
     return {"bar_date": str(dates[-1].date()), "holdout_from": holdout, "market_now": {"condition": now_c, "zone": now_z, "days_like_today": int(now_day.sum())},
             "combinations_tried": tried, "found": len(found), "near": len(near),
-            "all_weather": aw, "today": nowl, "current_condition": cur, "near_misses": nr,
-            "how_to_read": "all_weather: cleared the A+ screen in 3+ market conditions in the training years and on unseen data. today: cleared it in today's exact "
+            "novel": novel, "all_weather": aw, "today": nowl, "current_condition": cur, "near_misses": nr,
+            "how_to_read": "novel: leads the book does not already trade (under half of their signals fall within two days of a setup the book actually sends for that coin: "
+                           "A+ in that market, outside blocked zones, not a calm coin, not a quiet day), held ones first: read these first, they are where new "
+                           "setups come from. overlap_with_book uses that same measure in every list. all_weather: cleared the A+ screen in 3+ market conditions in the training years and on unseen data. today: cleared it in today's exact "
                            "condition and Bitcoin zone in both periods and still wins without its best tenth of days (the zone-exemption test), so it could alert now. "
                            "current_condition: clears today's condition (any zone). near_misses: grade-A territory in 3+ conditions, worth a variant. Every candidate "
                            "must still pass engine.research test: conditions = spec_conditions; entry, exit, stop, target, max_hold from spec_plan. "

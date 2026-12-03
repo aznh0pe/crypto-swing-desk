@@ -484,6 +484,111 @@ def apply_zones(g: pd.DataFrame, ind: dict, P: dict) -> tuple[pd.DataFrame, dict
                "rule": f"A zone is blocked when A+ setups there make no real edge (an average trade under +{100 * R['avg']:.1f}% that either loses money or wins under {100 * R['win']:.0f}%), in the training years and on unseen data alike, on {R['min_n']}+ trades over {R['min_days']}+ days. The record is read three ways (all trades, settled trades, and settled trades without their best tenth of signal days) and the strictest answer wins, so one bounce day cannot reopen a zone. A strategy still trades a blocked zone on a coin tier where its own record there clears the full A+ bar (40+ trades on 15+ days, both periods). Re-tested at every calibration."}
 
 
+BREADTH_BANDS = ((1, 4), (4, 6), (6, 9), (9, 13))      # coins with an A+ setup on the same signal day: [from, under)
+
+
+def day_coins(g: pd.DataFrame) -> pd.Series:
+    """How many different coins have an A+ setup on each signal day (every A+ signal counts, filled or not: it is what
+    the scan sees when it writes the tickets)."""
+    a = g[g["grade"] == "A+"]
+    return a.groupby("signal_date")["ticker"].nunique() if len(a) else pd.Series(dtype=float)
+
+
+def apply_breadth(g: pd.DataFrame, P: dict) -> tuple[pd.DataFrame, dict]:
+    """The quiet-day rule: an A+ setup needs company. Held to the danger-zone standard, band by band.
+
+    3 Dec 2026: 92% of A+ setups come on days when more than 8 coins qualify, but the account can only take 8, so half
+    of the days it trades are days when one to three coins qualify, and those setups are not A+ quality: 70% wins in
+    training and 58% on unseen data, losing 1.3% and 1.0% a trade without their best tenth of days (2022 to 2026: 59,
+    61, 60, 56 and 49% wins a year), against 83% and 78% when 4 or more qualify. The account replay took 65% winners
+    where the setups won 78%. A day is "quiet" while every band of days with fewer coins shows no real edge by the
+    danger-zone rule (the average trade under +0.4% that either loses or wins under 58%, in the training years, on
+    unseen data and overall; judged on all trades, on settled trades and on settled trades without their best tenth
+    of signal days, 150+ trades on 30+ days). The bands are judged in order and the first one that holds up ends the
+    search, so a band is never blocked for the sake of the days under it. A strategy keeps its A+ on quiet days on a
+    coin tier where its own quiet-day record clears the full A+ bar the way a zone exemption must; the rest of the
+    book is judged without it. Applied after the danger zones, the payoff rule and the calm-coin rule."""
+    cut, R, G = pd.Timestamp(P["split"]), ZONE_RULE, P["grading"]
+    info = {"min_coins": None, "bands": [], "exempt": {}, "blocked_setups": 0}
+    if not len(g) or not G.get("breadth_rule", True):
+        return g, info
+    coins = day_coins(g)
+    nd = g["signal_date"].map(coins).fillna(0)
+    ap = g[(g["grade"] == "A+") & g["filled"].astype(bool)] if "filled" in g else g[g["grade"] == "A+"]
+    apn = nd.loc[ap.index]
+    last_sig = g["signal_date"].max()
+    settled = lambda df: df[((df["reason"] != "mark") if "reason" in df else True) & (df["signal_date"] <= last_sig - pd.Timedelta(days=7))]
+    stat = lambda x: {"trades": int(len(x)), "days": int(x["signal_date"].nunique()) if len(x) else 0, "win_rate": round(float((x["ret"] > 0).mean()), 4) if len(x) else None,
+                      "avg_ret": round(float(x["ret"].mean()), 4) if len(x) else None}
+    bad = lambda s: bool(s["trades"]) and s["avg_ret"] < R["avg"] and (s["win_rate"] < R["win"] or s["avg_ret"] < 0)
+
+    def own_records(hi):
+        """Strategy x tier records on days with fewer than `hi` coins: exempt (clears the full A+ bar, settled and
+        without its best days too) and set aside (wins there but short of the bar: left out of the band's test)."""
+        q = ap[apn < hi]
+        base = min(0.5, float((q["ret"] > 0).mean())) if len(q) else 0.5
+        ex, aside = {}, set()
+        for (sid, tier), x in q.groupby(["strategy", "tier"]):
+            def passes(y):
+                tr_, un_ = y[y["signal_date"] < cut], y[y["signal_date"] >= cut]
+                n = len(y)
+                if not n:
+                    return False
+                p_ = (float((y["ret"] > 0).sum()) + 20 * base) / (n + 20)
+                dwin = float((y.groupby("signal_date")["ret"].mean() > 0).mean())
+                return bool(n >= G.get("wide_min_n", 40) and y["signal_date"].nunique() >= G.get("wide_min_days", 15) and p_ >= G["aplus_win"] and float(y["ret"].mean()) > 0.004
+                            and dwin >= G.get("aplus_day_win", 0.58) and len(tr_) >= 10 and len(un_) >= 5
+                            and float((tr_["ret"] > 0).mean()) >= G["watch_win"] and float((un_["ret"] > 0).mean()) >= G["watch_win"])
+            xs = settled(x)
+            rb = without_best_days(xs, R["drop_days"])
+            ok = passes(x) and passes(xs) and len(rb) >= 10 and float((rb["ret"] > 0).mean()) >= G["watch_win"] and float(rb["ret"].mean()) > 0
+            edge = lambda y: bool(len(y) >= 20 and float((y["ret"] > 0).mean()) >= G["watch_win"] and float(y["ret"].mean()) > 0.004)
+            if ok:
+                ex[f"{sid}|{tier}"] = {"p": round((float((x["ret"] > 0).sum()) + 20 * base) / (len(x) + 20), 4), "n": int(len(x)), "days": int(x["signal_date"].nunique()),
+                                       "avg_ret": round(float(x["ret"].mean()), 4)}
+            elif edge(x) and edge(xs):
+                aside.add(f"{sid}|{tier}")
+        return ex, aside
+
+    K, exempt = None, {}
+    for lo, hi in BREADTH_BANDS:
+        ex, aside = own_records(hi)
+        key = pd.Series([f"{s}|{t_}" for s, t_ in zip(ap["strategy"], ap["tier"])], index=ap.index)
+        x = ap[(apn >= lo) & (apn < hi) & ~key.isin(set(ex) | aside)]
+        xs = settled(x)
+        row = {"coins": f"{lo} to {hi - 1}" if hi - lo > 1 else str(lo)}
+        verdicts = []
+        for tag, xx in (("", x), ("settled_", xs)):
+            for k_, y in (("all", xx), ("train", xx[xx["signal_date"] < cut]), ("unseen", xx[xx["signal_date"] >= cut])):
+                row[tag + k_] = stat(y)
+            verdicts.append(row[tag + "all"]["trades"] >= R["min_n"] and row[tag + "all"]["days"] >= R["min_days"]
+                            and bad(row[tag + "all"]) and bad(row[tag + "train"]) and bad(row[tag + "unseen"]))
+        for k_, y in (("all", xs), ("train", xs[xs["signal_date"] < cut]), ("unseen", xs[xs["signal_date"] >= cut])):
+            row["robust_" + k_] = stat(without_best_days(y, R["drop_days"]))
+        verdicts.append(row["settled_all"]["trades"] >= R["min_n"] and row["settled_all"]["days"] >= R["min_days"]
+                        and bad(row["robust_all"]) and bad(row["robust_train"]) and bad(row["robust_unseen"]))
+        row["quiet"] = bool(any(verdicts))
+        row["judged"] = bool(row["all"]["trades"] >= R["min_n"] and row["all"]["days"] >= R["min_days"])     # too few trades or days: left alone, not cleared
+        info["bands"].append(row)
+        if not row["quiet"]:
+            break
+        K, exempt = hi, ex
+    if K:
+        key_g = pd.Series([f"{s}|{t_}" for s, t_ in zip(g["strategy"], g["tier"])], index=g.index)
+        hit = (g["grade"] == "A+") & (nd < K) & ~key_g.isin(set(exempt))
+        info["blocked_setups"] = int(hit.sum())
+        g = g.copy()
+        g.loc[hit, "grade"] = "A"
+        g["quiet_blocked"] = hit
+    info["_coins"] = coins                                  # per-day counts before the rule (not saved)
+    info.update({"min_coins": K, "exempt": exempt,
+                 "rule": ("An A+ setup needs company: on a day when fewer than "
+                          + (f"{K} coins" if K else "a set number of coins (none at present)")
+                          + " have an A+ setup, setups go to the watchlist, because such days show no real edge by the danger-zone rule. "
+                            "A strategy keeps its A+ on those days where its own quiet-day record clears the full A+ bar.")})
+    return g, info
+
+
 def one_per_coin(t: pd.DataFrame) -> pd.DataFrame:
     """One setup per coin and day, the best-scored, as the scanner sends them."""
     return t.sort_values(["score", "p"], ascending=False).drop_duplicates(["signal_date", "ticker"])
@@ -650,12 +755,18 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         before_payoff = bt.stats(bt.done(g[g["grade"] == "A+"]))
         calm_n = int(((g["grade"] == "A+") & calm_coin(g, G)).sum())
         g = regrade(g, table, table_w, G)
+        before_breadth = bt.stats(bt.done(g[g["grade"] == "A+"]))
+        g, breadth = apply_breadth(g, P)                 # the quiet-day rule, last of the serve rules
+        breadth.pop("_coins", None)
+        P["breadth"] = {k: breadth.get(k) for k in ("min_coins", "exempt", "rule")}
         done_g = bt.done(g)
         ap = done_g[done_g["grade"] == "A+"]
         grading["aplus"] = {**bt.stats(ap), "by_year": bt.yearly(ap), "by_condition": bt.by_condition(ap)}
         grading["aplus_core"], grading["aplus_wide"] = bt.stats(tier_of(ap, "core")), bt.stats(tier_of(ap, "wide"))
         grading["confluence"] = confluence_report(ap, P["split"])
         grading["zones"] = zones
+        grading["breadth"] = {**breadth, "aplus_before": {k: before_breadth.get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")},
+                              "aplus_after": {k: grading["aplus"].get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")}}
         grading["payoff"] = {"rule": ("A+ also needs a sensible payoff: the win odds (never counted above "
                                       f"{100 * float(G.get('payoff_p_cap', 0.83)):.0f}%, the most such odds have delivered on unseen data) must clear the win rate the ticket needs to "
                                       "break even after fees if every loser ran to its stop. A cell that wins often but fails this drops to A (watchlist)."),
@@ -669,17 +780,35 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         core_all = tier_of(allt, "core")
         honest = apply_grades(core_all, payoff_grades(grade_table(core_all, P["split"], G, train_only=True)))
         honest.loc[(honest["grade"] == "A+") & calm_coin(honest, G), "grade"] = "A"
-        ho = bt.done(honest[(honest["grade"] == "A+") & (honest["signal_date"] >= pd.Timestamp(P["split"]))])
-        grading["honest_check"] = {"what": "Core list: A+ cells chosen from the training years only, measured on unseen data", **bt.stats(ho),
-                                   "served": bt.stats(ho[unblocked(ho, ind, zones)]) if len(ho) else {"trades": 0}}
-        P["odds_map"] = grading["odds_map"] = odds_map(core_all, P["split"], G)
         wide_all, wcut = tier_of(allt, "wide"), pd.Timestamp(WIDE_SPLIT)
+        hw = None
         if len(wide_all):
             hw = apply_grades(wide_all, table, payoff_grades(grade_table_wide(wide_all[wide_all["signal_date"] < wcut], table, G)))
             hw.loc[(hw["grade"] == "A+") & calm_coin(hw, G), "grade"] = "A"
+        # The headline of each honest check stays what it says: cells chosen from the earlier years only, measured on
+        # the later ones, with nothing in it that was worked out with the later years in view. The danger zones and the
+        # quiet-day number are worked out on the whole record, so they belong in the "served" view beside it (what the
+        # book as it stands would have sent). Quiet days are counted the way the scanner counts them: coins with an A+
+        # setup that day in these early-years books, after the zones.
+        hz = [x[(x["grade"] == "A+") & unblocked(x, ind, zones)] for x in (honest, hw) if x is not None and len(x)]
+        hcoins = day_coins(pd.concat(hz)) if hz else pd.Series(dtype=float)
+        kq, exq = breadth.get("min_coins"), set(breadth.get("exempt") or {})
+
+        def served(x: pd.DataFrame) -> pd.Series:
+            ok = unblocked(x, ind, zones)
+            if kq and len(x):
+                quiet = x["signal_date"].map(hcoins).fillna(0) < kq
+                own = pd.Series([f"{s}|{t_}" in exq for s, t_ in zip(x["strategy"], x["tier"])], index=x.index)
+                ok = ok & ~(quiet & ~own)
+            return ok
+        ho = bt.done(honest[(honest["grade"] == "A+") & (honest["signal_date"] >= pd.Timestamp(P["split"]))])
+        grading["honest_check"] = {"what": "Core list: A+ cells chosen from the training years only, measured on unseen data", **bt.stats(ho),
+                                   "served": bt.stats(ho[served(ho)]) if len(ho) else {"trades": 0}}
+        P["odds_map"] = grading["odds_map"] = odds_map(core_all, P["split"], G)
+        if hw is not None:
             hwo = bt.done(hw[(hw["grade"] == "A+") & (hw["signal_date"] >= wcut)])
             grading["honest_check_wide"] = {"what": f"Wider list: A+ cells chosen from its trades before {WIDE_SPLIT[:4]} only, measured on {WIDE_SPLIT[:4]} to now", **bt.stats(hwo),
-                                            "served": bt.stats(hwo[unblocked(hwo, ind, zones)]) if len(hwo) else {"trades": 0}}
+                                            "served": bt.stats(hwo[served(hwo)]) if len(hwo) else {"trades": 0}}
         grading["all_enabled"] = bt.stats(done_g)
         rk = P["risk"]
         cutp = pd.Timestamp(P["split"])

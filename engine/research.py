@@ -242,7 +242,7 @@ def served_trades(ind: dict, P: dict) -> pd.DataFrame:
     frames = []
     for sid, plan in S.all_plans(ind, P).items():
         try:
-            t = bt.done(bt.simulate(plan, ind, P["costs"], manage=P.get("manage")))
+            t = bt.simulate(plan, ind, P["costs"], manage=P.get("manage"))      # every setup, filled or not: a day's coin count is made of setups
         except Exception:
             continue
         if t.empty:
@@ -256,8 +256,19 @@ def served_trades(ind: dict, P: dict) -> pd.DataFrame:
         if blocked and len(t):
             z = [I.zone_of(x) for x in dist.reindex(pd.to_datetime(t["signal_date"])).values]
             t = t[[(zz not in blocked) or (f"{sid}|{tr_}" in (exempt.get(zz) or {})) for zz, tr_ in zip(z, t["tier"])]]
-        frames.append(t[["ticker", "signal_date"]])
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=["ticker", "signal_date"])
+        if len(t):
+            t = t[~C.calm_coin(t, P.get("grading") or {})]                       # the calm-coin rule (3 Dec 2026)
+        frames.append(t)
+    cols = ["ticker", "signal_date", "strategy", "tier"]
+    setups = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=cols)
+    out = bt.done(setups)[cols].reset_index(drop=True) if len(setups) else pd.DataFrame(columns=cols)
+    br = P.get("breadth") or {}
+    if br.get("min_coins") and len(out):                                            # the quiet-day rule: lone setups are not sent
+        nd = out["signal_date"].map(setups.groupby("signal_date")["ticker"].nunique())
+        keep = (nd >= int(br["min_coins"])) | pd.Series([f"{s}|{t_}" in (br.get("exempt") or {}) for s, t_ in zip(out["strategy"], out["tier"])], index=out.index)
+        out = out[keep].copy()
+        out.attrs["pre_cut"] = setups[["ticker", "signal_date"]].copy()   # the book's A+ setups before the quiet-day cut: what a day's coin count is made of
+    return out
 
 
 def overlap(tr: pd.DataFrame, live: pd.DataFrame) -> float:
@@ -326,6 +337,41 @@ def payoff_report(tr: pd.DataFrame, ev: dict, spec: dict, P: dict) -> dict:
     return {"breakeven": None if be is None else round(be, 3), "avg_r": None if r_ is None else round(r_, 3), "aplus_cells": len(ap), "aplus_cells_with_payoff": len(ok), "text": text}
 
 
+def quiet_report(tr: pd.DataFrame, ev: dict, spec: dict, P: dict, served: pd.DataFrame) -> dict:
+    """An idea's A+ record on quiet days (3 Dec 2026, the quiet-day rule): days when fewer coins have an A+ setup,
+    the book's and the idea's together, than the rule asks for. Setups on such days are held back unless the strategy's
+    own quiet-day record clears the full A+ bar, so an idea meant for quiet markets is judged by exactly this record."""
+    br = P.get("breadth") or {}
+    K = int(br.get("min_coins") or 0)
+    if not K or not len(tr):
+        return {"text": ""}
+    t = tr[tr["condition"].isin(ev["market_conditions"])] if ev.get("market_conditions") else tr
+    sid = spec["id"]
+    cells = C.grade_table(C.tier_of(t, "core"), P["split"], P["grading"])
+    cells_w = C.grade_table_wide(C.tier_of(t, "wide"), cells, P["grading"], own={sid: P["split"]} if C.wide_only(spec) else None)
+    C.payoff_grades(cells); C.payoff_grades(cells_w)
+    setups = C.regrade(C.apply_grades(t, cells, cells_w), cells, cells_w, P["grading"])
+    setups = setups[setups["grade"] == "A+"]             # its A+ setups, filled or not: a day's coin count is made of setups
+    a = bt.done(setups)
+    if not len(a):
+        return {"text": ""}
+    pre = served.attrs.get("pre_cut") if hasattr(served, "attrs") else None
+    base = pre if pre is not None else served[["ticker", "signal_date"]]
+    both = pd.concat([base, setups[["ticker", "signal_date"]]], ignore_index=True)
+    nd = a["signal_date"].map(both.groupby("signal_date")["ticker"].nunique()).fillna(0)      # coins with an A+ setup that day, the book's and the idea's together
+    q = a[nd < K]
+    cut = pd.Timestamp(P["split"])
+    qa, qb = q[q["signal_date"] < cut], q[q["signal_date"] >= cut]
+    f = lambda x: f"{100 * float((x['ret'] > 0).mean()):.0f}% of {len(x)}" if len(x) else "no trades"
+    share = len(q) / len(a)
+    ok = bool(len(q) >= 40 and q["signal_date"].nunique() >= 15 and len(qa) >= 10 and len(qb) >= 5 and float((q["ret"] > 0).mean()) >= 0.66
+              and float((qa["ret"] > 0).mean()) >= 0.6 and float((qb["ret"] > 0).mean()) >= 0.6 and float(q["ret"].mean()) > 0.004)
+    text = (f"Quiet days (fewer than {K} coins with an A+ setup, where the quiet-day rule holds setups back): {100 * share:.0f}% of its A+ trades; there it won {f(qa)} in training and {f(qb)} unseen"
+            + (", a record of its own that can earn it alerts on such days." if ok else "; without its own quiet-day record (40+ trades on 15+ days at 66%+) those setups go to the watchlist."))
+    return {"min_coins": K, "share": round(share, 3), "train": {"n": int(len(qa)), "win": round(float((qa["ret"] > 0).mean()), 3) if len(qa) else None},
+            "unseen": {"n": int(len(qb)), "win": round(float((qb["ret"] > 0).mean()), 3) if len(qb) else None}, "own_record": ok, "text": text}
+
+
 def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -351,7 +397,8 @@ def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
     b = I.base_masks(ind)
     r = C.evaluate(spec, ind, P, b)
     tr = r.pop("_trades")
-    ov = overlap(tr, served_trades(ind, P))           # redundant only against trades the book actually sends
+    served = served_trades(ind, P)
+    ov = overlap(tr, served)                          # redundant only against trades the book actually sends
     tr_n, te = r["train"], r["oos"]
     if r["enabled"] and ov < 0.7:
         verdict = "candidate"
@@ -363,15 +410,16 @@ def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
         verdict = "rejected"
     fit = fit_report(tr, ind, P)
     pay = payoff_report(tr, r, spec, P)
+    quiet = quiet_report(tr, r, spec, P, served)
     if verdict == "candidate" and pay["aplus_cells"] and not pay["aplus_cells_with_payoff"]:
         verdict = "watch"                 # wins often, but its target is too small for its stop: a job for a variant or the tuner, not for the book
     f = lambda s: f"{100 * s['win_rate']:.0f}% of {s['trades']} (PF {s.get('profit_factor')}, avg {100 * s['avg_ret']:+.1f}%)" if s.get("trades") else "no trades"
     wd = r.get("wide") or {}
     summary = (f"Training {f(tr_n)}; unseen {f(te)}; " + (f"wider list {f(wd)}; " if wd.get("trades") else "")
-               + f"overlap with the trades the live book sends {100 * ov:.0f}%. {r['reason']} {pay['text']} {fit['text']}")
+               + f"overlap with the trades the live book sends {100 * ov:.0f}%. {r['reason']} {pay['text']} {quiet['text']} {fit['text']}")
     rid = spec["id"]
     doc = {"id": rid, "spec": spec, "signature": sig, "about": spec.get("about"), "verdict": verdict, "summary": summary, "tested_at": C.now_iso(), "family": spec.get("family"),
-           "payoff": {k: v for k, v in pay.items() if k != "text"},
+           "payoff": {k: v for k, v in pay.items() if k != "text"}, "quiet_days": {k: v for k, v in quiet.items() if k != "text"},
            "label": spec.get("label"), "params": r["params"], "market_conditions": r["market_conditions"], "mode": r["mode"],
            "fit": fit, "source": spec.get("source"), "own_design": "own design" in str((spec.get("source") or {}).get("title", "")).lower()}
     result = {"id": f"{rid}-{C.now_iso()[:10]}", "idea": rid, "tested_at": C.now_iso(), "verdict": verdict, "overlap": round(ov, 3),
@@ -549,6 +597,21 @@ def without_zones(spec: dict, bad: list, whole: list | None = None) -> dict:
         conds.append(f"{other[tier]} or {out_}")
     return {**spec, "conditions": conds}
 
+def infer_bars(spec: dict) -> list:
+    """Zone bars written into a rule without a record. On 2 and 3 Dec 2026 a promotion that barred a candidate from a
+    zone appended the bar's condition and kept no note of it, so the audit could neither lift it nor tell it from the
+    rule itself. A bar is recognised by the exact condition without_zones writes for one (list, zone) pair; a
+    whole-list bar cannot be told from a rule that is simply limited to one list, so only pairs are read back."""
+    conds = list((spec or {}).get("conditions") or [])
+    found = []
+    for tier in ("core", "wide"):
+        for name, *_ in I.ZONES:
+            c = without_zones({"conditions": []}, [(tier, name)])["conditions"]
+            if len(c) == 1 and c[0] in conds:
+                found.append(f"{tier}|{name}")
+    return sorted(found)
+
+
 def strip_bars(spec: dict, zone_bars: list | None) -> dict:
     """The rule without the zone bars recorded for it (each bar is one condition appended by without_zones)."""
     if not zone_bars:
@@ -668,13 +731,15 @@ def cmd_audit(data_dir, state_dir, out_dir) -> dict:
     ind, *_ = C.load_ind(data_dir, P)
     b = I.base_masks(ind)
     zs = ind["market"]["btc_dist200"]
-    barred, unbarred, flagged, rows = [], [], [], []
+    barred, unbarred, flagged, rows, noted = [], [], [], [], []
     for sid, c in sorted((P.get("custom") or {}).items()):
         rec = (P.get("strategies") or {}).get(sid) or {}
         if not rec.get("enabled"):
             continue
         spec = (c or {}).get("spec") or c
-        old_bars = sorted((c or {}).get("zone_bars") or [])
+        recorded = sorted((c or {}).get("zone_bars") or [])
+        inferred = [] if recorded else infer_bars(spec)                                  # bars of 2-3 Dec that were never recorded
+        old_bars = recorded or inferred
         keep_whole = [x.split("|")[0] for x in old_bars if x.endswith("|all")]          # a whole-list bar set at promotion stays
         pair_bars = [x for x in old_bars if not x.endswith("|all")]
         base = (c or {}).get("base_spec") or strip_bars(spec, old_bars)                 # the rule before any zone bar
@@ -702,6 +767,9 @@ def cmd_audit(data_dir, state_dir, out_dir) -> dict:
             flagged.append({"id": sid, "lists": whole, "why": why})          # reported, never switched off here
         bars = sorted((set(old_bars) - set(lift)) | {f"{t}|{z}" for t, z in bad})
         if bars == old_bars:
+            if inferred:                                                                 # nothing to change, but now on record
+                P["custom"][sid] = {**c, "zone_bars": bars, "base_spec": base, "zone_bars_at": C.now_iso()}
+                noted.append({"id": sid, "zones": bars})
             continue
         new = without_zones(base, [tuple(x.split("|")) for x in bars if not x.endswith("|all")], keep_whole)
         entry = {**c, "spec": new, "zone_bars_at": C.now_iso()}
@@ -721,8 +789,11 @@ def cmd_audit(data_dir, state_dir, out_dir) -> dict:
                     + "; ".join(f"{x['id']} ({', '.join(x['zones'])})" for x in barred) if barred else "No strategy fails in any Bitcoin zone.")
            + (f" Bars lifted (the trades they held back pass the danger-zone rule): "
               + "; ".join(f"{x['id']} ({', '.join(x['zones'])})" for x in unbarred) + "." if unbarred else "")
-           + (f" Whole record fails without its best days: {', '.join(x['id'] for x in flagged)}." if flagged else "")}
-    if barred or unbarred:
+           + (f" Bars found in rules and put on record (set at promotion on 2 or 3 Dec, judged like any bar from now on): "
+              + "; ".join(f"{x['id']} ({', '.join(x['zones'])})" for x in noted) + "." if noted else "")
+           + (f" Whole record fails without its best days: {', '.join(x['id'] for x in flagged)}." if flagged else ""),
+           "recorded": noted}
+    if barred or unbarred or noted:
         P["rev"] = int(P.get("rev", 0)) + 1
         C.write_docs_coll(out, [("strategy", "params", P)])
     (out / "audit.json").write_text(json.dumps(res, indent=1))

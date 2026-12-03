@@ -43,6 +43,11 @@ COIN = {  # name: rule text. One or two of these describe the coin on the signal
     "reclaim": "close > high[1] and rmin(rsi2, 3) < 15", "3d-2atr": "close - close[3] <= -2 * atr10", "5-down": "streak >= 5",
     "quiet-dip": "rsi2 < 15 and vol_ratio < 0.7", "inside-washed": "inside > 0.5 and rmin(rsi2, 3) < 10", "50d-25%": "dist50 <= -0.25",
     "beats-btc-wk": "ret7 > btc_ret7 + 0.05", "hammer": "lower_wick >= 0.6 and ibs > 0.6",
+    # long-horizon and absolute states (3 Dec 2026): the two-state grid of short-term dips had come to find only the
+    # book's own trades (7 held leads, all 93-99% the book's); the one new strategy that day came from a coin's own
+    # 90-day gain, a state the grid could not write.
+    "doubled-90d": "ret90 >= 1.0", "up-50%-90d": "ret90 >= 0.5", "halved-90d": "ret90 <= -0.5", "up-30%-30d": "ret30 >= 0.30", "down-30%-30d": "ret30 <= -0.30",
+    "200d+30%": "dist200 >= 0.30", "200d-40%": "dist200 <= -0.40", "14d-25%": "ret14 <= -0.25", "lively": "atr_pct >= 0.13",
 }
 MARKET = {  # at most one of these describes the market on the signal day
     "any": None, "btc-wk-10%": "btc_ret7 <= -0.10", "btc-wk-flat": "abs(btc_ret7) < 0.04", "btc-wk+8%": "btc_ret7 >= 0.08",
@@ -82,13 +87,53 @@ def returns_matrix(ind, P, plan_: dict, universe_cond: str = "is_core > 0.5") ->
 
 def book_mask(ind, P) -> np.ndarray:
     """Every (day, coin) cell the live book already covers, measured the way engine.research measures overlap: a live
-    strategy signalling the same coin within two days either side."""
-    m = np.zeros(ind["close"].shape, dtype=bool)
+    strategy sending a setup for the same coin within two days either side.
+
+    Since 3 Dec 2026 only setups the book would actually send count, as in research.served_trades: the strategy inside
+    its market conditions, graded A+ for that day's condition on that coin list, outside a blocked danger zone unless
+    it is exempt there, not on a calm coin, and not held back by the quiet-day rule. Until then any live signal counted,
+    graded or not, although the research test had judged against sent trades since 2 Dec: the hunt called a lead 87%
+    the book's own that the test measured at 56% and passed as a candidate, so leads that fill the book's real gaps
+    (a zone where its strategies are benched, a condition where they are not A+) were ranked last. A book without
+    grade tables counts every live signal, as before."""
+    shape = ind["close"].shape
+    table, tw = P.get("grade_table") or {}, P.get("grade_table_wide") or {}
+    G = P.get("grading") or {}
+    cond = np.asarray(I.condition_series(ind["market"]).reindex(ind["close"].index).values, dtype=object)
+    core = np.asarray(ind["is_core"].values, dtype=float) > 0.5
+    zs = P.get("zones") or {}
+    blocked, zex = set(zs.get("blocked") or []), zs.get("exempt") or {}
+    zone = np.array([I.zone_of(x) for x in ind["market"]["btc_dist200"].reindex(ind["close"].index).values], dtype=object)
+    floor = float(G.get("min_atr_pct") or 0)
+    lively = (np.asarray(ind["atr_pct"].values, dtype=float) >= floor) if floor and "atr_pct" in ind else np.ones(shape, dtype=bool)
+    br = P.get("breadth") or {}
+    kmin, own = int(br.get("min_coins") or 0), set(br.get("exempt") or {})
+    kept, rest = np.zeros(shape, dtype=bool), np.zeros(shape, dtype=bool)      # with a quiet-day record of its own, and without
     for sid, plan in S.all_plans(ind, P).items():
         try:
-            m |= np.asarray(plan["mask"].values, dtype=bool)
+            m = np.asarray(plan["mask"].values, dtype=bool)
         except Exception:
             continue
+        mc = (P.get("strategies", {}).get(sid) or {}).get("market_conditions")
+        if mc:
+            m = m & np.isin(cond, list(mc))[:, None]
+        for tier, tab, cells in (("core", table, core), ("wide", tw, ~core)):
+            x = m & cells
+            if table or tw:
+                ok = np.array([((tab.get(sid) or {}).get(c) or {}).get("grade") == "A+" for c in cond], dtype=bool)
+                x = x & ok[:, None]
+            if blocked:
+                free = np.array([(z not in blocked) or (f"{sid}|{tier}" in (zex.get(z) or {})) for z in zone], dtype=bool)
+                x = x & free[:, None]
+            x = x & lively
+            if f"{sid}|{tier}" in own:
+                kept |= x
+            else:
+                rest |= x
+    if kmin:
+        quiet = (kept | rest).sum(axis=1) < kmin                 # coins with an A+ setup that day, as the scanner counts them
+        rest = rest & ~quiet[:, None]
+    m = kept | rest
     wide = m.copy()
     for k in (1, 2):
         wide[k:] |= m[:-k]

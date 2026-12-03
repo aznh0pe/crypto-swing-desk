@@ -107,6 +107,7 @@ th { text-align: left; font-weight: 600; font-size: 11px; letter-spacing: .06em;
 td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
 td.n, th.n { text-align: right; white-space: nowrap; }
+table.lead-wrap th:first-child { white-space: normal; }   /* a long title over a short label column: let it wrap so the figures stay in view on a phone */
 td .t { font-family: var(--f-display); font-stretch: 85%; font-weight: 700; font-size: 14px; letter-spacing: .02em; }
 .pos { color: var(--ink); } .neg { color: var(--ink); }
 .sign-up::before { content: "▲ "; color: var(--series); font-size: 9px; }

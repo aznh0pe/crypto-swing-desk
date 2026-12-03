@@ -19,7 +19,7 @@ DEFAULT_PARAMS = {
              "stop_cap_atr": None},      # optional book-wide stop cap in ATR (off: tested 3 Dec 2026, it raises return and drawdown together; the user's call)
     "manage": {"lock_atr": 2.0, "lock_to": 0.5},
     "grading": {"aplus_win": 0.66, "aplus_min_n": 25, "aplus_min_days": 10, "watch_win": 0.58, "wide_min_n": 40, "wide_min_days": 15, "aplus_day_win": 0.58,
-                "payoff_rule": True, "payoff_p_cap": 0.83, "min_atr_pct": 0.08},   # A+ needs win odds that clear the ticket's own breakeven (odds above 83% were not delivered on unseen data) and a coin that moves 8%+ a day (ATR): calmer coins made nothing after fees
+                "payoff_rule": True, "payoff_p_cap": 0.83, "min_atr_pct": 0.08, "breadth_rule": True},   # A+ needs win odds that clear the ticket's own breakeven (odds above 83% were not delivered on unseen data) and a coin that moves 8%+ a day (ATR): calmer coins made nothing after fees
     "universe": {"min_dv": 150_000},
     "pace": {"min_week": 5},
     "strategies": {}, "custom": {}, "retired": {},

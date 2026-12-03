@@ -167,13 +167,38 @@ def market_now(ind, px: dict | None = None) -> dict:
             "fear_greed": f("fng", 0), "alts_7d_pct": None if f("alt_ret7") is None else round(100 * f("alt_ret7"), 1), "rule": I.CONDITION_RULE}
 
 
+def quiet_day(best: dict, P: dict, own: dict | None = None) -> tuple[int, list]:
+    """The quiet-day rule on today's setups (calibrate.apply_breadth): when fewer coins have an A+ setup than the
+    book's own record asks for, A+ setups showed no real edge on such days, so they drop to A (watchlist) unless the
+    strategy has its own quiet-day record on that coin list. `own` holds, per coin, the best A+ setup from such a
+    strategy: on a quiet day it takes the coin's place when the coin's top setup comes from a strategy without that
+    record, as the backtest does (it regrades setup by setup and then keeps the best one left). The number comes from
+    the nightly recalibration; a book without one leaves the rule off. Returns (coins with an A+ setup, tickers moved
+    to the watchlist)."""
+    br = P.get("breadth") or {}
+    kmin = int(br.get("min_coins") or 0)
+    n_ap = sum(1 for e in best.values() if e["grade"] == "A+")
+    if not kmin or not (P.get("grading") or {}).get("breadth_rule", True) or n_ap >= kmin:
+        return n_ap, []
+    moved = []
+    for tk, e in list(best.items()):
+        if e["grade"] == "A+" and f"{e['strategy']}|{e['tier']}" not in (br.get("exempt") or {}):
+            if own and tk in own:
+                best[tk] = own[tk]
+                continue
+            e["grade"], e["quiet_blocked"] = "A", True
+            moved.append(tk)
+    return n_ap, sorted(moved)
+
+
 def find_entries(ind, P, uni, cond, paused: dict) -> tuple[list, list]:
     """(setups for the next day from the last finished bar, notes). One per coin: its best-scoring strategy."""
     c, atr10 = ind["close"], ind["atr10"]
     day = c.index[-1]
     specs, table, table_w, costs, G = S.all_specs(P), P.get("grade_table") or {}, P.get("grade_table_wide") or {}, P["costs"], P["grading"]
     maker, taker = costs["maker_pct"] / 100, costs["taker_pct"] / 100
-    best, notes, agree = {}, [], {}
+    best, notes, agree, own = {}, [], {}, {}
+    quiet_own = set((P.get("breadth") or {}).get("exempt") or {})      # strategy|coin list with its own quiet-day record
     nest = P.get("confluence_groups") or {}
     zone = I.zone_of(ind["market"]["btc_dist200"].iloc[-1])
     zs = P.get("zones") or {}
@@ -256,12 +281,19 @@ def find_entries(ind, P, uni, cond, paused: dict) -> tuple[list, list]:
                 agree.setdefault(tk, {}).setdefault(nest.get(sid, sid), []).append(sp["label"])
             if tk not in best or (e["grade"] == "A+", e["score"]) > (best[tk]["grade"] == "A+", best[tk]["score"]):
                 best[tk] = e
-    for tk, e in best.items():        # agreement between A+ strategies is the strongest ranking signal measured: it lifts the score
+            if grade == "A+" and f"{sid}|{tier}" in quiet_own and (tk not in own or e["score"] > own[tk]["score"]):
+                own[tk] = e
+    own = {tk: dict(e) for tk, e in own.items() if best[tk] is not e}      # only where it is not the coin's top setup already
+    for tk, e in [*best.items(), *own.items()]:   # agreement between A+ strategies is the strongest ranking signal measured: it lifts the score
         k = len(agree.get(tk, {}))             # independent groups: strategies that take the same trades count once
         e["confluence"] = max(1, k)
         e["also_by"] = [x for v in agree.get(tk, {}).values() for x in v if x != e["strategy_label"]]
         if e["grade"] == "A+" and k > 1:
             e["score"] = round(e["score"] + CONFLUENCE_BONUS * (min(k, 3) - 1), 1)
+    n_ap, quiet = quiet_day(best, P, own)
+    if quiet:
+        notes.append(f"Quiet day: {n_ap} coin{'s' if n_ap != 1 else ''} with an A+ setup, and the book's record asks for {int((P.get('breadth') or {}).get('min_coins'))} or more "
+                     f"(on days with fewer, A+ setups showed no real edge). Moved to the watchlist: {', '.join(quiet)}.")
     if zone in blocked_zones:
         held = sorted(e["ticker"] for e in best.values() if e.get("zone_blocked"))
         row = (zs.get("table") or {}).get(zone) or {}
@@ -281,6 +313,9 @@ def book_id(P: dict) -> str:
     body = {"strategies": P.get("strategies"), "core": grades(P.get("grade_table")), "wide": grades(P.get("grade_table_wide")),
             "floor": (P.get("universe") or {}).get("min_dv"), "retired": sorted(P.get("retired") or {}),
             "zones": [sorted((P.get("zones") or {}).get("blocked") or []), {z: sorted(v) for z, v in ((P.get("zones") or {}).get("exempt") or {}).items()}]}
+    br = P.get("breadth") or {}
+    if br.get("min_coins"):                      # the quiet-day rule decides what is served too; a book without it keeps its stamp
+        body["breadth"] = [int(br["min_coins"]), sorted(br.get("exempt") or {})]
     # the rules themselves too: a revised rule (a new filter, a new entry price) changes what is served even when the
     # strategy's settings and grades stay the same
     rules_now = {}
@@ -686,6 +721,7 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                     why = ("Danger zone: this strategy has no A+ record of its own in the current zone." if e.get("zone_blocked")
                            else f"Payoff rule: it would need {e.get('breakeven_pct', 0):.0f}% wins to break even at its target and stop, and its odds are {e['win_pct']:.0f}%." if e.get("payoff_blocked")
                            else "Calm-coin rule: this coin's daily range is under the floor for an A+ setup." if e.get("calm_blocked")
+                           else "Quiet-day rule: too few coins have an A+ setup today, and on such days A+ setups showed no real edge." if e.get("quiet_blocked")
                            else "It no longer grades A+ under the current strategy book.")
                     # an issued ticket is never pulled for a book change: you may already have acted on it. It stands
                     # as issued (same order, stop and target); the change applies from the next daily close.
@@ -726,7 +762,8 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
             aplus = [e for e in found if e["grade"] == "A+" and e["ticker"] not in live_tickers]
             tu = P.get("topup") or {}
             deficit = max(0, target_now - len(served | {f"{vf.strftime('%Y%m%d')}-{e['ticker']}-{e['strategy']}" for e in aplus}))
-            topups = [e for e in found if e["grade"] == "A" and e["ticker"] not in live_tickers and e["win_pct"] >= 100 * float(tu.get("floor") or 1)][:deficit] if tu.get("ok") else []
+            topups = [e for e in found if e["grade"] == "A" and e["ticker"] not in live_tickers and e["win_pct"] >= 100 * float(tu.get("floor") or 1)
+                      and not (e.get("quiet_blocked") or e.get("payoff_blocked") or e.get("calm_blocked") or e.get("zone_blocked"))][:deficit] if tu.get("ok") else []
             for e in found:
                 if e["ticker"] in live_tickers or e in aplus or e in topups:
                     continue

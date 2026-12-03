@@ -134,5 +134,101 @@
    "bull_calm",
    "bear_calm"
   ]
+ },
+ {
+  "id": "R_OWN1203H_CRUSHED_MONTH_DROP_ALT_SLUMP",
+  "label": "Crushed Core Coin Down 30% in a Month in an Alt Slump, Deep Bid, 5-Day Average Exit",
+  "family": "Own design (long-horizon states, hunt with holdout)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "dd90 <= -0.55",
+   "ret30 <= -0.30",
+   "alt_ret7 <= -0.12"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "sma5",
+  "stop": {
+   "atr": 2.5
+  },
+  "target": {
+   "atr": 2.5
+  },
+  "max_hold": 6,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Own design of 3 Dec 2026, from the hunt with long-horizon states (crushed, down-30%-30d; market: alts-wk-12%; plan deep|sma5). Found on data before March 2026: training 69% of 909, unseen 71% of 628, winning in bull_stress, bear_calm, bear_stress; then confirmed on March to December 2026, which the hunt never saw: 24 trades won 71% at +3.0% a trade. The hunt first listed it as 82% the book's own, when it counted any live signal; against setups the book actually sends it is 69%. Research test on a local copy of the book (3 Dec): training 69% of 911 (PF 2.378, avg +4.0%); unseen 71% of 664 (PF 2.285, avg +3.6%); verdict candidate. Its setups on quiet days are held back by the quiet-day rule (no quiet-day record of its own).",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-03, long-horizon states, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_OWN1203H_WEEK_LOW_MONTH_DROP_BTC_MONTH",
+  "label": "Core Coin at a 7-Day Low and Down 30% in a Month with Bitcoin Down 15% in a Month, Deep Bid, 5-Day Average Exit",
+  "family": "Own design (long-horizon states, hunt with holdout)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "close <= min7c",
+   "ret30 <= -0.30",
+   "btc_ret30 <= -0.15"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close - 0.3*atr10"
+  },
+  "exit": "sma5",
+  "stop": {
+   "atr": 2.5
+  },
+  "target": {
+   "atr": 2.5
+  },
+  "max_hold": 6,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Own design of 3 Dec 2026, from the hunt with long-horizon states (7d-low, down-30%-30d; market: btc-mo-15%; plan deep|sma5). Found on data before March 2026: training 69% of 801, unseen 85% of 255, winning in bear_calm; then confirmed on March to December 2026, which the hunt never saw: 72 trades won 68% at +2.4% a trade (14 of them in a market like today's, 79% won). The hunt first listed it as 87% the book's own, when it counted any live signal; against setups the book actually sends it is 68%. Research test on a local copy of the book (3 Dec): training 69% of 828 (PF 1.636, avg +3.0%); unseen 79% of 390 (PF 4.55, avg +6.4%); verdict candidate. Its setups on quiet days are held back by the quiet-day rule (no quiet-day record of its own).",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-03, long-horizon states, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
+ },
+ {
+  "id": "R_OWN1203H_TRENDING_MONTH_DROP_WASHOUT",
+  "label": "Core Coin in a Strong Trend and Down 30% in a Month on a Whole-Market Washout, Bid at the Close, Previous-High Exit",
+  "family": "Own design (long-horizon states, hunt with holdout)",
+  "universe": "all",
+  "conditions": [
+   "is_core > 0.5",
+   "adx14 >= 30",
+   "ret30 <= -0.30",
+   "washed >= 0.5"
+  ],
+  "entry": {
+   "kind": "limit_next",
+   "price": "close"
+  },
+  "exit": "prev_high",
+  "stop": {
+   "atr": 3.0
+  },
+  "target": {
+   "atr": 1.5
+  },
+  "max_hold": 5,
+  "valid_days": 1,
+  "params": {},
+  "grid": {},
+  "about": "Own design of 3 Dec 2026, from the hunt with long-horizon states (trending, down-30%-30d; market: washout-50%; plan close|prev-high). Found on data before March 2026: training 71% of 584, unseen 70% of 608, winning in bear_calm; then confirmed on March to December 2026, which the hunt never saw: 34 trades won 76% at +1.8% a trade (3 of them in a market like today's, 100% won). The hunt first listed it as 80% the book's own, when it counted any live signal; against setups the book actually sends it is 64%. Research test on a local copy of the book (3 Dec): training 71% of 609 (PF 1.831, avg +3.2%); unseen 71% of 722 (PF 2.194, avg +2.8%); verdict candidate. Its setups on quiet days are held back by the quiet-day rule (no quiet-day record of its own).",
+  "source": {
+   "title": "Crypto Swing Desk own design (2026-12-03, long-horizon states, hunt with holdout)",
+   "url": "https://github.com/aznh0pe/crypto-swing-desk"
+  }
  }
 ]

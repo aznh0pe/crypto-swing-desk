@@ -733,6 +733,90 @@ def main():
     r29 = CAL.regrade(g29, good28, None, G28)
     assert G28["min_atr_pct"] == 0.08 and (r29.loc[r29["atr_pct"] < 0.08, "grade"] == "A").all() and (r29.loc[r29["atr_pct"] >= 0.08, "grade"] == "A+").all()
     assert (CAL.regrade(g29, good28, None, {**G28, "min_atr_pct": None})["grade"] == "A+").all() and not CAL.calm_coin(g29.drop(columns=["atr_pct"]), G28).any()
+    # 30. the quiet-day rule (3 Dec 2026): setups on days when one to three coins qualify won 70% in training and 58% on
+    # unseen data and lost money without their best days; the rule is derived from the book's own record by the
+    # danger-zone standard.
+    rng30 = np.random.default_rng(30)
+    def day30(d, coins, win_p, strat="S30", tier="core"):
+        return [{"signal_date": d, "ticker": f"C{i}", "strategy": strat, "tier": tier, "grade": "A+", "filled": True, "reason": "target",
+                 "ret": (0.03 if rng30.random() < win_p else -0.06)} for i in range(coins)]
+    rows30 = []
+    for k, d in enumerate(pd.bdate_range("2021-01-04", periods=260, freq="5B")):          # 2021 to 2025: both periods
+        rows30 += day30(d, 2, 0.45) if k % 2 == 0 else day30(d, 12, 0.85)                 # lone days lose, broad days win
+        if k % 2 == 0:
+            rows30 += day30(d + pd.Timedelta(days=1), 1, 0.9, strat="X30")                 # a strategy with its own record on quiet days
+    g30 = pd.DataFrame(rows30)
+    P30 = {"split": "2023-01-01", "grading": S.DEFAULT_PARAMS["grading"]}
+    o30, i30 = CAL.apply_breadth(g30, P30)
+    assert i30["min_coins"] == 4 and list(i30["exempt"]) == ["X30|core"] and i30["bands"][0]["quiet"] and len(i30["bands"]) == 2 and not i30["bands"][1]["quiet"], i30
+    nd30 = g30["signal_date"].map(CAL.day_coins(g30))
+    assert (o30.loc[(nd30 < 4) & (g30["strategy"] == "S30"), "grade"] == "A").all() and (o30.loc[nd30 >= 4, "grade"] == "A+").all()
+    assert (o30.loc[g30["strategy"] == "X30", "grade"] == "A+").all() and i30["blocked_setups"] == int(((nd30 < 4) & (g30["strategy"] == "S30")).sum())
+    # quiet days that win are left alone, and so is a book with the rule switched off or with too little to judge
+    gw30 = g30.assign(ret=np.where(g30["strategy"] == "S30", 0.03, g30["ret"]))
+    assert CAL.apply_breadth(gw30, P30)[1]["min_coins"] is None and (CAL.apply_breadth(gw30, P30)[0]["grade"] == "A+").all()
+    assert CAL.apply_breadth(g30, {**P30, "grading": {**P30["grading"], "breadth_rule": False}})[1]["min_coins"] is None
+    assert CAL.apply_breadth(g30.head(60), P30)[1]["min_coins"] is None
+    # the scan applies the saved number to today's setups: under it, A+ drops to A unless exempt; at or over it, nothing moves
+    mk30 = lambda n: {f"C{i}": {"grade": "A+", "strategy": "S30" if i else "X30", "tier": "core"} for i in range(n)}
+    Pb30 = {"breadth": {"min_coins": 4, "exempt": {"X30|core": {}}}, "grading": P30["grading"]}
+    b3 = mk30(3); n3, q3 = SC.quiet_day(b3, Pb30)
+    assert n3 == 3 and q3 == ["C1", "C2"] and b3["C0"]["grade"] == "A+" and b3["C1"]["grade"] == "A" and b3["C1"]["quiet_blocked"] is True
+    b4 = mk30(4); assert SC.quiet_day(b4, Pb30) == (4, []) and all(e["grade"] == "A+" for e in b4.values())
+    b1 = mk30(2); assert SC.quiet_day(b1, {"grading": P30["grading"]}) == (2, []) and SC.quiet_day(mk30(2), {**Pb30, "grading": {**P30["grading"], "breadth_rule": False}}) == (2, [])
+    # a coin whose top setup comes from a strategy without a quiet-day record is served through the strategy that has one,
+    # as the backtest does (it regrades setup by setup and keeps the best one left); on a broad day nothing is swapped
+    b5 = {"C0": {"grade": "A+", "strategy": "S30", "tier": "core", "score": 9}, "C1": {"grade": "A+", "strategy": "S30", "tier": "core", "score": 8}}
+    own5 = {"C0": {"grade": "A+", "strategy": "X30", "tier": "core", "score": 5}}
+    n5, q5 = SC.quiet_day(b5, Pb30, own5)
+    assert n5 == 2 and q5 == ["C1"] and b5["C0"]["strategy"] == "X30" and b5["C0"]["grade"] == "A+" and b5["C1"]["grade"] == "A", (n5, q5, b5)
+    b6 = {f"C{i}": {"grade": "A+", "strategy": "S30", "tier": "core", "score": 9} for i in range(4)}
+    assert SC.quiet_day(b6, Pb30, own5) == (4, []) and b6["C0"]["strategy"] == "S30"
+    # an idea's quiet-day record is reported against the book's own setups (research test)
+    a30 = pd.DataFrame([{"strategy": "R_Q30", "condition": "bear_calm", "tier": "core", "signal_date": d, "ticker": f"Q{i}", "ret": (0.04 if (k + i) % 5 else -0.05), "filled": True,
+                         "reason": "target", "be": 0.55, "r_mult": 0.2, "target": 1.1, "limit": 1.0, "fill": 1.0, "stop": 0.9, "rs_pct": 0.5, "atr_pct": 0.12}
+                        for k, d in enumerate(pd.bdate_range("2021-01-04", periods=120, freq="10B")) for i in range(2)])
+    sv30 = pd.DataFrame({"ticker": ["Z1"], "signal_date": [a30["signal_date"].iloc[0]], "strategy": ["S"], "tier": ["core"]})
+    q30 = RS23.quiet_report(a30, {"market_conditions": []}, {"id": "R_Q30", "conditions": ["is_core > 0.5"]}, {**P, "breadth": {"min_coins": 4, "exempt": {}}}, sv30)
+    assert q30["min_coins"] == 4 and q30["share"] == 1.0 and q30["train"]["n"] + q30["unseen"]["n"] == len(a30) and q30["own_record"] is True and "Quiet days" in q30["text"], q30
+    assert RS23.quiet_report(a30, {"market_conditions": []}, {"id": "R_Q30", "conditions": ["is_core > 0.5"]}, P, sv30)["text"] == ""          # no number saved yet: nothing to report
+    # 31. zone bars written into a rule without a record (2 and 3 Dec) are read back from the exact text of the bar
+    sp31 = RS23.without_zones({"conditions": ["rsi2 < 10"]}, [("core", "slide"), ("wide", "bull")])
+    assert RS23.infer_bars(sp31) == ["core|slide", "wide|bull"] and RS23.strip_bars(sp31, RS23.infer_bars(sp31)) == {"conditions": ["rsi2 < 10"]}
+    assert RS23.infer_bars({"conditions": ["rsi2 < 10", "is_core < 0.5"]}) == [] and RS23.infer_bars({}) == []
+    # 32. the hunt's overlap counts only setups the book would send (3 Dec 2026): until then any live signal counted, so a
+    # lead the research test measured at 56% the book's own was listed by the hunt as 87% and ranked last
+    P32 = S.load_params(None)
+    plans32 = S.all_plans(ind, P32)
+    raw32 = np.zeros(ind["close"].shape, dtype=bool)
+    for pl in plans32.values():
+        raw32 |= np.asarray(pl["mask"].values, dtype=bool)
+    def widen32(m):
+        w = m.copy()
+        for k in (1, 2):
+            w[k:] |= m[:-k]; w[:-k] |= m[k:]
+        return w
+    bare32 = {**P32, "grade_table": {}, "grade_table_wide": {}, "zones": {}, "breadth": {}, "grading": {**P32["grading"], "min_atr_pct": None}}
+    assert raw32.any() and (MN.book_mask(ind, bare32) == widen32(raw32)).all()                  # no grades saved yet: every live signal, as before
+    conds32 = ("bull_calm", "bull_stress", "bear_calm", "bear_stress")
+    grade32 = lambda g: {sid: {c: {"grade": g, "p": 0.7} for c in conds32} for sid in plans32}
+    allA32 = {**bare32, "grade_table": grade32("A+"), "grade_table_wide": grade32("A+")}
+    known32 = np.isin(np.asarray(I.condition_series(ind["market"]).reindex(ind["close"].index).values, dtype=object), conds32)[:, None]
+    raw32 = raw32 & known32                              # a day without a market condition has no grade, so nothing is sent on it
+    assert raw32.any() and (MN.book_mask(ind, allA32) == widen32(raw32)).all()
+    assert not MN.book_mask(ind, {**bare32, "grade_table": grade32("A"), "grade_table_wide": grade32("A")}).any()       # graded A: nothing is sent
+    core32 = MN.book_mask(ind, {**bare32, "grade_table": grade32("A+"), "grade_table_wide": grade32("A")})
+    assert (core32 == widen32(raw32 & (np.asarray(ind["is_core"].values, dtype=float) > 0.5))).all()                   # each coin list by its own table
+    zones32 = {"blocked": ["bull", "shallow", "slide", "deep"], "exempt": {}}
+    assert not MN.book_mask(ind, {**allA32, "zones": zones32}).any()                                                    # benched by a danger zone
+    one32 = next(sid for sid, pl in plans32.items() if np.asarray(pl["mask"].values, dtype=bool).any())
+    ex32 = MN.book_mask(ind, {**allA32, "zones": {"blocked": zones32["blocked"], "exempt": {z: {f"{one32}|core": {}, f"{one32}|wide": {}} for z in zones32["blocked"]}}})
+    assert (ex32 == widen32(np.asarray(plans32[one32]["mask"].values, dtype=bool) & known32)).all()                     # unless the strategy is exempt there
+    assert not MN.book_mask(ind, {**allA32, "breadth": {"min_coins": 10 ** 6, "exempt": {}}}).any()                     # held back by the quiet-day rule
+    assert (MN.book_mask(ind, {**allA32, "breadth": {"min_coins": 10 ** 6, "exempt": {f"{one32}|core": {}, f"{one32}|wide": {}}}}) == ex32).all()
+    assert (MN.book_mask(ind, {**allA32, "breadth": {"min_coins": 1, "exempt": {}}}) == widen32(raw32)).all()
+    calm32 = MN.book_mask(ind, {**allA32, "grading": {**P32["grading"], "min_atr_pct": 0.08}})
+    assert (calm32 == widen32(raw32 & (np.asarray(ind["atr_pct"].values, dtype=float) >= 0.08))).all()                  # calm coins are not sent
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})
