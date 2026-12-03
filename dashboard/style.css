@@ -78,6 +78,15 @@ main.wrap { padding-block: 18px 60px; display: flex; flex-direction: column; gap
 .kpi .k { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
 .kpi .v { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 600; }
 .kpi .s { color: var(--ink-3); font-size: 12px; }
+.strat { margin: 10px 0 8px; }
+.strat > summary { cursor: pointer; font-size: 12.5px; color: var(--ink-2); width: fit-content; }
+.strat > summary:hover { color: var(--ink); }
+.strat-h { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); margin: 12px 0 4px; }
+.strat-list { list-style: none; margin: 0; padding: 0 6px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 22px; max-height: 232px; overflow-y: auto; }
+.strat-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.strat-list .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.strat-list .o { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.strat-list.held .n { color: var(--ink-3); }
 .muted { color: var(--ink-3); }
 .small { font-size: 12.5px; }
 .pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }

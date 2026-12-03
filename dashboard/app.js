@@ -197,13 +197,23 @@ function marketPanel() {
   const m = sc.market, P = S.params, T = P?.grade_table || {}, TW = P?.grade_table_wide || {}, specs = S.backtest?.strategies || {};
   const ap = [...new Set([...Object.keys(T), ...Object.keys(TW)])].filter((s) => P.strategies?.[s]?.enabled && !P.retired?.[s] && (!(P.strategies[s].market_conditions || []).length || P.strategies[s].market_conditions.includes(m.condition))
     && (T[s]?.[m.condition]?.grade === "A+" || TW[s]?.[m.condition]?.grade === "A+")).map((s) => ({ s }));
+  // The strategies behind the count, kept out of the tile: a collapsed list in two columns, split by whether the
+  // danger zone lets them alert today (in a blocked zone only a strategy with its own record there does).
+  const exz = m.zone_blocked ? (P?.zones?.exempt?.[m.zone] || {}) : null;
+  const odds = (s, tier) => { const c = (tier === "core" ? T : TW)[s]?.[m.condition]; if (c?.grade !== "A+") return null; return exz ? (exz[`${s}|${tier}`]?.p ?? null) : c.p; };
+  const rows = ap.map((x) => { const c = odds(x.s, "core"), w = odds(x.s, "wide"); return { s: x.s, label: specs[x.s]?.label || x.s, c, w, best: Math.max(c ?? 0, w ?? 0) }; });
+  const can = rows.filter((r) => r.c != null || r.w != null).sort((a, b) => b.best - a.best), held = rows.filter((r) => r.c == null && r.w == null).sort((a, b) => a.label.localeCompare(b.label));
+  const li = (r) => `<li title="${esc(r.label)}"><span class="n">${esc(r.label)}</span>${r.best ? `<span class="o">${[r.c != null ? `core ${Math.round(100 * r.c)}%` : "", r.w != null ? `wider ${Math.round(100 * r.w)}%` : ""].filter(Boolean).join(" · ")}</span>` : ""}</li>`;
+  const stratList = !ap.length ? "" : `<details class="strat"><summary>Show the ${ap.length} strateg${ap.length === 1 ? "y" : "ies"} and their win odds here</summary>
+    ${can.length ? `<div class="strat-h">${exz ? "Can alert now" : "A+ in this market condition"} (${can.length})</div><ul class="strat-list">${can.map(li).join("")}</ul>` : ""}
+    ${held.length ? `<div class="strat-h">Held back by the danger zone (${held.length})</div><ul class="strat-list held">${held.map(li).join("")}</ul>` : ""}</details>`;
   return `<div class="panel">${m.zone_blocked ? `<div class="banner warn" style="margin-bottom:12px"><b>${esc((m.zone_note || "Danger zone: no A+ alerts are sent.").replace(/\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/g, (id) => specs[id]?.label || id))}</b> Open positions and resting orders are re-checked against this zone at every scan: act on what their cards say.</div>` : ""}<div class="grid g-kpi" style="margin-bottom:10px">
     ${kpi("Market condition", esc(m.label), m.bull ? "Bitcoin above its 200-day average" : "Bitcoin below its 200-day average")}
     ${kpi("Bitcoin", (m.btc_now || m.btc) ? "$" + Math.round(m.btc_now || m.btc).toLocaleString("en-US") : "–", `${spct(m.btc_vs_200d_pct)} vs 200-day · ${spct(m.btc_7d_pct)} in 7 days`)}
     ${kpi("Breadth", m.breadth_above_50d_pct != null ? pct(m.breadth_above_50d_pct, 0) : "–", "Liquid coins above their 50-day")}
     ${kpi("Fear & Greed", m.fear_greed != null ? esc(m.fear_greed) : "–", m.fear_greed == null ? "" : m.fear_greed <= 25 ? "Extreme fear" : m.fear_greed <= 45 ? "Fear" : m.fear_greed < 55 ? "Neutral" : m.fear_greed < 75 ? "Greed" : "Extreme greed")}
-    ${kpi("A+ strategies here", String(ap.length), ap.length ? ap.map((x) => esc(specs[x.s]?.label || x.s)).join(", ") : "None has an A+ record in this condition")}
-  </div><div class="small muted">${esc(m.rule || "")} As of the ${dtPT(sc.started_at)} scan · ${esc(sc.universe?.scanned ?? sc.data?.tradable ?? "–")} coins scanned · daily bar closes in <span class="clock" id="utcClock">–</span> (4:00 PM PT in winter, 5:00 PM in summer).</div></div>`;
+    ${kpi("A+ strategies here", String(can.length), !ap.length ? "None has an A+ record in this condition" : exz ? `Can alert in today's market${held.length ? ` · ${held.length} more held back by the danger zone` : ""}` : "With an A+ record in this market condition")}
+  </div>${stratList}<div class="small muted">${esc(m.rule || "")} As of the ${dtPT(sc.started_at)} scan · ${esc(sc.universe?.scanned ?? sc.data?.tradable ?? "–")} coins scanned · daily bar closes in <span class="clock" id="utcClock">–</span> (4:00 PM PT in winter, 5:00 PM in summer).</div></div>`;
 }
 function viewOverview() {
   const f = funds(), st = settings(), all = closedTrades(), hist = statsOf(all);
