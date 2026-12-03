@@ -105,6 +105,10 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 5. Never lower the A+ bar to fill a quiet week.
 6. Record every lesson in `learning/desk_lessons`; the next review folds it into the registry.
 7. The stocks desk is off limits.
+8. A rule that decides what is served (a zone, the payoff rule, the calm-coin rule, the quiet-day rule) is rehearsed with a full local recalibration before and after, on the book as it stands, and its cost in weekly pace is reported beside its gain.
+9. Results are reported as the account would have had them: the account replay's win rate beside the win rate of all A+ setups, and what an A+ trade earns for each unit risked.
+10. A tool that searches for ideas measures against the same book as the test that judges them (setups the book actually sends).
+11. Two sessions change the desk: `git fetch`, read `docs/ROADMAP.md` and `learning/desk_checkin` before building; push before publishing. Task prompts can only be changed in a turn that answers the user, so they are synced in that turn, all of them.
 
 ## 8. Where everything lives
 
