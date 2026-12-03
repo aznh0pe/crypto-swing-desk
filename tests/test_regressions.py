@@ -566,6 +566,23 @@ def main():
     assert why25 and bad25 == [("core", "shallow")] and not all25, (why25, bad25, all25)
     assert RS23.crowded(tr25, {"bear_stress": {"grade": "A"}}, {}, zone25)[0] is None      # only A+ trades count
     assert RS23.crowded(tr25.assign(tier="wide"), {"bear_stress": {"grade": "A+"}}, {}, zone25)[0] is None   # a core cell's grade does not judge wider-list trades
+    # the danger-zone rule exactly: a profitable record at 57% wins is not barred (3 Dec: the first audit barred one)
+    tr25b = pd.DataFrame([{"signal_date": d, "tier": "core", "condition": "bear_stress", "ret": (0.05 if i < 57 else -0.03), "filled": True, "reason": "target"}
+                          for d in pd.bdate_range("2022-01-03", periods=10) for i in range(100)])
+    assert RS23.crowded(tr25b, {"bear_stress": {"grade": "A+"}}, {}, zone25)[0] is None
+    assert RS23.strip_bars(RS23.without_zones({"conditions": ["rsi2 < 10"]}, [("core", "slide"), ("wide", "bull")], ["wide"]), ["core|slide", "wide|bull", "wide|all"]) == {"conditions": ["rsi2 < 10"]}
+    # 27. the zone audit after 3 Dec. A standing bar is lifted only on evidence: its held-back A+ trades are judged (40+ settled) and pass the rule
+    recs_b = RS23.zone_records(tr25b, {("core", "bear_stress")}, zone25)
+    assert {(r["tier"], r["zone"]): r["fails"] for r in recs_b} == {("core", None): False, ("core", "bull"): False}, recs_b
+    assert RS23.lifts(["core|bull", "core|slide"], recs_b) == ["core|bull"]                    # judged and passing: lifted; no trades to judge: stays
+    recs_f = RS23.zone_records(tr25, {("core", "bear_stress")}, zone25)
+    assert RS23.lifts(["core|shallow"], recs_f) == [] and any(r["fails"] and r["zone"] == "shallow" for r in recs_f)    # still failing: stays
+    assert RS23.lifts(["core|bull"], RS23.zone_records(tr25b.head(30), {("core", "bear_stress")}, zone25)) == []      # too few trades: stays
+    assert RS23.zone_records(tr25b, set(), zone25) == [] and RS23.lifts([], recs_b) == []
+    # the honest checks' served view: a trade in a blocked zone counts only for a strategy exempt there on that list
+    t25s = pd.DataFrame({"signal_date": [pd.Timestamp("2022-06-01"), pd.Timestamp("2024-06-03"), pd.Timestamp("2024-06-03"), pd.Timestamp("2024-06-03")],
+                         "strategy": ["A", "A", "B", "B"], "tier": ["core", "core", "core", "wide"]})
+    assert CAL.unblocked(t25s, {"market": {"btc_dist200": zone25}}, {"blocked": ["shallow"], "exempt": {"shallow": {"B|core": {}}}}).tolist() == [True, False, True, False]
     sp25 = RS23.without_zones({"conditions": ["rsi2 < 10"]}, [("core", "shallow"), ("wide", "deep"), ("core", "bull")], ["wide"])
     assert sp25["conditions"] == ["rsi2 < 10", "is_core > 0.5", "is_core < 0.5 or btc_dist200 <= -0.1 or btc_dist200 > 0.0", "is_core > 0.5 or btc_dist200 > -0.35",
                                   "is_core < 0.5 or btc_dist200 <= 0.0"], sp25

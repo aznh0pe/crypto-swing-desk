@@ -333,6 +333,18 @@ def without_best_days(y: pd.DataFrame, share: float) -> pd.DataFrame:
     return y[~y["signal_date"].isin(d.index[:max(1, int(round(share * len(d))))])]
 
 
+def unblocked(t: pd.DataFrame, ind: dict, zones: dict) -> pd.Series:
+    """True for trades a danger zone would not hold back (outside blocked zones, or exempt there). The honest checks
+    report this "served" view beside the plain one, which also counts trades in blocked zones that the book never
+    sends: the served figure is the record of what the book would actually have sent."""
+    if not len(t):
+        return pd.Series([], dtype=bool)
+    d = ind["market"]["btc_dist200"].reindex(pd.to_datetime(t["signal_date"])).values
+    zz = [I.zone_of(x) for x in d]
+    blocked, ex = set(zones.get("blocked") or []), zones.get("exempt") or {}
+    return pd.Series([z not in blocked or f"{s}|{k}" in (ex.get(z) or {}) for z, s, k in zip(zz, t["strategy"], t["tier"])], index=t.index)
+
+
 def apply_zones(g: pd.DataFrame, ind: dict, P: dict) -> tuple[pd.DataFrame, dict]:
     """Danger zones. A+ results are split by where Bitcoin sits against its 200-day average; a zone where the A+ book
     wins under 58% with no real average gain, on enough trades and days, in training AND on unseen data, is blocked:
@@ -587,13 +599,15 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         core_all = tier_of(allt, "core")
         honest = apply_grades(core_all, grade_table(core_all, P["split"], G, train_only=True))
         ho = bt.done(honest[(honest["grade"] == "A+") & (honest["signal_date"] >= pd.Timestamp(P["split"]))])
-        grading["honest_check"] = {"what": "Core list: A+ cells chosen from the training years only, measured on unseen data", **bt.stats(ho)}
+        grading["honest_check"] = {"what": "Core list: A+ cells chosen from the training years only, measured on unseen data", **bt.stats(ho),
+                                   "served": bt.stats(ho[unblocked(ho, ind, zones)]) if len(ho) else {"trades": 0}}
         P["odds_map"] = grading["odds_map"] = odds_map(core_all, P["split"], G)
         wide_all, wcut = tier_of(allt, "wide"), pd.Timestamp(WIDE_SPLIT)
         if len(wide_all):
             hw = apply_grades(wide_all, table, grade_table_wide(wide_all[wide_all["signal_date"] < wcut], table, G))
             hwo = bt.done(hw[(hw["grade"] == "A+") & (hw["signal_date"] >= wcut)])
-            grading["honest_check_wide"] = {"what": f"Wider list: A+ cells chosen from its trades before {WIDE_SPLIT[:4]} only, measured on {WIDE_SPLIT[:4]} to now", **bt.stats(hwo)}
+            grading["honest_check_wide"] = {"what": f"Wider list: A+ cells chosen from its trades before {WIDE_SPLIT[:4]} only, measured on {WIDE_SPLIT[:4]} to now", **bt.stats(hwo),
+                                            "served": bt.stats(hwo[unblocked(hwo, ind, zones)]) if len(hwo) else {"trades": 0}}
         grading["all_enabled"] = bt.stats(done_g)
         rk = P["risk"]
         cutp = pd.Timestamp(P["split"])
