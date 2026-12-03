@@ -265,10 +265,19 @@ def main():
     assert len(dg["principles"]) == 1 and [i["n"] for i in dg["lessons"]] == [4, 5]          # consolidated lessons give way to their principle
     ar = RS.archive(lt, w / "ar", "2026-12-20")
     assert ar["archived"] == 2 and ar["archive_docs"] == ["_archive-2026-11"] and ar["deletes"] == 3, ar      # the watch idea is 40 days old (90 needed), the candidate is never archived
-    for wr in json.loads((w / "ar" / "writes.json").read_text()):
+    # nothing is lost (4 Dec 2026): the complete original of every document on the delete list is in a vault document,
+    # written before the archive line, and reads back exactly; until then only the archive line would have been kept
+    from engine import vault as VA
+    wr_ar = json.loads((w / "ar" / "writes.json").read_text())
+    assert ar["lossless"] is True and ar["vault_docs"] == ["research-2026-11-20261220-01"] and [x["collection"] for x in wr_ar] == ["vault", "research"], (ar, wr_ar)
+    for wr in wr_ar:
+        (lt / wr["collection"]).mkdir(exist_ok=True)
         shutil.copy(wr["file_path"], lt / wr["collection"] / f"{wr['doc_id']}.json")
     for d in json.loads((w / "ar" / "deletes.json").read_text()):
-        (lt / d["collection"] / f"{d['doc_id']}.json").unlink()
+        f10 = lt / d["collection"] / f"{d['doc_id']}.json"
+        assert VA.read(lt, f"{d['collection']}/{d['doc_id']}") == json.loads(f10.read_text()), d
+        f10.unlink()
+    assert VA.read(lt, "research/R_OLD_REJECT")["verdict"] == "rejected" and VA.read(lt, "research/R_NOT_THERE") is None
     after = PF.load_state(lt)
     assert after["research"]["R_OLD_REJECT"]["archived"] and after["research"]["R_OLD_REJECT"]["signature"] == "sig-R_OLD_REJECT" and "R_OLD_CANDIDATE" in after["research"]
     assert RS.digest(after, w / "dg3", "2026-12-20")["tested"]["count"] == dg["tested"]["count"]              # every idea is still known
@@ -293,8 +302,25 @@ def main():
         (lt / "journal" / f"{did}.json").write_text(json.dumps({"id": did, "date": date, "notes": "What the day decided.", "lessons": ["kept"], "regime": {"x": "y" * 4000},
                                                                "research": [{"id": "R_X", "label": "X", "verdict": "rejected", "summary": "z" * 900}], "insights": [str(k) for k in range(9)]}))
     (lt / "learning" / "capacity_log.json").write_text(json.dumps({"id": "capacity_log", "items": [{"date": "2026-12-01", "documents": 1000, "bytes": 5_000_000}]}))
+    long10 = [{"date": str((pd.Timestamp("2015-01-05") + pd.Timedelta(weeks=k)).date()), "documents": 10 + k, "bytes": 1000 * k} for k in range(600)]
+    assert len(MT.database({"learning": {"capacity_log": {"id": "capacity_log", "items": long10}}}, pd.Timestamp("2027-03-01"), 4000, 17_000_000, 25000, 100_000_000)[0]["items"]) == 601      # every week is kept
     wk = MT.run(w / "data", lt, w / "wk", today="2027-03-01", usage={"docs": 4000, "bytes": 17_000_000, "max_docs": 25000, "max_bytes": 100_000_000})
-    assert "monthly" not in wk and wk["journal_archive"] == {"archived": 2, "archive_docs": ["_archive-2026-11"]}, wk["journal_archive"]      # the recent day and the monthly report stay
+    assert "monthly" not in wk and wk["journal_archive"] == {"archived": 2, "archive_docs": ["_archive-2026-11"], "vault_docs": ["journal-2026-11-20270301-01"]}, wk["journal_archive"]      # the recent day and the monthly report stay
+    # the complete journals are in the vault (the archive entry is only the short form), confirmed before any delete
+    vj = json.loads((w / "wk" / "docs" / "vault" / "journal-2026-11-20270301-01.json").read_text())
+    full10 = {i: d for _, i, d in VA.unpack(vj)}
+    assert set(full10) == {"2026-11-20", "2026-11-20-calibration"} and full10["2026-11-20"]["regime"] == {"x": "y" * 4000} and len(full10["2026-11-20"]["insights"]) == 9 and len(full10["2026-11-20"]["research"][0]["summary"]) == 900
+    assert wk["lossless"] is True and wk["confirm_before_deleting"][0].startswith("vault/") and "vault/journal-2026-11-20270301-01" in wk["confirm_before_deleting"]
+    held10 = {h for x in json.loads((w / "wk" / "writes.json").read_text()) if x["collection"] == "vault" for h in json.loads(pathlib.Path(x["file_path"]).read_text())["holds"]}
+    assert all(f"{d['collection']}/{d['doc_id']}" in held10 for d in json.loads((w / "wk" / "deletes.json").read_text()))          # no delete without its original in the vault
+    try:
+        VA.unpack({**vj, "sha256": "0" * 64}); raise SystemExit("a vault document that fails its checksum must be refused")
+    except ValueError:
+        pass
+    rng10 = np.random.default_rng(10)                       # numbers that do not compress, so the split into several documents is exercised
+    many10 = [("journal", f"d{k}", {"id": f"d{k}", "numbers": rng10.integers(0, 1 << 60, 800).tolist()}) for k in range(60)]
+    packed10 = VA.pack("journal", "2030-01", "20300201", many10, "2030-02-01T00:00:00Z", max_kb=60)
+    assert len(packed10) > 1 and all(len(d["data"]) <= 60 * 1024 for _, _, d in packed10) and [x for _, _, d in packed10 for x in VA.unpack(d)] == many10
     ja = json.loads((w / "wk" / "docs" / "journal" / "_archive-2026-11.json").read_text())
     assert ja["archive"] and len(ja["items"]) == 2 and ja["items"][0]["notes"] and "regime" not in ja["items"][0] and len(ja["items"][0]["insights"]) == 4 and len(ja["items"][0]["research"][0]["summary"]) == 200
     assert {d["doc_id"] for d in json.loads((w / "wk" / "deletes.json").read_text()) if d["collection"] == "journal"} == {"2026-11-20", "2026-11-20-calibration"}
@@ -817,6 +843,30 @@ def main():
     assert (MN.book_mask(ind, {**allA32, "breadth": {"min_coins": 1, "exempt": {}}}) == widen32(raw32)).all()
     calm32 = MN.book_mask(ind, {**allA32, "grading": {**P32["grading"], "min_atr_pct": 0.08}})
     assert (calm32 == widen32(raw32 & (np.asarray(ind["atr_pct"].values, dtype=float) >= 0.08))).all()                  # calm coins are not sent
+    # 34. grade-A top-ups (4 Dec 2026): the nightly test measures exactly what the scanner would send (never a setup a
+    # serve rule holds back, never a ticket that cannot pay for its stop, never a calm coin) and takes the passing rule
+    # with the highest win rate, then the larger average trade; before, it took the lowest passing floor and counted
+    # held-back A+ setups as its first candidates
+    rng34 = np.random.default_rng(34)
+    rows34 = []
+    for k, d in enumerate(pd.bdate_range("2024-01-01", periods=160)):
+        base34 = {"signal_date": d, "grade": "A", "filled": True, "reason": "target", "strategy": "S34", "tier": "core", "be": 0.55, "atr_pct": 0.12, "held_back": False, "r_mult": 0.1, "held": 3}
+        if k % 4:                                                                               # three days in four: a good grade-A setup
+            rows34.append({**base34, "ticker": "GOOD", "p": 0.70, "score": 75.0, "ret": 0.04 if rng34.random() < 0.85 else -0.05})
+        rows34.append({**base34, "ticker": "LOW", "p": 0.60, "score": 64.0, "ret": 0.04 if rng34.random() < 0.40 else -0.05})
+        rows34.append({**base34, "ticker": "HELD", "p": 0.80, "score": 90.0, "ret": -0.06, "held_back": True})          # A+ by its record, held back by a rule
+        rows34.append({**base34, "ticker": "NOPAY", "p": 0.69, "score": 74.0, "ret": -0.06, "be": 0.88})           # cannot pay for its stop
+        rows34.append({**base34, "ticker": "CALM", "p": 0.69, "score": 74.5, "ret": -0.06, "atr_pct": 0.05})       # a calm coin
+    g34 = pd.DataFrame(rows34)
+    G34 = S.DEFAULT_PARAMS["grading"]
+    ok34 = CAL.topup_ok(g34, 0.58, G34)
+    assert set(g34.loc[ok34, "ticker"]) == {"GOOD", "LOW"} and set(g34.loc[CAL.topup_ok(g34, 0.62, G34), "ticker"]) == {"GOOD"}
+    tu34 = CAL.calibrate_topups(g34, "2024-01-01", 5, G34)
+    by34 = {r["floor"]: r for r in tu34["tried"]}
+    assert tu34["ok"] and by34[0.58]["passed"] and by34[0.62]["passed"] and by34[0.62]["win_rate"] > by34[0.58]["win_rate"], tu34["tried"]
+    assert tu34["floor"] == 0.62 and tu34["win_rate"] == by34[0.62]["win_rate"], tu34          # win rate first: not the lowest passing floor
+    lose34 = CAL.calibrate_topups(g34.assign(ret=-0.02), "2024-01-01", 5, G34)
+    assert lose34["ok"] is False and "best won" in lose34["note"]
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})

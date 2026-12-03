@@ -33,7 +33,7 @@ The record grows every day. Three layers keep it usable without ever dropping an
 
 **Lessons.** Every lasting conclusion goes into the lessons registry (`learning/lessons`), which is never trimmed. When 25 lessons have gathered, or at the start of a month, the maintenance run consolidates them into principles (`learning/principles`): one or two sentences each, naming the lessons they stand on. The engine refuses a consolidation that leaves any lesson out. A research run reads all principles, every lesson not yet consolidated, and the last 30 days of lessons. The full registry with its evidence is written beside it to search.
 
-**Research.** Every idea tested gets a document. Rejected and redundant ideas are packed into a monthly archive document 14 days after their test (watch ideas after 90 days; candidates and live strategies never). An archived idea keeps its id, label, family, verdict, summary, date and rule signature, so the duplicate check and the digest still know it. A research run sees every open idea, the last 21 days one by one, and counts by family for everything older, with the full list on file.
+**Research.** Every idea tested gets a document. Rejected and redundant ideas are packed into a monthly archive document 14 days after their test (watch ideas after 90 days; candidates and live strategies never). An archived idea keeps its id, label, family, verdict, summary, date and rule signature, so the duplicate check and the digest still know it. The complete original (the idea's whole document with its rule and every result) goes into the vault first (`engine/vault.py`, since 4 Dec 2026), so nothing about an old idea is ever lost. A research run sees every open idea, the last 21 days one by one, and counts by family for everything older, with the full list on file.
 
 **Performance.** Three records, each kept for good:
 
@@ -45,7 +45,7 @@ The record grows every day. Three layers keep it usable without ever dropping an
 
 ## 4. Storage and memory: no cap on what the desk can learn
 
-Every store has a limit somewhere. The rule is the same for all of them: nothing is ever deleted until a copy is saved somewhere else and read back, and the daily runs read fixed-size layers (principles, digests, indexes, monthly summaries) rather than raw history, so the desk keeps using everything it has learned however large the history grows.
+Every store has a limit somewhere. The rule is the same for all of them: nothing is ever deleted until its complete original (never only a summary) is saved somewhere else and read back, and the daily runs read fixed-size layers (principles, digests, indexes, monthly summaries) rather than raw history, so the desk keeps using everything it has learned however large the history grows.
 
 **Measured growth (2 Dec 2026).** 29 Nov: 309 of 25,000 documents, 1.72 MB of 100 MB. 2 Dec: 425 documents, 2.34 MB. About 41 documents and 0.22 MB a day since research went to two runs a day with up to 12 ideas each. My first estimate (6 to 9 MB a year) was about ten times too low. At this pace, with no further steps, storage reaches 100 MB in about 15 months and documents reach 25,000 in about 20 months. The steps below keep the live database small for good; the weekly maintenance run logs the whole database (`learning/capacity_log`), works out the months left, and alerts the phone at 50% full or under 12 months of runway.
 
@@ -59,8 +59,9 @@ Every store has a limit somewhere. The rule is the same for all of them: nothing
 | By 16 Dec | Index of every idea ever tested | Compact parts of about 1,000 entries (id, rule signature, verdict, family, key numbers). The duplicate check, the research digest and the tuner read it, so no idea is ever re-tested by accident and every verdict keeps steering research after its full record moves to cold storage |
 | By 31 Dec | Cold storage | A second artifact, Crypto Swing Desk Archive, with its own database (another 100 MB and 25,000 documents). The weekly maintenance run moves archive documents older than three months there: copy, read back and compare, and only then delete from the live database. A catalogue in the live database says where every month lives, and any run can open an archived month. When an archive database passes 70% a new one is opened, so there is no end date |
 | Running | Lessons into principles | Monthly consolidation (at most 120 principles); every run reads all principles plus the lessons since. The registry is stored in parts (since 3 Dec), so it is never trimmed to fit |
-| Running | Research archive | Rejected and redundant ideas packed into monthly archive documents after 14 days, watch-list ideas after 90 |
-| Running | Journals and scans | Daily journals packed after 90 days into monthly archives that keep every decision, lesson and verdict; monthly reports kept whole; every scan kept since the 3 Dec task update (before it, the newest 200) |
+| Since 4 Dec | The vault | Before any document is packed away, its complete original is written, compressed and checksummed, into a vault document (`engine/vault.py`, collection `vault`, written once, never changed). The maintenance task deletes nothing unless the engine reports that every document on the delete list is whole in the vault and those vault documents are confirmed saved. Until 4 Dec the archive line would have been the only copy; nothing had been archived yet |
+| Running | Research archive | Rejected and redundant ideas packed into monthly archive documents after 14 days, watch-list ideas after 90; complete originals in the vault first |
+| Running | Journals and scans | Daily journals packed after 90 days into monthly archives that keep every decision, lesson and verdict, the complete journal in the vault first; monthly reports kept whole; every scan kept since the 3 Dec task update (before it, the newest 200) |
 | When the graded record passes 200 KB | Graded alerts | Alerts older than 12 months folded into counts by strategy, condition and grade (the record of every alert's result is kept in the counts and in the archive) |
 | Each January | Project documents | Journal months older than 12 folded into one yearly summary; the Performance document keeps every month |
 
@@ -109,12 +110,15 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 9. Results are reported as the account would have had them: the account replay's win rate beside the win rate of all A+ setups, and what an A+ trade earns for each unit risked.
 10. A tool that searches for ideas measures against the same book as the test that judges them (setups the book actually sends).
 11. Two sessions change the desk: `git fetch`, read `docs/ROADMAP.md` and `learning/desk_checkin` before building; push before publishing. Task prompts can only be changed in a turn that answers the user, so they are synced in that turn, all of them.
+12. Nothing is deleted from any store unless its complete original is in the vault and confirmed saved; a summary is never the only copy. Study data, test results and rehearsal books are committed to `research_notes/` in the same sitting as the study. A limit found anywhere gets a roadmap item with a date before it can bind (roadmap item 22 lists the ones that remain).
+13. Win rate first, profits second, for A+ setups and grade-A top-ups alike. Top-ups are sent only if the nightly fair test (cells graded on the earlier years only, measured on the later ones, exactly what the scanner would send) finds a rule that wins 62%+ with a profit; the passing rule with the highest win rate is taken.
+14. Every check-in follows the checklist at the top of `docs/ROADMAP.md`: read the day, act on what did not work, lean on what worked, check the stores, record.
 
 ## 8. Where everything lives
 
 - **Code:** GitHub `aznh0pe/crypto-swing-desk` (branch `main`); prices on `data`, hourly history on `data-hourly`.
 - **Engine the runs use:** published with the dashboard (`engine/*.py.txt`, fingerprint in every scan).
-- **Records:** dashboard database: `trades`, `ledger`, `alerts`, `scans` (all kept), `journal` and `research` (each with `_archive-YYYY-MM` documents), `research_results`, `learning` (`lessons`, `principles`, `stats`, `adjust`, `capacity_log`, `desk_lessons`, `desk_checkin`), `strategy` (`params`, `backtest`; with `learning/lessons` each stored as a main document plus `~` part documents, `engine/book.py`).
+- **Records:** dashboard database: `trades`, `ledger`, `alerts`, `scans` (all kept), `journal` and `research` (each with `_archive-YYYY-MM` documents), `research_results`, `learning` (`lessons`, `principles`, `stats`, `adjust`, `capacity_log`, `desk_lessons`, `desk_checkin`), `strategy` (`params`, `backtest`; with `learning/lessons` each stored as a main document plus `~` part documents, `engine/book.py`), `vault` (complete originals of everything packed away, `engine/vault.py`). Study data: `research_notes/` in the repo. Hourly prices: each refresh of `data-hourly` is first pinned as a branch `archive/hourly-YYYY-MM-DD`.
 - **Project docs:** this plan, Mistakes and Standing Rules, Journal by month, Performance by month, Playbook.
 
 ## 9. Roadmap

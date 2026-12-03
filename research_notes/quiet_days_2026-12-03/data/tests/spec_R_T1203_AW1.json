@@ -1,0 +1,32 @@
+{
+ "id": "R_T1203_AW1",
+ "label": "R_T1203_AW1",
+ "family": "Own design (hunt rehearsal)",
+ "universe": "all",
+ "conditions": [
+  "is_core > 0.5",
+  "is_major > 0.5",
+  "close <= min7c",
+  "alt_ret7 <= -0.12"
+ ],
+ "entry": {
+  "kind": "limit_next",
+  "price": "close"
+ },
+ "exit": "sma5",
+ "target": {
+  "atr": 2.5
+ },
+ "stop": {
+  "atr": 2.5
+ },
+ "max_hold": 6,
+ "valid_days": 1,
+ "params": {},
+ "grid": {},
+ "about": "rehearsal of the research test on 3 Dec 2026",
+ "source": {
+  "title": "Crypto Swing Desk own design, found by the hunt (2026-12-03)",
+  "url": "https://github.com/aznh0pe/crypto-swing-desk"
+ }
+}

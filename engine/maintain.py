@@ -155,12 +155,14 @@ JOURNAL_FIELDS = ["id", "date", "created_at", "market_label", "market_condition"
 
 def archive_journal(st: dict, out: pathlib.Path, now: pd.Timestamp) -> dict:
     """Daily journals older than JOURNAL_KEEP_DAYS are packed into monthly archive documents (journal/_archive-YYYY-MM).
-    What a day decided and learned is kept in full (notes, improvement, lessons, promotion, changes, issues, each
-    research verdict, the first insights); the blocks any run can recompute from prices and alerts are dropped.
-    Monthly reports are never archived."""
+    The archive entry is the short form every run reads (notes, improvement, lessons, promotion, changes, issues, each
+    research verdict, the first insights). The complete journal document goes into vault documents first
+    (engine/vault.py, 4 Dec 2026: until then only the short form would have been kept), and only a journal the vault
+    holds is listed for deletion. Monthly reports are never archived."""
+    from . import vault
     cut = now - pd.Timedelta(days=JOURNAL_KEEP_DAYS)
     live = {k: j for k, j in st["journal"].items() if not j.get("archive")}
-    months, moved = {}, []
+    months, moved, originals = {}, [], {}
     for j in st["journal"].values():
         if j.get("archive"):
             months.setdefault(str(j.get("month")), []).extend(j.get("items") or [])
@@ -173,6 +175,7 @@ def archive_journal(st: dict, out: pathlib.Path, now: pd.Timestamp) -> dict:
         e["research"] = [x if isinstance(x, str) else {"id": x.get("id"), "label": x.get("label"), "verdict": x.get("verdict"), "summary": str(x.get("summary") or "")[:200]} for x in (j.get("research") or [])]
         months.setdefault(day[:7], []).append(e)
         moved.append((k, day[:7]))
+        originals.setdefault(day[:7], []).append(("journal", k, j))
     docs = []
     for m in sorted({m for _, m in moved}):
         items = sorted({i["id"]: i for i in months[m]}.values(), key=lambda i: (str(i.get("date")), str(i["id"])))
@@ -180,7 +183,11 @@ def archive_journal(st: dict, out: pathlib.Path, now: pd.Timestamp) -> dict:
             did = f"_archive-{m}" + (f"-{c // JOURNAL_CHUNK + 1}" if c else "")
             part = items[c:c + JOURNAL_CHUNK]
             docs.append(("journal", did, {"id": did, "archive": True, "month": m, "date": str(part[-1].get("date"))[:10], "market_label": f"Archive, {m}", "items": part, "count": len(part), "updated_at": C.now_iso()}))
-    return {"docs": docs, "deletes": [{"collection": "journal", "doc_id": k} for k, _ in moved], "archived": len(moved), "archive_docs": [d[1] for d in docs]}
+    stamp = str(now.date()).replace("-", "")
+    vdocs = [v for m in sorted(originals) for v in vault.pack("journal", m, stamp, originals[m], C.now_iso())]
+    safe = vault.held(vdocs)
+    return {"docs": vdocs + docs, "deletes": [{"collection": "journal", "doc_id": k} for k, _ in moved if f"journal/{k}" in safe], "archived": len(moved),
+            "archive_docs": [d[1] for d in docs], "vault_docs": [d[1] for d in vdocs]}
 
 
 def database(st: dict, now: pd.Timestamp, docs_n=None, bytes_n=None, max_docs=None, max_bytes=None, estimated: bool = False) -> tuple:
@@ -190,7 +197,7 @@ def database(st: dict, now: pd.Timestamp, docs_n=None, bytes_n=None, max_docs=No
     if docs_n is None or bytes_n is None:
         return None, {"known": False, "note": "The run could not read the database's usage this week."}
     items.append({"date": str(now.date()), "documents": int(docs_n), "bytes": int(bytes_n), **({"estimated": True} if estimated else {})})
-    items = sorted(items, key=lambda i: i["date"])[-520:]
+    items = sorted(items, key=lambda i: i["date"])              # every week is kept: about 8 KB a year
     log.update({"id": "capacity_log", "items": items, "max_documents": max_docs, "max_bytes": max_bytes, "updated_at": C.now_iso()})
     res = {"known": True, "documents": int(docs_n), "bytes": int(bytes_n), "max_documents": max_docs, "max_bytes": max_bytes, "warnings": []}
     base = next((i for i in items if pd.Timestamp(i["date"]) >= now - pd.Timedelta(days=92)), items[0])
@@ -232,7 +239,7 @@ def run(data_dir, state_dir, out_dir, today: str | None = None, usage: dict | No
     # 2. pack old daily journals
     ja = archive_journal(st, out, now)
     docs += ja["docs"]
-    res["journal_archive"] = {k: ja[k] for k in ("archived", "archive_docs")}
+    res["journal_archive"] = {k: ja[k] for k in ("archived", "archive_docs", "vault_docs")}
     # 3. pack old research
     arch = R.archive(state_dir, out / "archive", str(now.date()))
     res["archive"] = arch
@@ -253,7 +260,13 @@ def run(data_dir, state_dir, out_dir, today: str | None = None, usage: dict | No
     (out / "writes.json").write_text(json.dumps(writes, indent=1))
     res["writes"] = len(writes)
     res["deletes"] = arch["deletes"] + len(ja["deletes"])
-    res["confirm_before_deleting"] = [f"research/{d}" for d in arch["archive_docs"]] + [f"journal/{d}" for d in ja["archive_docs"]]
+    res["confirm_before_deleting"] = ([f"vault/{d}" for d in arch.get("vault_docs", []) + ja["vault_docs"]]
+                                      + [f"research/{d}" for d in arch["archive_docs"]] + [f"journal/{d}" for d in ja["archive_docs"]])
+    # Nothing is ever lost: a document may be deleted only after its complete original is in a vault document that the
+    # run has confirmed saved. "lossless" tells the run that this engine works that way; a run on an engine that does
+    # not say so deletes nothing.
+    res["lossless"] = True
+    res["vault"] = {"documents": len(arch.get("vault_docs", [])) + len(ja["vault_docs"]), "holds": res["deletes"]}
     (out / "maintain.json").write_text(json.dumps(res, indent=1))
     return res
 

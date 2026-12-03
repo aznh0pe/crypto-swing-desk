@@ -26,7 +26,7 @@ from . import rules, strategies as S
 SPECIALIST = {"train_win": 0.62, "train_pf": 1.30, "train_n": 30, "oos_win": 0.58, "oos_pf": 1.10, "oos_n": 12}
 WEAK = {"win": 0.50, "train_n": 30, "oos_n": 10}
 WIDE_SPLIT = "2025-01-01"     # the wider list has little history before 2023: its own check splits its record here
-TOPUP = {"floors": (0.58, 0.60, 0.62, 0.64), "win": 0.62, "avg": 0.004, "pf": 1.25, "min_trades": 40}
+TOPUP = {"floors": (0.58, 0.60, 0.62, 0.64, 0.66, 0.68, 0.70), "win": 0.62, "avg": 0.004, "pf": 1.25, "min_trades": 40}
 DV_BANDS = [(75_000, 100_000, "$75-100K"), (100_000, 150_000, "$100-150K"), (150_000, 250_000, "$150-250K"), (250_000, 500_000, "$250-500K"),
             (500_000, 2_000_000, "$0.5-2M"), (2_000_000, 1e15, "core $2M+")]
 FLOORS = [75_000, 100_000, 150_000, 250_000, 500_000]      # the liquidity floors the weekly probe may move between, one step at a time
@@ -610,10 +610,28 @@ def pace_report(g: pd.DataFrame, since: str, min_week: int) -> dict:
             "days_with_setups_pct": round(100 * days / max(1, (g["signal_date"].max() - pd.Timestamp(since)).days), 1)}
 
 
-def simulate_topups(g: pd.DataFrame, floor: float, min_week: int, since: str) -> tuple[pd.DataFrame, pd.Series]:
+def topup_ok(d: pd.DataFrame, floor: float, G: dict | None = None) -> pd.Series:
+    """Which setups may be sent as a top-up: grade A on its own record with win odds at or above the floor. Never a
+    setup that a serve rule holds back (a danger zone, the payoff rule, the calm-coin rule, the quiet-day rule: those
+    were judged and found without an edge), never a ticket that cannot pay for its own stop, never a calm coin. The
+    scanner applies the same tests (scan: topups), so the nightly test measures exactly what would be sent. Until
+    4 Dec 2026 the test counted held-back A+ setups as its first candidates and checked neither payoff nor range."""
+    ok = (d["grade"] == "A") & (d["p"] >= floor)
+    if "held_back" in d:                               # ("held" is the trade's days held)
+        ok &= ~d["held_back"].fillna(False).astype(bool)
+    if "be" in d:
+        ok &= ~(d["p"] < d["be"])                       # the win odds must clear the ticket's breakeven, as for A+
+    floor_atr = float((G or {}).get("min_atr_pct") or 0)
+    if floor_atr and "atr_pct" in d:
+        ok &= ~(d["atr_pct"].astype(float) < floor_atr)
+    return ok
+
+
+def simulate_topups(g: pd.DataFrame, floor: float, min_week: int, since: str, G: dict | None = None) -> tuple[pd.DataFrame, pd.Series]:
     """Replays the weekly pace rule day by day: every A+ setup counts first; when the week is behind its pace
-    (one more setup each day Monday to Friday, up to min_week), the best-scored grade-A setups with win odds
-    at or above `floor` are added. Returns (the top-ups sent, setups per week)."""
+    (one more setup each day Monday to Friday, up to min_week), the best-scored grade-A setups that pass topup_ok
+    are added (the score is led by the win odds, so the highest win odds go first). Returns (the top-ups sent,
+    setups per week)."""
     s = one_per_coin(g[g["signal_date"] >= pd.Timestamp(since)])
     picks, counts = [], {}
     for day, d in s.groupby("signal_date", sort=True):
@@ -621,7 +639,7 @@ def simulate_topups(g: pd.DataFrame, floor: float, min_week: int, since: str) ->
         na = int((d["grade"] == "A+").sum())
         so_far = counts.get(wk, 0)
         need = max(0, min(min_week, day.dayofweek + 1) - so_far - na)
-        tu = d[(d["grade"] == "A") & (d["p"] >= floor)].sort_values("score", ascending=False).head(need) if need else d.iloc[0:0]
+        tu = d[topup_ok(d, floor, G)].sort_values("score", ascending=False).head(need) if need else d.iloc[0:0]
         counts[wk] = so_far + na + len(tu)
         if len(tu):
             picks.append(tu)
@@ -630,11 +648,13 @@ def simulate_topups(g: pd.DataFrame, floor: float, min_week: int, since: str) ->
     return (pd.concat(picks) if picks else s.iloc[0:0]), wkc
 
 
-def calibrate_topups(g: pd.DataFrame, since: str, min_week: int) -> dict:
-    """The weekly top-up rule: the lowest win-odds floor whose top-ups still won on unseen data. Off when none does."""
+def calibrate_topups(g: pd.DataFrame, since: str, min_week: int, G: dict | None = None) -> dict:
+    """The weekly top-up rule: among the win-odds floors whose top-ups passed the test on unseen data, the one with
+    the highest win rate, then the larger average trade (win rate first, profits second: the owner's standing order;
+    until 4 Dec 2026 the lowest passing floor was taken, which favoured the number of top-ups). Off when none passes."""
     best, tried = None, []
     for floor in TOPUP["floors"]:
-        tu, wk = simulate_topups(g, floor, min_week, since)
+        tu, wk = simulate_topups(g, floor, min_week, since, G)
         st = bt.stats(tu) if len(tu) else {"trades": 0}
         row = {"floor": floor, "trades": st.get("trades", 0), "win_rate": st.get("win_rate"), "avg_ret": st.get("avg_ret"), "profit_factor": st.get("profit_factor"),
                "day_win_rate": st.get("day_win_rate"), "weeks_at_min": round(float((wk >= min_week).mean()), 3) if len(wk) else 0.0,
@@ -642,11 +662,14 @@ def calibrate_topups(g: pd.DataFrame, since: str, min_week: int) -> dict:
         tried.append(row)
         ok = (row["trades"] >= TOPUP["min_trades"] and (row["win_rate"] or 0) >= TOPUP["win"] and (row["avg_ret"] or 0) >= TOPUP["avg"]
               and (row["profit_factor"] or 0) >= TOPUP["pf"] and (row["day_win_rate"] or 0) >= 0.55)
-        if ok and best is None:
+        row["passed"] = bool(ok)
+        if ok and (best is None or (row["win_rate"], row["avg_ret"]) > (best["win_rate"], best["avg_ret"])):
             best = row
     if best is None:
         return {"ok": False, "min_week": min_week, "tried": tried,
-                "note": f"Top-ups are off: no grade-A rule won {100 * TOPUP['win']:.0f}%+ with a +{100 * TOPUP['avg']:.1f}% average trade on unseen data. The weekly pace is served by A+ setups only."}
+                "note": (f"Top-ups are off: no grade-A rule won {100 * TOPUP['win']:.0f}%+ with a +{100 * TOPUP['avg']:.1f}% average trade on unseen data"
+                         + (f" (the best won {100 * max((r['win_rate'] or 0) for r in tried):.0f}% of its top-ups)" if any(r["trades"] for r in tried) else "")
+                         + ". The weekly pace is served by A+ setups only.")}
     return {"ok": True, "min_week": min_week, **best, "tried": tried,
             "note": (f"When a week is behind its pace (one setup a day Monday to Friday, {min_week} a week), the best grade-A setups with win odds of "
                      f"{100 * best['floor']:.0f}%+ are sent as top-ups. On unseen data they won {100 * best['win_rate']:.0f}% of {best['trades']} "
@@ -745,7 +768,9 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
     pace, universe = {}, {}
     if len(allt):
         P["confluence_groups"] = {k: v for k, v in nested_groups(allt).items() if k != v}
-        g, zones = apply_zones(add_confluence(apply_grades(allt, table, table_w), P["confluence_groups"]), ind, P)
+        g0 = add_confluence(apply_grades(allt, table, table_w), P["confluence_groups"])
+        was_aplus = g0["grade"] == "A+"
+        g, zones = apply_zones(g0, ind, P)
         P["zones"] = zones
         # The payoff rule comes after the zones on purpose (see payoff_grades): cells that win often but cannot clear
         # their own tickets' breakeven drop to A in the saved tables and in every figure below.
@@ -759,6 +784,7 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         g, breadth = apply_breadth(g, P)                 # the quiet-day rule, last of the serve rules
         breadth.pop("_coins", None)
         P["breadth"] = {k: breadth.get(k) for k in ("min_coins", "exempt", "rule")}
+        g["held_back"] = was_aplus.reindex(g.index).fillna(False) & (g["grade"] != "A+")      # A+ by its record, held back by a zone or a serve rule
         done_g = bt.done(g)
         ap = done_g[done_g["grade"] == "A+"]
         grading["aplus"] = {**bt.stats(ap), "by_year": bt.yearly(ap), "by_condition": bt.by_condition(ap)}
@@ -779,11 +805,13 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         P["confluence"] = grading["confluence"]
         core_all = tier_of(allt, "core")
         honest = apply_grades(core_all, payoff_grades(grade_table(core_all, P["split"], G, train_only=True)))
+        honest["was_aplus"] = honest["grade"] == "A+"
         honest.loc[(honest["grade"] == "A+") & calm_coin(honest, G), "grade"] = "A"
         wide_all, wcut = tier_of(allt, "wide"), pd.Timestamp(WIDE_SPLIT)
         hw = None
         if len(wide_all):
             hw = apply_grades(wide_all, table, payoff_grades(grade_table_wide(wide_all[wide_all["signal_date"] < wcut], table, G)))
+            hw["was_aplus"] = hw["grade"] == "A+"
             hw.loc[(hw["grade"] == "A+") & calm_coin(hw, G), "grade"] = "A"
         # The headline of each honest check stays what it says: cells chosen from the earlier years only, measured on
         # the later ones, with nothing in it that was worked out with the later years in view. The danger zones and the
@@ -819,7 +847,20 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
                              for rp in (1.0, 2.0, 3.0, 5.0)]
         grading["slots"] = [{"slots": n, **bt.portfolio(ap[ap["signal_date"] >= cutp], 1500.0, n, rk["risk_pct"], rk["max_position_pct"])} for n in (4, 6, 8, 12)]
         pace = {"aplus_only": pace_report(g, P["split"], min_week), "last_52_weeks": pace_report(g, str((g["signal_date"].max() - pd.Timedelta(weeks=52)).date()), min_week)}
-        P["topup"] = calibrate_topups(g, P["split"], min_week)
+        # Top-ups are judged the way the honest check judges A+: cells graded on the earlier years only, measured on the
+        # later ones, and only setups the book as it stands would not hold back. Graded with the later years in view (as
+        # until 4 Dec 2026), a grade-A cell is often one that has just failed on them, so the test was stacked against
+        # every top-up rule: 23 to 38% wins on the rehearsal book where the fair test reads 44 to 47% (52 to 57% on the core list alone).
+        fair = []
+        for x, c0 in ((honest, pd.Timestamp(P["split"])), (hw, wcut)):
+            if x is None or not len(x):
+                continue
+            y = x[x["signal_date"] >= c0].copy()
+            y["held_back"] = y["was_aplus"] & ~((y["grade"] == "A+") & served(y))
+            y.loc[y["held_back"], "grade"] = "A"
+            fair.append(y)
+        P["topup"] = calibrate_topups(pd.concat(fair) if fair else g.iloc[0:0], P["split"], min_week, G)
+        P["topup"]["basis"] = "Cells graded on the earlier years only, measured on the later ones (core list from the split, wider list from its own split); setups a zone or a serve rule holds back are never top-ups."
         pace["topup"] = P["topup"]
         universe = universe_report(ap, ind, P)
         if probe:                                    # keep the coin list as wide as the evidence supports, and no wider

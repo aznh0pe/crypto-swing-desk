@@ -188,9 +188,13 @@ ARCHIVE_CHUNK = 400                                                # ideas per a
 
 def archive(state_dir, out_dir, today: str | None = None) -> dict:
     """Pack old rejected, redundant and stale watch ideas into monthly archive documents and list their own documents
-    for deletion. Each keeps its id, label, family, verdict, summary, test date and rule signature, so the duplicate
-    check and the digest still know it. Writes: out/writes.json (archive documents to set, in the research
-    collection) and out/deletes.json (documents to delete AFTER the writes are confirmed saved)."""
+    for deletion. The archive line keeps the idea's id, label, family, verdict, summary, test date and rule signature,
+    so the duplicate check and the digest still know it; the complete original (the idea's whole document with its
+    rule and every result, and its research_results documents) goes into vault documents first (engine/vault.py,
+    4 Dec 2026: until then only the archive line would have been kept). Writes: out/writes.json (vault documents, then
+    archive documents) and out/deletes.json (documents to delete AFTER the writes are confirmed saved; only documents a
+    vault document holds are ever listed)."""
+    from . import vault
     st = load_state(state_dir)
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -205,6 +209,14 @@ def archive(state_dir, out_dir, today: str | None = None) -> dict:
             continue
         move.append({**_idea(k, v, 300), "signature": v.get("signature") or (rules.signature(v["spec"]) if v.get("spec") else None),
                      "own_design": "own design" in str(((v.get("spec") or {}).get("source") or {}).get("title") or "").lower()})
+    ids = {it["id"] for it in move}
+    originals = {}
+    for it in move:
+        originals.setdefault(it["tested_at"][:7], []).append(("research", it["id"], st["research"][it["id"]]))
+        originals[it["tested_at"][:7]] += [("research_results", k, r) for k, r in sorted(st["results"].items()) if r.get("idea") == it["id"]]
+    stamp = str(now.date()).replace("-", "")
+    vdocs = [v for m in sorted(originals) for v in vault.pack("research", m, stamp, originals[m], C.now_iso())]
+    safe = vault.held(vdocs)
     months = {}
     for d in st["research_archives"].values():
         months.setdefault(str(d.get("month")), []).extend(d.get("items") or [])
@@ -216,15 +228,16 @@ def archive(state_dir, out_dir, today: str | None = None) -> dict:
         for c in range(0, len(items), ARCHIVE_CHUNK):
             did = f"_archive-{m}" + (f"-{c // ARCHIVE_CHUNK + 1}" if c else "")
             docs.append(("research", did, {"id": did, "archive": True, "month": m, "items": items[c:c + ARCHIVE_CHUNK], "count": len(items[c:c + ARCHIVE_CHUNK]), "updated_at": C.now_iso()}))
-    ids = {it["id"] for it in move}
     deletes = [{"collection": "research", "doc_id": i} for i in sorted(ids)]
     deletes += [{"collection": "research_results", "doc_id": k} for k, r in sorted(st["results"].items()) if r.get("idea") in ids]
+    deletes = [d for d in deletes if f"{d['collection']}/{d['doc_id']}" in safe]          # never without its complete original in the vault
+    docs = vdocs + docs
     if docs:
         C.write_docs_coll(out, docs)
     else:
         (out / "writes.json").write_text("[]")
     (out / "deletes.json").write_text(json.dumps(deletes, indent=1))
-    res = {"archived": len(move), "archive_docs": [d[1] for d in docs], "deletes": len(deletes), "kept_live": len(st["research"]) - len([1 for v in st["research"].values() if v.get("archived")]) - len(move),
+    res = {"archived": len(move), "archive_docs": [d[1] for d in docs if d[0] == "research"], "vault_docs": [d[1] for d in vdocs], "lossless": True, "deletes": len(deletes), "kept_live": len(st["research"]) - len([1 for v in st["research"].values() if v.get("archived")]) - len(move),
            "archived_total": sum(len(v) for v in months.values())}
     (out / "archive_report.json").write_text(json.dumps(res, indent=1))
     return res

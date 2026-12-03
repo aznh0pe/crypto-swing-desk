@@ -762,8 +762,13 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
             aplus = [e for e in found if e["grade"] == "A+" and e["ticker"] not in live_tickers]
             tu = P.get("topup") or {}
             deficit = max(0, target_now - len(served | {f"{vf.strftime('%Y%m%d')}-{e['ticker']}-{e['strategy']}" for e in aplus}))
+            # A top-up is a grade-A setup on its own record: never one a serve rule holds back, never a ticket that cannot
+            # pay for its own stop, never a calm coin (calibrate.topup_ok is the same test on the record). Best score
+            # first, and the score is led by the win odds.
+            calm_floor = 100 * float((P.get("grading") or {}).get("min_atr_pct") or 0)
             topups = [e for e in found if e["grade"] == "A" and e["ticker"] not in live_tickers and e["win_pct"] >= 100 * float(tu.get("floor") or 1)
-                      and not (e.get("quiet_blocked") or e.get("payoff_blocked") or e.get("calm_blocked") or e.get("zone_blocked"))][:deficit] if tu.get("ok") else []
+                      and not (e.get("quiet_blocked") or e.get("payoff_blocked") or e.get("calm_blocked") or e.get("zone_blocked"))
+                      and e["win_pct"] >= float(e.get("breakeven_pct") or 0) and float(e.get("atr_pct") or 100) >= calm_floor][:deficit] if tu.get("ok") else []
             for e in found:
                 if e["ticker"] in live_tickers or e in aplus or e in topups:
                     continue

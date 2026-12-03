@@ -55,3 +55,18 @@ setups over the last 52 weeks: 35.8% before, 26.4% after. Danger zones unchanged
 The cost is the weekly pace: the setups moved off the list are the ones that came on quiet days. The way back to five
 a week is designs with a quiet-day record of their own, which is why the research test now reports that record
 (`research.quiet_report`) and the hunt lists leads the book does not already trade first (`hunt` output "novel").
+
+## Added the same day: top-ups, and what is kept
+
+8. `topup1.py`: a fair test of grade-A top-ups (cells graded on the training years only, measured on unseen data, core
+   list). Grade-A setups on their own record that pass the payoff and range tests won 67.6% of 667 unseen trades at
+   +4.7% a trade: 83.4% of 229 on days with four or more A+ coins, 59.3% of 437 on days with no A+ setup. Sent as
+   top-ups in weeks behind their pace they won 52 to 57% of 46 to 111 at about break-even. The engine's nightly test,
+   made fair the same day and run on both coin lists (`data/rehearsal_topups_fair`): 44 to 47% of 87 to 100 top-ups at
+   -0.9 to -1.4% a trade. Top-ups stay off. Before the fix the nightly test read 23 to 38% (it graded cells with the
+   unseen years in view) and, earlier still, 46 to 50% (it counted held-back A+ setups as top-ups).
+
+`data/` holds what the study ran on and produced, so nothing depends on this session's files: both hunts
+(`hunt_*_overlap_measure.json.gz`), the seven research tests with their specs (`tests/`), the rehearsal books and
+backtest reports before the quiet-day rule, after it and with the fair top-up test (`rehearsal_*`), and the A+ trades
+the breadth studies read (`aplus_trades_before_quiet_rule.csv.gz`, one row a trade with the coins qualifying that day).
