@@ -731,6 +731,9 @@ def main():
                                    "until another of its growing keys is stored in parts (engine/book.py LAYOUT).")
         if st.get("params"):   # the book as exported, merged from its parts, for the run's before/after comparison
             (out / "params_before.json").write_text(json.dumps(clean(st["params"]), indent=1, default=str))
+            if "strategy/params" in book.STORED_IN_PARTS and (pathlib.Path(a.state) / "strategy").is_dir():
+                # and as the exported strategy/params a run reads when it compares, so that comparison sees the whole book
+                (pathlib.Path(a.state) / "strategy" / "params.json").write_text(json.dumps({**clean(st["params"]), "_parts": {"kind": "maps"}}, default=str))
     P["retired"] = retired
     for sid in [e["id"] for e in extra]:
         if sid in retired:

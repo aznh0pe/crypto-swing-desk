@@ -68,7 +68,7 @@ def load_collection(state_dir, name, merge: bool = True) -> dict:
                         add(json.loads(line))
                     except Exception:
                         pass
-    if merge and any(book.is_main(v["doc"]) or book.is_part(k, v["doc"]) for k, v in out.items()):
+    if merge and any(book.is_main(v["doc"]) or book.is_part(k, v["doc"]) or "_parts" in v["doc"] for k, v in out.items()):
         merged = book.merge({k: v["doc"] for k, v in out.items()}, name)
         out = {k: {"doc": d, "version": out[k]["version"]} for k, d in merged.items()}
     return out

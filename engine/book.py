@@ -18,6 +18,11 @@ write that failed half way. The main document names its parts ("parts": {"ids": 
 so a reader sees either the old record with all of its parts or the new one with all of its own. Readers merge the
 parts (portfolio.load_collection; the dashboard does the same) and refuse a record with a part missing.
 
+A record moves into parts when it is migrated (`repack`) or by itself once it passes SPLIT_AT_KB; until then it is
+written whole, exactly as before. The engine's own files are always whole: out/docs/<collection>/<id>.json is the whole
+record (marked "_parts" when it lives in parts), which is what a run copies into its state between steps, and the
+database writes (parts, then main) are sent from out/db/ by writes.json.
+
 Parts that no main document names any more are deleted by `gc` (the nightly review), once they are GRACE_HOURS old.
 
   python -m engine.book check --state STATE          every record merges, and the size of every document
@@ -43,6 +48,12 @@ TAIL_KB = 100            # the newest entries of a list stay in the main documen
 CHUNK_KB = 90            # ...then the oldest of them move into a new part of about this size
 MAIN_WARN_KB = 150       # a main document over this needs another of its keys moved into parts (learn.capacity warns at 200)
 GRACE_HOURS = 6          # an unnamed part is kept this long, so a write sent in two calls is never cut in half
+SPLIT_AT_KB = 200        # a record not yet stored in parts moves into parts by itself once it passes this (the limit is 256 KB)
+
+# Records this run found stored in parts ("<collection>/<id>" -> what their parts hold), filled by merge() as the state is
+# loaded. A record that was stored in parts is written in parts again; one that was not is written whole until it passes
+# SPLIT_AT_KB, so a desk whose records are still whole keeps writing them exactly as before.
+STORED_IN_PARTS: dict = {}
 
 
 class BookIncomplete(RuntimeError):
@@ -81,7 +92,7 @@ def pack(coll: str, did: str, doc, stamp: str | None = None) -> list:
     if not lay or not isinstance(doc, dict):
         return [(coll, did, doc)]
     stamp, now = stamp or new_stamp(), now_iso()
-    prev = doc.get("_parts") or {}
+    prev = doc.get("_parts") or STORED_IN_PARTS.get(f"{coll}/{did}") or {}
     main = {k: v for k, v in doc.items() if k not in ("parts", "_parts")}
     order = list(main)                       # the record's own key order, restored on merge
     out = []
@@ -140,6 +151,9 @@ def merge(docs: dict, where: str = "") -> dict:
         if did in parts:
             continue
         if not is_main(d):
+            if isinstance(d, dict) and isinstance(d.get("_parts"), dict):   # a whole local copy of a record stored in parts
+                STORED_IN_PARTS[f"{where}/{did}"] = {k: v for k, v in d["_parts"].items() if k in ("ids", "in_parts")}
+                d = {k: v for k, v in d.items() if k != "_parts"}
             out[did] = d
             continue
         pi = d["parts"]
@@ -157,7 +171,7 @@ def merge(docs: dict, where: str = "") -> dict:
             if len(old) != int(pi.get("in_parts") or 0) or len(m[key]) != int(pi.get("count") or 0):
                 raise BookIncomplete(f"{where}/{did}: its parts hold {len(old)} entries and the whole list {len(m[key])}, but it names "
                                      f"{pi.get('in_parts')} and {pi.get('count')}. Export the collection again; never run on a partial record.")
-            m["_parts"] = {"ids": list(pi["ids"]), "in_parts": len(old)}
+            STORED_IN_PARTS[f"{where}/{did}"] = {"ids": list(pi["ids"]), "in_parts": len(old)}
         else:
             got = {k: [] for k in pi.get("keys") or []}
             for p in pi["ids"]:
@@ -174,28 +188,51 @@ def merge(docs: dict, where: str = "") -> dict:
                                          f"Export the collection again; never run on a partial record.")
             if pi.get("order"):
                 m = {**{k: m[k] for k in pi["order"] if k in m}, **{k: v for k, v in m.items() if k not in pi["order"]}}
+            STORED_IN_PARTS[f"{where}/{did}"] = {}
         out[did] = m
     return out
 
 
+def in_parts(coll: str, did: str, doc) -> bool:
+    """Is this record written in parts? Yes when it has a layout and was stored in parts already, or has grown past SPLIT_AT_KB."""
+    return (coll, did) in LAYOUT and isinstance(doc, dict) and (f"{coll}/{did}" in STORED_IN_PARTS or kb(doc) > SPLIT_AT_KB)
+
+
 def write_docs(out, docs: list, clean=None) -> list:
-    """docs = [(collection, doc_id, data)]. Writes every document under out/docs/<collection>/<id>.json, a record with a
-    layout as its parts and then its main document, and the list of writes (in that order) as out/writes.json."""
+    """docs = [(collection, doc_id, data)]. Writes the list of database writes as out/writes.json.
+
+    out/docs/<collection>/<id>.json is always the whole record, as the engine works with it: that is what a run copies
+    into its state before the next step. A record written in parts sends its part documents and then its main document
+    from out/db/<collection>/ (the order of writes.json), and its whole copy under out/docs/ carries a "_parts" marker,
+    so the next step that loads it knows the record lives in parts and which finished parts it already has."""
     out = pathlib.Path(out)
     writes = []
     for coll, did, doc in docs:
         doc = clean(doc) if clean else doc
-        for c2, d2, x in pack(coll, did, doc):
-            f = out / "docs" / c2 / f"{d2}.json"
-            f.parent.mkdir(parents=True, exist_ok=True)
-            f.write_text(json.dumps(x, separators=(",", ":"), default=str))
-            writes.append({"op": "set", "collection": c2, "doc_id": d2, "file_path": str(f.resolve())})
+        f = out / "docs" / coll / f"{did}.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        if not in_parts(coll, did, doc):
+            f.write_text(json.dumps({k: v for k, v in doc.items() if k != "_parts"} if isinstance(doc, dict) else doc, separators=(",", ":"), default=str))
+            writes.append({"op": "set", "collection": coll, "doc_id": did, "file_path": str(f.resolve())})
+            continue
+        packed = pack(coll, did, doc)
+        for c2, d2, x in packed:
+            g = out / "db" / c2 / f"{d2}.json"
+            g.parent.mkdir(parents=True, exist_ok=True)
+            g.write_text(json.dumps(x, separators=(",", ":"), default=str))
+            writes.append({"op": "set", "collection": c2, "doc_id": d2, "file_path": str(g.resolve())})
+        pi = packed[-1][2]["parts"]
+        whole = {k: v for k, v in doc.items() if k != "_parts"}
+        whole["_parts"] = {"kind": pi["kind"], "ids": pi["ids"], "in_parts": pi.get("in_parts", 0)}
+        f.write_text(json.dumps(whole, separators=(",", ":"), default=str))
     (out / "writes.json").write_text(json.dumps(writes, indent=1))
     return writes
 
 
 def largest_kb(coll: str, did: str, doc) -> float:
-    """The largest single document this record is stored as (the size brake's measure since the book is in parts)."""
+    """The largest single document this record would be stored as (the size brake's measure)."""
+    if not in_parts(coll, did, doc):
+        return kb(doc)
     return max(kb(x) for _, _, x in pack(coll, did, doc, stamp="size"))
 
 
@@ -219,6 +256,8 @@ def check(state_dir) -> dict:
                 continue
             m, d = merged[did], raw[did]
             pi = d.get("parts") if is_main(d) else None
+            if not pi and kb(d) > SPLIT_AT_KB:
+                res["problems"].append(f"{c}/{did} is {kb(d):.0f} KB in one document: the next write stores it in parts.")
             res["records"][f"{c}/{did}"] = {"in_parts": bool(pi), "parts": len(pi["ids"]) if pi else 0, "main_kb": round(kb(d), 1),
                                             "largest_part_kb": round(max([kb(raw[p]) for p in (pi or {}).get("ids", [])] or [0]), 1),
                                             "whole_kb": round(kb({k: v for k, v in m.items() if k != "_parts"}), 1),
@@ -271,6 +310,7 @@ def repack(state_dir, out_dir) -> dict:
     for (coll, did) in LAYOUT:
         col = load_collection(state_dir, coll)
         if did in col:
+            STORED_IN_PARTS.setdefault(f"{coll}/{did}", {})
             docs.append((coll, did, col[did]["doc"]))
     writes = write_docs(out_dir, docs)
     return {"writes": len(writes), "records": [f"{c}/{d}" for c, d, _ in docs]}

@@ -574,60 +574,92 @@ def main():
     # 26. records that grow without end are stored in parts (3 Dec 2026, the owner: "handle the limit issue so nothing gets
     # capped"): the strategy book, the backtest report and the lessons registry round-trip exactly (order included), no
     # document passes the part size however large the book grows, finished lesson parts are never rewritten, a partial
-    # record is refused, parts are written before the main document that names them, and old unnamed parts are cleaned up
+    # record is refused, parts are written before the main document that names them, old unnamed parts are cleaned up,
+    # a record still stored whole is written whole (so the desk behaves as before until it is migrated), and the files a
+    # run copies into its state between steps are always the whole record
     from engine import book as BK26
     import engine.lessons as LS26
+    BK26.STORED_IN_PARTS.clear()
     s26 = pathlib.Path(tempfile.mkdtemp())
+
+    def apply26(writes, st):          # what the database holds after a batch of writes
+        for x in writes:
+            if x["op"] == "delete":
+                (st / x["collection"] / f"{x['doc_id']}.json").unlink()
+                continue
+            (st / x["collection"]).mkdir(parents=True, exist_ok=True)
+            shutil.copy(x["file_path"], st / x["collection"] / f"{x['doc_id']}.json")
     big26 = {"rev": 7, "split": "2023-01-01", "zones": {"blocked": ["slide"]},
              "strategies": {f"R_S{i:04d}": {"enabled": i % 3 > 0, "params": {"k": i}} for i in range(900)},
              "custom": {f"R_S{i:04d}": {"spec": {"id": f"R_S{i:04d}", "about": "x" * 900, "conditions": ["rsi2 < 10"]}} for i in range(899, -1, -1)},
              "grade_table": {f"R_S{i:04d}": {"bull_calm": {"p": 0.7, "grade": "A+"}} for i in range(0, 900, 2)}, "grade_table_wide": {}}
-    w26 = BK26.write_docs(s26 / "o1", [("strategy", "params", big26), ("strategy", "backtest", {"strategies": {}, "grading": {"a": 1}}),
+    small26 = {"strategies": {"A": {"label": "a"}}, "grading": {"a": 1}}
+    w26 = BK26.write_docs(s26 / "o1", [("strategy", "params", big26), ("strategy", "backtest", small26),
                                        ("learning", "lessons", {"id": "lessons", "items": [{"n": i + 1, "lesson": "y" * 700} for i in range(600)]})])
-    assert [x["doc_id"] for x in w26].index("params") > max(i for i, x in enumerate(w26) if x["doc_id"].startswith("params~"))   # parts first
+    ids26 = [x["doc_id"] for x in w26]
+    assert ids26.index("params") > max(i for i, d in enumerate(ids26) if d.startswith("params~"))                # parts first
+    assert "backtest" in ids26 and not any(d.startswith("backtest~") for d in ids26)                             # small and never stored in parts: whole, as before
+    assert json.loads((s26 / "o1" / "docs" / "strategy" / "backtest.json").read_text()) == small26
     assert all(BK26.kb(json.loads(pathlib.Path(x["file_path"]).read_text())) <= 256 * 0.6 for x in w26)        # every document far under 256 KB
-    assert BK26.kb(big26) > 900 and json.loads(pathlib.Path(w26[[x["doc_id"] for x in w26].index("params")]["file_path"]).read_text())["parts"]["buckets"] > BK26.MIN_BUCKETS
-    st26 = s26 / "state"
-    for x in w26:
-        (st26 / x["collection"]).mkdir(parents=True, exist_ok=True)
-        shutil.copy(x["file_path"], st26 / x["collection"] / f"{x['doc_id']}.json")
-    S26 = PF.load_state(st26)
+    whole26 = json.loads((s26 / "o1" / "docs" / "strategy" / "params.json").read_text())                       # the run's own copy is the whole book
+    assert {k: v for k, v in whole26.items() if k != "_parts"} == big26 and whole26["_parts"]["ids"]
+    db26 = s26 / "db"
+    apply26(w26, db26)
+    assert json.loads((db26 / "strategy" / "params.json").read_text())["parts"]["buckets"] > BK26.MIN_BUCKETS
+    BK26.STORED_IN_PARTS.clear()
+    S26 = PF.load_state(db26)
     assert json.dumps(S26["params"]) == json.dumps(big26)                                     # exact, key order included
     assert [i["n"] for i in S26["learning"]["lessons"]["items"]] == list(range(1, 601))
-    lp26 = json.loads((st26 / "learning" / "lessons.json").read_text())
+    assert "strategy/params" in BK26.STORED_IN_PARTS and "learning/lessons" in BK26.STORED_IN_PARTS
+    lp26 = json.loads((db26 / "learning" / "lessons.json").read_text())
     assert lp26["parts"]["ids"] and len(lp26["items"]) < 600 and BK26.kb(lp26) <= BK26.TAIL_KB + 1
-    r26 = LS26.add(st26, s26 / "ls", "operations", "A new lesson " + "z" * 3000, "test 26")
+    r26 = LS26.add(db26, s26 / "ls", "operations", "A new lesson " + "z" * 3000, "test 26")
     assert r26["added"] and r26["count"] == 601
     nw26 = json.loads((s26 / "ls" / "writes.json").read_text())
     assert not any(x["doc_id"] in lp26["parts"]["ids"] for x in nw26)                          # finished lesson parts are never rewritten
+    run26 = s26 / "run_state"                                                                  # a run copies the engine's docs/ files into its state
+    shutil.copytree(db26, run26)
     for f in (s26 / "ls" / "docs" / "learning").glob("*.json"):
-        shutil.copy(f, st26 / "learning" / f.name)
-    assert PF.load_state(st26)["learning"]["lessons"]["items"][-1]["n"] == 601
-    w26b = BK26.write_docs(s26 / "o2", [("strategy", "params", S26["params"])])                 # the next write: all new part ids
+        shutil.copy(f, run26 / "learning" / f.name)
+    BK26.STORED_IN_PARTS.clear()
+    assert PF.load_state(run26)["learning"]["lessons"]["items"][-1]["n"] == 601 and "learning/lessons" in BK26.STORED_IN_PARTS
+    apply26(nw26, db26)
+    BK26.STORED_IN_PARTS.clear()
+    assert PF.load_state(db26)["learning"]["lessons"]["items"][-1]["n"] == 601
+    w26b = BK26.write_docs(s26 / "o2", [("strategy", "params", {**S26["params"], "rev": 8})])   # the next write: all new part ids
     assert not ({x["doc_id"] for x in w26b} & {x["doc_id"] for x in w26} - {"params"})
-    for x in w26b:
-        shutil.copy(x["file_path"], st26 / x["collection"] / f"{x['doc_id']}.json")
-    assert json.dumps(PF.load_state(st26)["params"]) == json.dumps(big26)
-    g26 = BK26.gc(st26, s26 / "gc", now="2099-01-01T00:00:00Z")
-    old26 = {x["doc_id"] for x in w26 if x["doc_id"].startswith("params~")}
+    apply26(w26b, db26)
+    BK26.STORED_IN_PARTS.clear()
+    assert PF.load_state(db26)["params"]["rev"] == 8
+    small_book26 = {"rev": 9, "strategies": {"A": {"enabled": True}}, "custom": {}}           # a small book stored in parts stays in parts
+    w26c = BK26.write_docs(s26 / "o3", [("strategy", "params", small_book26)])
+    assert any(x["doc_id"].startswith("params~") for x in w26c)
+    apply26(w26c, db26)
+    BK26.STORED_IN_PARTS.clear()
+    assert json.dumps(PF.load_state(db26)["params"]) == json.dumps(small_book26)
+    g26 = BK26.gc(db26, s26 / "gc", now="2099-01-01T00:00:00Z")
     gw26 = json.loads((s26 / "gc" / "writes.json").read_text())
-    assert {x["doc_id"] for x in gw26} == old26 and all(x["op"] == "delete" and x["if_version"] == 1 for x in gw26) and not g26["problems"]
-    assert BK26.gc(st26, s26 / "gc2")["deletes"] == 0                                         # parts newer than the grace period are kept
-    for x in gw26:
-        (st26 / x["collection"] / f"{x['doc_id']}.json").unlink()
-    assert json.dumps(PF.load_state(st26)["params"]) == json.dumps(big26)
-    (st26 / "strategy" / f"{json.loads((st26 / 'strategy' / 'params.json').read_text())['parts']['ids'][0]}.json").unlink()
+    assert {x["doc_id"] for x in gw26} == {x["doc_id"] for x in w26 + w26b if x["doc_id"].startswith("params~")}
+    assert all(x["op"] == "delete" and x["if_version"] == 1 for x in gw26) and not g26["problems"]
+    assert BK26.gc(db26, s26 / "gc2")["deletes"] == 0                                         # parts newer than the grace period are kept
+    apply26(gw26, db26)
+    BK26.STORED_IN_PARTS.clear()
+    assert json.dumps(PF.load_state(db26)["params"]) == json.dumps(small_book26)
+    (db26 / "strategy" / f"{json.loads((db26 / 'strategy' / 'params.json').read_text())['parts']['ids'][0]}.json").unlink()
     try:
-        PF.load_state(st26)
+        PF.load_state(db26)
         raise AssertionError("a partial book was loaded")
     except BK26.BookIncomplete:
         pass
-    assert BK26.gc(st26, s26 / "gc3")["problems"]
+    assert BK26.gc(db26, s26 / "gc3")["problems"]
+    BK26.STORED_IN_PARTS.clear()
     assert RS23.book_kb(big26) <= BK26.PART_KB + 1 < RS23.BOOK_MAX_KB                           # the brake no longer caps how many strategies the book holds
+    assert RS23.book_kb(small26) == BK26.kb(small26)                                            # a whole book is measured whole
     pretty26 = s26 / "cap" / "strategy"
     pretty26.mkdir(parents=True)
     (pretty26 / "params.json").write_text(json.dumps(big26, indent=2))
     assert LN24.capacity(s26 / "cap")["collections"]["strategy"]["kb"] == round(BK26.kb(big26))   # measured as stored, not as pretty-printed
+    BK26.STORED_IN_PARTS.clear()
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})
