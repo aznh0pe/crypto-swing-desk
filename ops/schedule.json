@@ -58,7 +58,7 @@
    "note": "Added 2026-11-29 at the user's request: the report for the month just ended, emailed. Email can only be chosen when a task is created, hence its own task."
   }
  },
- "prompts_synced": "2026-12-03 00:59 UTC: the check-in set the review, research and recalibration task prompts to the wording of its own split of the strategy book, which was then dropped unpublished (the owner's session's engine/book.py is the one in use). Those three live prompts are kept word for word in ops/superseded/2026-12-03-live-prompts/; their steps work with the whole book the published engine writes. They are replaced by ops/generated when the owner's go-ahead for roadmap item 0 (a) arrives. Before that: 2026-12-02 14:27 UTC, engine f3fcd0f9a942.",
+ "prompts_synced": "2026-12-03 03:48 UTC: research run set to ops/generated/research.md of main 9062e40 (records in parts wording, payoff rule, calm-coin rule, research order); review and recalibration to follow the same night; engine 733651770537.",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
