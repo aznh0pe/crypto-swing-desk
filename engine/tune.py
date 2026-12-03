@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 
 from . import backtest as bt, calibrate as C, indicators as I, rules, strategies as S
-from .hunt import BAR, ENTRIES, EXITS_, ROBUST
+from .hunt import BAR, ENTRIES, EXITS_, P_CAP, ROBUST
 from .portfolio import load_state
 
 HELD = dict(n=15, win=0.66, avg=0.004)                 # the holdout bar (the same as the hunt's)
@@ -38,7 +38,7 @@ WIDE = dict(n=40, days=15)                             # the wider list needs mo
 UPGRADE_PTS = 0.05
 NEAR_WIN = 0.58                                         # a rejected idea is a near miss at 58%+ in both periods
 # the variants tried on every target: its own entry with every exit, and every entry with the three exits that held best
-VARIANTS = [("own", x) for x in EXITS_] + [(e, x) for e in ENTRIES for x in ("t0.5/s3/3d", "t0.75/s3/4d", "t1/s3/5d", "own")]
+VARIANTS = [("own", x) for x in EXITS_] + [(e, x) for e in ENTRIES for x in ("t0.75/s1.5/4d", "t1/s1.5/5d", "t1.5/s2/6d", "own")]
 CODE = {"own": "O", "close": "C", "deep": "D", "open": "N"}
 
 
@@ -94,7 +94,9 @@ def cells(tr: pd.DataFrame, split: pd.Timestamp, hold: pd.Timestamp) -> dict:
             ok = ra["n"] + rb["n"] >= WIDE["n"] and ra["days"] + rb["days"] >= WIDE["days"]
         rob, rob_avg = _robust(b) if ok else (None, None)
         ok = ok and (rob or 0) >= ROBUST["win"] and (rob_avg or 0) > 0
-        out[(tier, str(cond))] = {"train": ra, "unseen": rb, "holdout": _rec(h), "robust_unseen_win": rob, "robust_unseen_avg": rob_avg, "aplus": bool(ok), "_h": h}
+        be = float(g["be"].median()) if "be" in g and g["be"].notna().any() else None
+        ok = ok and (be is None or min(ra["win"], rb["win"], P_CAP) >= be)          # the payoff rule (3 Dec 2026): the win rate must clear the ticket's breakeven
+        out[(tier, str(cond))] = {"train": ra, "unseen": rb, "holdout": _rec(h), "robust_unseen_win": rob, "robust_unseen_avg": rob_avg, "breakeven": None if be is None else round(be, 3), "aplus": bool(ok), "_h": h}
     return out
 
 
@@ -167,7 +169,8 @@ def tune(data_dir, state_dir, holdout: str | None = None, max_targets: int = 60,
                 continue
             h = pd.concat([cl[k]["_h"] for k in gained]) if gained else pd.DataFrame()
             hr = _rec(h)
-            held = bool(hr["n"] >= HELD["n"] and hr["win"] >= HELD["win"] and hr["avg"] >= HELD["avg"])
+            held = bool(hr["n"] >= HELD["n"] and hr["win"] >= HELD["win"] and hr["avg"] >= HELD["avg"]
+                        and ("be" not in h or not h["be"].notna().any() or hr["win"] >= float(h["be"].median())))
             score = sum(min(cl[k]["train"]["win"], cl[k]["unseen"]["win"]) * np.log1p(cl[k]["train"]["n"] + cl[k]["unseen"]["n"]) for k in gained)
             cand = {"en": en, "xn": xn, "gained": gained, "holdout": hr, "held": held, "score": round(float(score), 3), "cells": {f"{k[0]}|{k[1]}": {x: cl[k][x] for x in ("train", "unseen", "holdout", "robust_unseen_win", "robust_unseen_avg")} for k in gained}}
             if best is None or (cand["held"], cand["score"]) > (best["held"], best["score"]):

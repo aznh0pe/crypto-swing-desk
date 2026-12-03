@@ -304,6 +304,7 @@ def build_plan(spec: dict, ind: dict, P: dict, b: dict, params: dict | None = No
     return {"name": name or spec["id"], "entry_kind": "open_next" if kind == "open_next" else "limit_next",
             "valid_days": _num(spec.get("valid_days", 1), pr, int), "max_hold": _num(spec.get("max_hold", 7), pr, int),
             "dyn_exit": dyn if dyn in EXITS else "none", "stop": stop, "target": target,
+            "stop_cap_atr": float((P.get("risk") or {}).get("stop_cap_atr") or 0) or None,      # no stop further than this many ATR under the fill (book-wide)
             "mask": m.fillna(False).astype(bool), "limit": limit}
 
 

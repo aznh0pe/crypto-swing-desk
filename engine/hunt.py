@@ -35,9 +35,14 @@ from .portfolio import load_state
 ENTRIES = {"close": {"kind": "limit_next", "price": "close"}, "deep": {"kind": "limit_next", "price": "close - 0.3*atr10"},
            "open": {"kind": "open_next"}}
 EXITS_ = {  # name: (dynamic exit, target ATR, stop ATR, max hold days)
-    "t0.5/s3/3d": ("none", 0.5, 3.0, 3), "t0.75/s3/4d": ("none", 0.75, 3.0, 4), "t1/s3/5d": ("none", 1.0, 3.0, 5),
-    "t1.5/s3/6d": ("none", 1.5, 3.0, 6), "t1/s2/3d": ("none", 1.0, 2.0, 3), "sma5": ("sma5", 2.5, 2.5, 6), "prev-high": ("prev_high", 1.5, 3.0, 5)}
-FAST = {"close": ["t0.5/s3/3d", "t0.75/s3/4d", "t1/s3/5d", "sma5", "prev-high"], "deep": ["t0.75/s3/4d", "sma5"], "open": ["t0.75/s3/4d", "sma5"]}
+    # Since 3 Dec 2026 every plan must be able to pay for its own stop (the payoff rule): a target of 0.5 or 0.75 ATR
+    # against a stop 3 ATR away needs 84-89% wins to break even after fees and can never grade A+, so those two plans
+    # are gone and near targets come with stops close enough to make sense (breakeven 61-78% on a coin moving 8% a day).
+    "t0.5/s1/3d": ("none", 0.5, 1.0, 3), "t0.75/s1.5/4d": ("none", 0.75, 1.5, 4), "t1/s1.5/5d": ("none", 1.0, 1.5, 5), "t1/s2/3d": ("none", 1.0, 2.0, 3),
+    "t1.5/s2/6d": ("none", 1.5, 2.0, 6), "t1/s3/5d": ("none", 1.0, 3.0, 5), "t1.5/s3/6d": ("none", 1.5, 3.0, 6),
+    "sma5": ("sma5", 2.5, 2.5, 6), "prev-high": ("prev_high", 1.5, 3.0, 5)}
+FAST = {"close": ["t0.75/s1.5/4d", "t1/s1.5/5d", "t1.5/s2/6d", "sma5", "prev-high"], "deep": ["t0.75/s1.5/4d", "sma5"], "open": ["t0.75/s1.5/4d", "sma5"]}
+P_CAP = 0.83             # win odds above this were not delivered on unseen data (calibrate.payoff_fields)
 BAR = {"train": dict(n=25, days=10, win=0.66, avg=0.004, day=0.55), "unseen": dict(n=15, days=8, win=0.64, avg=0.004, day=0.52)}
 NEAR = {"train": dict(n=25, days=10, win=0.60, avg=0.002, day=0.50), "unseen": dict(n=15, days=8, win=0.58, avg=0.002, day=0.48)}
 ROBUST = dict(drop=0.10, win=0.62)
@@ -51,6 +56,14 @@ def plans(which: str = "all") -> dict:
                 continue
             out[f"{en}|{xn}"] = {"entry": entry, "exit": dyn, "target": {"atr": tg}, "stop": {"atr": sp}, "max_hold": hold}
     return out
+
+
+def plan_breakeven(plan: dict, atr_pct: float = 0.08, maker: float = 0.005, taker: float = 0.009) -> float:
+    """The win rate a plan's ticket needs to break even after fees if every loser ran to the stop, on a coin with a
+    typical daily range. A plan with a signal exit is read at its target too, which is generous to it."""
+    from .backtest import breakeven
+    fee_in = taker if (plan.get("entry") or {}).get("kind") == "open_next" else maker
+    return breakeven(1.0, 1 - float(plan["stop"]["atr"]) * atr_pct, 1 + float(plan["target"]["atr"]) * atr_pct, fee_in, maker, taker)
 
 
 def _passes(nn, days, w, s, dw, B) -> bool:
@@ -94,6 +107,9 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
     now_day = now_all & ~hold
     core = np.asarray(ind["is_core"].values, dtype=bool)
     liquid = np.asarray(ind["liquid"].values, dtype=bool)
+    floor = float((P.get("grading") or {}).get("min_atr_pct") or 0)
+    if floor and "atr_pct" in ind:                       # hunt where setups are served: calm coins cannot be A+ (calibrate.calm_coin)
+        liquid = liquid & (np.nan_to_num(np.asarray(ind["atr_pct"].values, dtype=float), nan=0.0) >= floor)
     book = book_mask(ind, P)
     cm = {k: np.asarray(ev.mask(v).values, dtype=bool) for k, v in COIN.items()}
     mm = {k: (None if v is None else np.asarray(ev.mask(v).values, dtype=bool).ravel()) for k, v in MARKET.items()}
@@ -102,6 +118,11 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
     found, near, tried = [], [], 0
     for pname, plan in plans(which).items():
         t0 = time.time()
+        be_plan = plan_breakeven(plan)
+        if be_plan > P_CAP:                       # no record can make such a plan A+
+            log(f"{pname}: skipped, it needs {100 * be_plan:.0f}% wins to break even")
+            continue
+        BP = {pn: {**BAR[pn], "win": max(BAR[pn]["win"], be_plan)} for pn in BAR}      # the win bar is never under the plan's breakeven
         R = returns_matrix(ind, P, plan, universe_cond="close > 0")
         Rf = R.ravel()
         ok_h = np.isfinite(R) & liquid & hold[:, None]
@@ -133,7 +154,7 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
                     dwin = np.bincount(dk, weights=(dsum[has] / dn[has] > 0), minlength=8)
                     won, near_won = [], []
                     for i, c in enumerate(I.CONDITIONS):
-                        a = [_passes(int(n[q]), int(days[q]), w[q], s[q], dwin[q], BAR[pn]) for pn, q in (("train", i), ("unseen", 4 + i))]
+                        a = [_passes(int(n[q]), int(days[q]), w[q], s[q], dwin[q], BP[pn]) for pn, q in (("train", i), ("unseen", 4 + i))]
                         b = [_passes(int(n[q]), int(days[q]), w[q], s[q], dwin[q], NEAR[pn]) for pn, q in (("train", i), ("unseen", 4 + i))]
                         if all(a):
                             won.append(c)
@@ -156,7 +177,7 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
                             ds = pd.Series(rr).groupby(dd).mean()
                             cells[pn] = {"n": int(len(rr)), "days": int(ds.size), "win": round(float((rr > 0).mean()), 3), "avg": round(float(rr.mean()), 4),
                                          "day_win": round(float((ds > 0).mean()), 3)}
-                            good &= _passes(len(rr), ds.size, float((rr > 0).sum()), float(rr.sum()), float((ds > 0).sum()), BAR[pn])
+                            good &= _passes(len(rr), ds.size, float((rr > 0).sum()), float(rr.sum()), float((ds > 0).sum()), BP[pn])
                         rr_all, dd_all = r[nm], d[nm]
                         dsum_now = pd.Series(rr_all).groupby(dd_all).sum().sort_values(ascending=False)
                         drop = set(dsum_now.index[:max(1, int(round(ROBUST["drop"] * dsum_now.size)))])
@@ -174,7 +195,7 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
                     yr = years[d]
                     by_year = {int(y): [int((yr == y).sum()), round(float((r[yr == y] > 0).mean()), 2)] for y in np.unique(yr) if (yr == y).sum() >= 15}
                     rec = {"tier": tier_name, "coin": list(names), "market": mname, "plan": pname, "conditions_won": won, "conditions_near": near_won,
-                           "now_ready": now_ok, "now": now, "all_weather": is_aw,
+                           "now_ready": now_ok, "now": now, "all_weather": is_aw, "breakeven": round(be_plan, 3),
                            "overlap_with_book": round(1 - float(novi.size) / float(tot), 2),
                            "novel": {p_: {"n": int((pn_ == i_).sum()), "win": round(float((rn[pn_ == i_] > 0).mean()), 3) if (pn_ == i_).any() else None}
                                      for i_, p_ in enumerate(("train", "unseen"))},
@@ -203,7 +224,9 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
                 break
         return kept
 
-    aw = thin([x for x in found if x["all_weather"]], lambda x: (len(x["conditions_won"]), x["overlap_with_book"] < 0.7, weaker(x), x["all"]["unseen"]["avg"]), top)
+    # win rate first, then what the trade earns for what it risks: the margin of its weaker win rate over its breakeven
+    edge = lambda x, cs=None: round(weaker(x, cs) - x["breakeven"], 3)
+    aw = thin([x for x in found if x["all_weather"]], lambda x: (len(x["conditions_won"]), x["overlap_with_book"] < 0.7, round(weaker(x), 2), edge(x), x["all"]["unseen"]["avg"]), top)
     nowl = thin([x for x in found if x["now_ready"]], lambda x: (min(x["now"]["train"]["win"], x["now"]["unseen"]["win"]), x["now"]["without_best_days"]["win"] or 0), top)
     cur = thin([x for x in found if now_c in x["conditions_won"] and not x["all_weather"]],
                lambda x: (x["overlap_with_book"] < 0.7, weaker(x, [now_c]), x["by_condition"][now_c]["unseen"]["avg"] or 0), top)
@@ -212,6 +235,9 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
         for x in lst:
             x.pop("_idx", None)
             x["holdout"] = x.pop("_hold", None)
+            ha = (x["holdout"] or {}).get("all") or {}
+            # held = the holdout record clears the A+ win bar AND the plan's own breakeven, with a real average trade
+            x["held"] = bool(ha.get("n", 0) >= 15 and (ha.get("win") or 0) >= max(0.66, x["breakeven"]) and (ha.get("avg") or 0) >= 0.004) if x["holdout"] else None
     for x in found + near:
         x.pop("_hold", None) if "holdout" in x else None
     return {"bar_date": str(dates[-1].date()), "holdout_from": holdout, "market_now": {"condition": now_c, "zone": now_z, "days_like_today": int(now_day.sum())},
@@ -220,7 +246,9 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
             "how_to_read": "all_weather: cleared the A+ screen in 3+ market conditions in the training years and on unseen data. today: cleared it in today's exact "
                            "condition and Bitcoin zone in both periods and still wins without its best tenth of days (the zone-exemption test), so it could alert now. "
                            "current_condition: clears today's condition (any zone). near_misses: grade-A territory in 3+ conditions, worth a variant. Every candidate "
-                           "must still pass engine.research test: conditions = spec_conditions; entry, exit, stop, target, max_hold from spec_plan."}
+                           "must still pass engine.research test: conditions = spec_conditions; entry, exit, stop, target, max_hold from spec_plan. "
+                           "breakeven: the win rate the plan's ticket needs after fees if every loser ran to the stop; the screen's win bar is never under it. "
+                           "held: the holdout record (15+ trades) wins at least 66% and at least the breakeven, at +0.4% a trade or more: only held leads are worth testing."}
 
 
 if __name__ == "__main__":

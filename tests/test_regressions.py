@@ -518,8 +518,8 @@ def main():
     c21 = TU.cells(pd.DataFrame(rows21), pd.Timestamp("2023-01-01"), pd.Timestamp("2026-03-01"))
     assert c21[("core", "bear_calm")]["aplus"] and not c21[("core", "bull_calm")]["aplus"], {k: v["aplus"] for k, v in c21.items()}
     sp21 = TU._variant({"id": "X1", "conditions": ["rsi2 < 10"], "entry": {"kind": "limit_next", "price": "close"}, "exit": "sma5", "stop": {"atr": 2.5},
-                        "target": {"atr": 2.5}, "max_hold": 6, "market_conditions": ["bull_calm"]}, "open", "t0.5/s3/3d")
-    assert sp21["entry"] == {"kind": "open_next"} and sp21["target"] == {"atr": 0.5} and sp21["max_hold"] == 3 and "market_conditions" not in sp21
+                        "target": {"atr": 2.5}, "max_hold": 6, "market_conditions": ["bull_calm"]}, "open", "t0.75/s1.5/4d")
+    assert sp21["entry"] == {"kind": "open_next"} and sp21["target"] == {"atr": 0.75} and sp21["stop"] == {"atr": 1.5} and sp21["max_hold"] == 4 and "market_conditions" not in sp21
     # 22. a wider-list strategy ("is_core < 0.5") is judged on its own list: before 2 Dec it had no core trades, so it
     # could never be switched on or graded A+, and the 101 wider-list coins could not have strategies of their own
     import engine.calibrate as CA22
@@ -544,7 +544,11 @@ def main():
     r_cond = {"fit": {"market_now": {"condition": "bear_calm", "zone": "shallow"}, "current_condition_and_zone": good23, "current_condition": good23}}
     r_bad = {"fit": {"market_now": now23, "current_condition_and_zone": bad23, "current_condition": bad23}}
     r_old = {"fit": {"market_now": {"condition": "bull_calm", "zone": "bull"}, "current_condition_and_zone": good23, "current_condition": good23}}
-    assert [RS23.today_rank(x, now23) for x in (r_zone, r_cond, r_bad, r_old, {})] == [0, 1, 2, 2, 2]
+    r_aw = {"fit": {"market_now": {"condition": "bull_calm", "zone": "bull"}, "kind": "all-weather", "conditions_won": ["bull_calm", "bull_stress", "bear_stress"]}}
+    # the user's standing order (3 Dec): every market condition first, then today's market, then the rest
+    assert [RS23.today_rank(x, now23) for x in (r_aw, r_zone, r_cond, r_bad, r_old, {})] == [0, 1, 2, 3, 3, 3]
+    assert [RS23.seed_rank(s, "bear_calm") for s in ({}, {"market_conditions": ["bull_calm", "bull_stress", "bear_calm"]}, {"market_conditions": ["bear_calm"]},
+                                                     {"market_conditions": ["bull_calm"]})] == [0, 0, 1, 2]
     # 24. the strategy book is one document: promotion stops before it passes the safety line, and the review warns first
     assert RS23.BOOK_WARN_KB < RS23.BOOK_MAX_KB <= 230 and RS23.book_kb({"x": "a" * (RS23.BOOK_MAX_KB * 1024)}) > RS23.BOOK_MAX_KB
     import engine.learn as LN24
@@ -682,6 +686,53 @@ def main():
     (pretty26 / "params.json").write_text(json.dumps(big26, indent=2))
     assert LN24.capacity(s26 / "cap")["collections"]["strategy"]["kb"] == round(BK26.kb(big26))   # measured as stored, not as pretty-printed
     BK26.STORED_IN_PARTS.clear()
+    # 28. the payoff rule (3 Dec 2026, after the ALIGN ticket: +6.8% at its target against -49.4% at its stop on 67% odds).
+    import engine.backtest as BT28, engine.hunt as HU28
+    be28 = BT28.breakeven(0.00267, 0.00137, 0.00288, 0.005, 0.005, 0.009)
+    assert 0.87 < be28 < 0.89, be28                                             # that ticket needed 88% wins to break even
+    assert BT28.breakeven(100, 80, 120, 0.005, 0.005, 0.009) < 0.56 and BT28.breakeven(100, 80, 100.5, 0.005, 0.005, 0.009) == 1.0   # a target that earns nothing after fees
+    # a) cells: 75% wins on a 0.5 ATR target with a 3 ATR stop is not A+; the same record on a 2 ATR target is
+    def tr28(be, r):
+        return pd.DataFrame([{"strategy": "S28", "condition": "bear_calm", "tier": "core", "signal_date": d, "ret": (0.04 if i % 4 else -0.05), "filled": True,
+                              "reason": "target" if i % 4 else "time", "be": be, "r_mult": r, "target": 1.1, "limit": 1.0, "fill": 1.0, "stop": 0.9, "rs_pct": 0.5} for d in pd.bdate_range("2021-01-04", periods=40, freq="15B") for i in range(4)])
+    G28 = S.DEFAULT_PARAMS["grading"]
+    bad28, good28 = (CAL.grade_table(tr28(b_, r_), "2023-01-01", G28) for b_, r_ in ((0.88, 0.04), (0.55, 0.2)))
+    cb28, cg28 = bad28["S28"]["bear_calm"], good28["S28"]["bear_calm"]
+    assert cb28["grade"] == "A+" and cb28["payoff"] is False and cb28["be"] == 0.88 and cg28["payoff"] is True and cg28["r"] == 0.2, (cb28, cg28)
+    # b) the zone test reads win-rate grades; only afterwards does the cell drop to the watchlist, keeping what it was
+    CAL.payoff_grades(bad28); CAL.payoff_grades(good28)
+    assert cb28["grade"] == "A" and cb28["grade_win"] == "A+" and cg28["grade"] == "A+" and "grade_win" not in cg28
+    g28 = CAL.apply_grades(tr28(0.88, 0.04), good28).assign(zone="bull")
+    assert set(CAL.regrade(g28, bad28)["grade"]) == {"A"} and set(CAL.regrade(g28, good28)["grade"]) == {"A+"} and "zone" in CAL.regrade(g28, bad28)
+    # c) odds are never counted above what such odds delivered on unseen data: a 90% record cannot carry a ticket that needs 86%
+    assert CAL.payoff_fields(tr28(0.86, 0.05), 0.90, G28)["payoff"] is False and CAL.payoff_fields(tr28(0.80, 0.05), 0.90, G28)["payoff"] is True
+    assert CAL.payoff_fields(tr28(0.86, 0.05), 0.90, {**G28, "payoff_rule": False})["payoff"] is True
+    # d) the hunt and the tuner search only plans that can pay for their stop, and never accept a win rate under a plan's breakeven
+    pl28 = HU28.plans("all")
+    assert all(HU28.plan_breakeven(v) <= HU28.P_CAP for v in pl28.values()) and not any("s3/3d" in k or "t0.75/s3" in k for k in pl28)
+    assert HU28.plan_breakeven({"entry": {"kind": "limit_next"}, "target": {"atr": 0.5}, "stop": {"atr": 3.0}}) > 0.88
+    assert all(x in HU28.EXITS_ for _, x in TU.VARIANTS if x != "own") and all(x in HU28.EXITS_ for v in HU28.FAST.values() for x in v)
+    c28 = TU.cells(tr28(0.88, 0.04).assign(signal_date=lambda d: d["signal_date"]), pd.Timestamp("2023-01-01"), pd.Timestamp("2030-01-01"))
+    assert c28[("core", "bear_calm")]["breakeven"] == 0.88 and not c28[("core", "bear_calm")]["aplus"]
+    # e) the simulated trades carry the breakeven, and the optional book-wide stop cap moves the stop and nothing else
+    pl_e = rules.build_plan({"id": "T28", "conditions": ["rsi2 < 20"], "entry": {"kind": "limit_next", "price": "close"}, "stop": {"atr": 3.0}, "target": {"atr": 0.5}, "exit": "none", "max_hold": 3},
+                            ind, P, I.base_masks(ind), {}, name="T28")
+    t_e = BT28.done(BT28.simulate(pl_e, ind, P["costs"]))
+    assert len(t_e) and pl_e["stop_cap_atr"] is None and t_e["be"].between(0.8, 1.0).all(), t_e["be"].describe()
+    pl_c = rules.build_plan({"id": "T28", "conditions": ["rsi2 < 20"], "entry": {"kind": "limit_next", "price": "close"}, "stop": {"atr": 3.0}, "target": {"atr": 0.5}, "exit": "none", "max_hold": 3},
+                            ind, {**P, "risk": {**P["risk"], "stop_cap_atr": 2.0}}, I.base_masks(ind), {}, name="T28")
+    t_c = BT28.done(BT28.simulate(pl_c, ind, P["costs"]))
+    m28 = t_e.merge(t_c, on=["t", "j"], suffixes=("", "_c"))
+    assert pl_c["stop_cap_atr"] == 2.0 and len(m28) == len(t_e) and (m28["stop_c"] >= m28["stop"] - 1e-12).all() and (m28["stop_c"] > m28["stop"]).any() and (m28["target_c"] == m28["target"]).all()
+    # f) a research idea whose A+ cells all fail the rule is reported so (and set to watch by the test); one that clears it is not
+    pr28 = RS23.payoff_report(tr28(0.88, 0.04).assign(strategy="R_T28"), {"market_conditions": []}, {"id": "R_T28", "conditions": ["is_core > 0.5"]}, P)
+    assert pr28["aplus_cells"] == 1 and pr28["aplus_cells_with_payoff"] == 0 and "set to watch" in pr28["text"], pr28
+    assert RS23.payoff_report(tr28(0.55, 0.2).assign(strategy="R_T28"), {"market_conditions": []}, {"id": "R_T28", "conditions": ["is_core > 0.5"]}, P)["aplus_cells_with_payoff"] == 1
+    # 29. the calm-coin rule (3 Dec 2026): an A+ setup on a coin moving under 8% a day drops to A, after the zones are judged
+    g29 = CAL.apply_grades(tr28(0.55, 0.2), good28).assign(zone="bull", atr_pct=[0.05, 0.12] * 80)
+    r29 = CAL.regrade(g29, good28, None, G28)
+    assert G28["min_atr_pct"] == 0.08 and (r29.loc[r29["atr_pct"] < 0.08, "grade"] == "A").all() and (r29.loc[r29["atr_pct"] >= 0.08, "grade"] == "A+").all()
+    assert (CAL.regrade(g29, good28, None, {**G28, "min_atr_pct": None})["grade"] == "A+").all() and not CAL.calm_coin(g29.drop(columns=["atr_pct"]), G28).any()
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})

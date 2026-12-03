@@ -35,6 +35,37 @@ def seeds() -> list:
     return out
 
 
+def payoff_board(P: dict) -> dict:
+    """The desk's own findings as building material (3 Dec 2026): which live designs earn the most for what they risk,
+    and which win often but lost their A+ to the payoff rule. The first are worth extending to other market conditions
+    and coin lists; the second are tuning jobs (a larger target or a closer stop)."""
+    rows = []
+    for tier, tab in (("core", P.get("grade_table") or {}), ("wide", P.get("grade_table_wide") or {})):
+        for sid, cells in tab.items():
+            if not (P.get("strategies", {}).get(sid) or {}).get("enabled"):
+                continue
+            for c, cell in (cells or {}).items():
+                if cell.get("r") is None or "A+" not in (cell.get("grade"), cell.get("grade_win")):
+                    continue
+                rows.append({"strategy": sid, "list": tier, "condition": c, "win_odds": cell.get("p"), "earned_per_unit_risked": cell["r"], "breakeven": cell.get("be"),
+                             "trades": cell.get("n"), "a_plus": cell.get("grade") == "A+"})
+    rows.sort(key=lambda x: -x["earned_per_unit_risked"])
+    live = [x for x in rows if x["a_plus"]]
+    return {"best_paid": live[:10], "thinnest_paid": live[-6:] if len(live) > 16 else [], "dropped_by_payoff_rule": [x for x in rows if not x["a_plus"]][:25],
+            "how_to_read": ("earned_per_unit_risked: what a trade in that cell earned for each unit risked at its stop, the measure the account grows by. best_paid: designs to build on "
+                            "(same trigger family and exit, taken to a condition or coin list where the book is thin). dropped_by_payoff_rule: they win often but their target is too small "
+                            "for their stop (win_odds under breakeven, odds counted up to 83%): tuning jobs, never A+ as they stand.")}
+
+
+def seed_rank(seed: dict, condition: str | None) -> int:
+    """Backlog order: 0 = an idea for every market condition (no market-condition limit, or three or more of the four),
+    1 = an idea that trades today's market condition, 2 = the rest."""
+    mc = list(seed.get("market_conditions") or [])
+    if not mc or len(mc) >= 3:
+        return 0
+    return 1 if condition and condition in mc else 2
+
+
 def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
     st = load_state(state_dir)
     out = pathlib.Path(out_dir)
@@ -43,9 +74,6 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
     P = S.load_params(st["params"])
     known = set(tested) | set(S.all_specs(P))
     todo = [s for s in seeds() if s["id"] not in known]
-    seed = todo[0] if todo else None
-    if seed:
-        (out / "seed_spec.json").write_text(json.dumps(seed, indent=1))
     table, live_conds = P.get("grade_table") or {}, {}
     for c in I.CONDITIONS:
         live_conds[c] = [s for s, t in table.items() if (t.get(c) or {}).get("grade") == "A+" and P["strategies"].get(s, {}).get("enabled")
@@ -95,8 +123,14 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
                     "on 2026-11-17 some 170 entry, exit and coin-state combinations were screened for the 10-35% zone and none won 60% in both periods except deep market-wide flushes on core coins, so look for a different kind of trigger, and test core and wider-list coins apart. ")
     focus += (" What is already known (see lessons): dip-buying only clears the bar in stressed markets or when Bitcoin is surging; plain dips, range lows, deep resting bids, streaks and rebound-confirmation entries all failed in calm bull and quiet bear markets at 0.5%/0.9% fees. "
               "New quiet-market ideas should use a different trigger family or a much larger edge per trade; lower fees also move calm-bull dips over the bar.")
+    # the backlog in the user's standing order (3 Dec 2026): ideas for every market condition first, then ideas for
+    # today's market, then the rest; within each group the order they were filed in
+    todo = sorted(todo, key=lambda s: seed_rank(s, (market_now or {}).get("condition")))
+    seed = todo[0] if todo else None
+    if seed:
+        (out / "seed_spec.json").write_text(json.dumps(seed, indent=1))
     res = {"next_seed": seed["id"] if seed else None, "spec_file": str((out / "seed_spec.json").resolve()) if seed else None,
-           "backlog_left": [s["id"] for s in todo[1:]], **digest(st, out),
+           "backlog_left": [s["id"] for s in todo[1:]], "payoff_board": payoff_board(P), **digest(st, out),
            "families_covered": fam, "a_plus_by_condition": live_conds, "market_now": market_now, "cover": cover, "focus": focus, "fields": sorted(rules.FRAME_NAMES), "market_fields": sorted(rules.MARKET_NAMES)}
     (out / "next.json").write_text(json.dumps(res, indent=1))
     return res
@@ -268,6 +302,30 @@ def fit_report(tr: pd.DataFrame, ind: dict, P: dict) -> dict:
             "by_condition": per, "conditions_won": wins, "wins_current_market": bool(won(curz)), "text": text}
 
 
+def payoff_report(tr: pd.DataFrame, ev: dict, spec: dict, P: dict) -> dict:
+    """What an idea's trades offer for what they risk (3 Dec 2026, the payoff rule): the win rate its tickets need to
+    break even after fees if every loser ran to its stop, what a trade earned per unit risked, and whether any of its
+    A+ cells clears the rule. An idea that wins often but whose A+ cells all fail it is not a candidate."""
+    t = tr[tr["condition"].isin(ev["market_conditions"])] if ev.get("market_conditions") and len(tr) else tr
+    sid = spec["id"]
+    cells = C.grade_table(C.tier_of(t, "core"), P["split"], P["grading"]).get(sid, {}) if len(t) else {}
+    cells_w = C.grade_table_wide(C.tier_of(t, "wide"), {sid: cells}, P["grading"], own={sid: P["split"]} if C.wide_only(spec) else None).get(sid, {}) if len(t) else {}
+    allc = list(cells.values()) + list(cells_w.values())
+    ap = [c for c in allc if c.get("grade") == "A+"]
+    ok = [c for c in ap if c.get("payoff") is not False]
+    d = bt.done(t) if len(t) else t
+    be = float(d["be"].median()) if len(d) and "be" in d and d["be"].notna().any() else None
+    r_ = float(d["r_mult"].mean()) if len(d) and d["r_mult"].notna().any() else None
+    w = float((d["ret"] > 0).mean()) if len(d) else None
+    if be is None:
+        text = ""
+    else:
+        text = (f"Payoff: its tickets need {100 * be:.0f}% wins to break even if every loser ran to the stop (it wins {100 * w:.0f}%) and a trade earned {r_:+.2f} of its risk."
+                + ("" if not ap else f" {len(ok)} of its {len(ap)} A+ cells clear the payoff rule." if ok else
+                   " None of its A+ cells clears the payoff rule (odds counted up to 83%): it needs a larger target or a closer stop, so it is set to watch."))
+    return {"breakeven": None if be is None else round(be, 3), "avg_r": None if r_ is None else round(r_, 3), "aplus_cells": len(ap), "aplus_cells_with_payoff": len(ok), "text": text}
+
+
 def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -304,12 +362,16 @@ def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
     else:
         verdict = "rejected"
     fit = fit_report(tr, ind, P)
+    pay = payoff_report(tr, r, spec, P)
+    if verdict == "candidate" and pay["aplus_cells"] and not pay["aplus_cells_with_payoff"]:
+        verdict = "watch"                 # wins often, but its target is too small for its stop: a job for a variant or the tuner, not for the book
     f = lambda s: f"{100 * s['win_rate']:.0f}% of {s['trades']} (PF {s.get('profit_factor')}, avg {100 * s['avg_ret']:+.1f}%)" if s.get("trades") else "no trades"
     wd = r.get("wide") or {}
     summary = (f"Training {f(tr_n)}; unseen {f(te)}; " + (f"wider list {f(wd)}; " if wd.get("trades") else "")
-               + f"overlap with the trades the live book sends {100 * ov:.0f}%. {r['reason']} {fit['text']}")
+               + f"overlap with the trades the live book sends {100 * ov:.0f}%. {r['reason']} {pay['text']} {fit['text']}")
     rid = spec["id"]
     doc = {"id": rid, "spec": spec, "signature": sig, "about": spec.get("about"), "verdict": verdict, "summary": summary, "tested_at": C.now_iso(), "family": spec.get("family"),
+           "payoff": {k: v for k, v in pay.items() if k != "text"},
            "label": spec.get("label"), "params": r["params"], "market_conditions": r["market_conditions"], "mode": r["mode"],
            "fit": fit, "source": spec.get("source"), "own_design": "own design" in str((spec.get("source") or {}).get("title", "")).lower()}
     result = {"id": f"{rid}-{C.now_iso()[:10]}", "idea": rid, "tested_at": C.now_iso(), "verdict": verdict, "overlap": round(ov, 3),
@@ -385,21 +447,25 @@ def book_kb(P: dict) -> float:
 
 
 def today_rank(r: dict, now: dict) -> int:
-    """Promotion order (2 Dec 2026): at most three candidates join the book a run, so the ones that win in today's
-    market come first (0: today's condition and Bitcoin zone, 1: today's condition), then the rest (2), each group
-    oldest first. Judged from the idea's own test, only while the market is still the one it was tested in."""
+    """Promotion order, the user's standing priority (set right on 3 Dec 2026; from 2 Dec today's market had come
+    first): at most three candidates join the book a run, so 0 = strategies that win in three or more of the four
+    market conditions in both periods, 1 = strategies that win in today's condition and Bitcoin zone, 2 = today's
+    condition, 3 = the rest; each group oldest first. The today's-market ranks are judged from the idea's own test and
+    only while the market is still the one it was tested in; an all-weather record does not depend on the day."""
     f = r.get("fit") or {}
+    if f.get("kind") == "all-weather" or len(f.get("conditions_won") or []) >= 3:
+        return 0
     m = f.get("market_now") or {}
     if m.get("condition") != now.get("condition"):
-        return 2
+        return 3
 
     def good(x):
         a, b = (x or {}).get("train") or {}, (x or {}).get("unseen") or {}
         return bool(a.get("trades", 0) >= 10 and b.get("trades", 0) >= 5 and (a.get("win_rate") or 0) >= 0.66 and (b.get("win_rate") or 0) >= 0.66
                     and (a.get("avg_ret") or 0) > 0.004 and (b.get("avg_ret") or 0) > 0)
     if m.get("zone") == now.get("zone") and good(f.get("current_condition_and_zone")):
-        return 0
-    return 1 if good(f.get("current_condition")) else 2
+        return 1
+    return 2 if good(f.get("current_condition")) else 3
 
 
 CROWD = dict(drop=0.10, win=0.58, avg=0.004, min_n=40)   # the danger-zone rule: no real edge = under +0.4% a trade and either a loss or under 58% wins
@@ -529,6 +595,15 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
         if not any(c.get("grade") in ("A+", "A") for c in (list(cells.values()) + (list(cells_w.values()) if C.wide_only(r["spec"]) else []))):
             notes.append(f"{r['id']}: passes the bar but none of its condition cells grades A or A+, so it would never alert")
             continue
+        C.payoff_grades({r["id"]: cells}); C.payoff_grades({r["id"]: cells_w})         # the payoff rule (3 Dec 2026), as the calibration applies it
+        allc = list(cells.values()) + list(cells_w.values())
+        if any(c.get("grade_win") == "A+" for c in allc) and not any(c.get("grade") == "A+" for c in allc):
+            bes = [c["be"] for c in allc if c.get("grade_win") == "A+" and c.get("be") is not None]
+            why = (f"its A+ cells win often but none clears the payoff rule: its tickets need about {100 * min(bes):.0f}% wins to break even if every loser ran to the stop" if bes
+                   else "none of its A+ cells clears the payoff rule")
+            notes.append(f"{r['id']}: held back, {why}; set to watch (a larger target or a closer stop can bring it back through the tuner).")
+            held_docs.append(("research", r["id"], {**r, "verdict": "watch", "promotion_hold": why, "promotion_hold_at": C.now_iso()}))
+            continue
         zs = ind["market"]["btc_dist200"]
         base_spec = r["spec"]
         crowd, bad_zones, whole = crowded(tr, cells, cells_w, zs)
@@ -543,6 +618,7 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
                     tr2 = tr2[tr2["condition"].isin(ev2["market_conditions"])]
                 cells2 = C.grade_table(C.tier_of(tr2, "core"), P["split"], P["grading"]).get(r["id"], {})
                 cells_w2 = C.grade_table_wide(C.tier_of(tr2, "wide"), {r["id"]: cells2}, P["grading"], own={r["id"]: P["split"]} if C.wide_only(spec2) else None).get(r["id"], {})
+                C.payoff_grades({r["id"]: cells2}); C.payoff_grades({r["id"]: cells_w2})
                 c2, _, _ = crowded(tr2, cells2, cells_w2, zs)
                 if c2 is None and any(c.get("grade") in ("A+", "A") for c in (list(cells2.values()) + list(cells_w2.values()))):
                     notes.append(f"{r['id']}: barred where it fails ({crowd}); without those trades the strategy still passes every check.")

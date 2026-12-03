@@ -199,6 +199,8 @@ def find_entries(ind, P, uni, cond, paused: dict) -> tuple[list, list]:
             if not np.isfinite(stop) or stop >= entry:
                 stop = entry - 2.0 * atr
             stop = max(stop, entry * 0.5)
+            if plan.get("stop_cap_atr"):
+                stop = max(stop, entry - plan["stop_cap_atr"] * atr)       # the book-wide stop cap, as the backtest applies it
             if ts["kind"] == "level":
                 tg = float(ts["frame"][tk].iloc[-1])
                 lo_t, hi_t = entry + ts.get("min_atr", 0.5) * atr, entry + ts.get("cap_atr", 5.0) * atr
@@ -222,6 +224,17 @@ def find_entries(ind, P, uni, cond, paused: dict) -> tuple[list, list]:
             net_win = (tg * (1 - maker)) / (entry * (1 + fee_in)) - 1
             net_loss = (stop * (1 - taker)) / (entry * (1 + fee_in)) - 1
             rr = net_win / abs(net_loss) if net_loss < 0 else 0.0
+            # The payoff rule on the ticket itself: an A+ ticket's win odds must clear the win rate it needs to break
+            # even after fees if every loser ran to its stop (3 Dec 2026: ALIGN, +6.8% against -49.4%, needed 88% on 67%).
+            be = C.bt.breakeven(entry, stop, tg, fee_in, maker, taker)
+            payoff_blocked = False
+            if grade == "A+" and (P.get("grading") or {}).get("payoff_rule", True) and p < be:
+                grade, payoff_blocked = "A", True
+            # ...and the calm-coin rule (calibrate.calm_coin): no A+ on a coin moving under the floor a day
+            ap_ = float(ind["atr_pct"][tk].iloc[-1]) if "atr_pct" in ind and np.isfinite(ind["atr_pct"][tk].iloc[-1]) else None
+            calm_blocked = False
+            if grade == "A+" and ap_ is not None and ap_ < float((P.get("grading") or {}).get("min_atr_pct") or 0):
+                grade, calm_blocked = "A", True
             rs = float(ind["rs_pct"][tk].iloc[-1]) if np.isfinite(ind["rs_pct"][tk].iloc[-1]) else 0.5
             score = round(100 * p + 2.0 * min(4.0, (tg - entry) / max(entry - stop, 1e-12)) + 3.0 * rs, 1)
             sp = specs[sid]
@@ -232,6 +245,7 @@ def find_entries(ind, P, uni, cond, paused: dict) -> tuple[list, list]:
                  "entry": entry, "stop": stop, "target": tg, "atr": round(atr, 10), "last_close": last,
                  "stop_pct": round(100 * (stop / entry - 1), 2), "target_pct": round(100 * (tg / entry - 1), 2),
                  "net_win_pct": round(100 * net_win, 2), "net_loss_pct": round(100 * net_loss, 2), "rr": round(rr, 2),
+                 "breakeven_pct": round(100 * be, 1), "payoff_blocked": payoff_blocked, "calm_blocked": calm_blocked, "cell_r": cell.get("r"),
                  "hold_max_days": int(plan["max_hold"]), "valid_days": int(plan.get("valid_days", 1)), "dyn_exit": plan.get("dyn_exit", "none"),
                  "exit_signal": DYN_TEXT.get(plan.get("dyn_exit", "none"), ""), "signal_date": str(day.date()),
                  "rs_pct": round(100 * rs), "rsi2": round(float(ind["rsi2"][tk].iloc[-1]), 1), "rsi14": round(float(ind["rsi14"][tk].iloc[-1]), 1),
@@ -669,7 +683,10 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                     continue                                   # a pre-close ticket is final as sent
                 was = float(old.get("win_pct") or 0)
                 if e["grade"] != "A+":
-                    why = ("Danger zone: this strategy has no A+ record of its own in the current zone." if e.get("zone_blocked") else "It no longer grades A+ under the current strategy book.")
+                    why = ("Danger zone: this strategy has no A+ record of its own in the current zone." if e.get("zone_blocked")
+                           else f"Payoff rule: it would need {e.get('breakeven_pct', 0):.0f}% wins to break even at its target and stop, and its odds are {e['win_pct']:.0f}%." if e.get("payoff_blocked")
+                           else "Calm-coin rule: this coin's daily range is under the floor for an A+ setup." if e.get("calm_blocked")
+                           else "It no longer grades A+ under the current strategy book.")
                     # an issued ticket is never pulled for a book change: you may already have acted on it. It stands
                     # as issued (same order, stop and target); the change applies from the next daily close.
                     upd = {"book_note": f"Since this ticket was issued ({iso(now)[:10]}), the strategy book changed: {why} The ticket stands as issued; the change applies from the next close.",
@@ -739,7 +756,9 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                        f"Market now: {mkt['label']}. In this condition the setup won {e.get('win_pct_raw', e['win_pct']):.0f}% of {e['cell_n']} tested trades after fees"
                        + (f" ({100 * e['cell_train']:.0f}% in the training years, {100 * e['cell_oos']:.0f}% on unseen data)." if e.get("cell_train") is not None and e.get("cell_oos") is not None else ".") + tier_txt,
                        f"Coin: RSI(2) {e['rsi2']}, {e['vs_50d_pct']:+.1f}% vs its 50-day average, 90-day strength rank {e['rs_pct']}/100, daily range about {e['atr_pct']}%.",
-                       f"After fees: +{e['net_win_pct']:.1f}% at the target, {e['net_loss_pct']:.1f}% at the stop (reward to risk {e['rr']:.2f})."]
+                       f"After fees: +{e['net_win_pct']:.1f}% at the target, {e['net_loss_pct']:.1f}% at the stop (reward to risk {e['rr']:.2f})."
+                       + (f" If every loser ran to the stop it would need {e['breakeven_pct']:.0f}% wins to break even; its odds are {e['win_pct']:.0f}%." if e.get("breakeven_pct") is not None else "")
+                       + (f" Past trades in this setup earned {e['cell_r']:+.2f} of the amount risked a trade on average." if e.get("cell_r") is not None else "")]
                 if e.get("win_pct_raw") is not None and e["win_pct_raw"] - e["win_pct"] >= 0.5:
                     why.insert(2, f"Win odds shown: {e['win_pct']:.0f}%, not {e['win_pct_raw']:.0f}%: setups graded at odds like these on the training years won {e['win_pct']:.0f}% on unseen data, so that is the honest estimate.")
                 if e["entry_kind"] != "open_next":

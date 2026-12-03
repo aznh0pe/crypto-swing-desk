@@ -133,6 +133,59 @@ def evaluate(spec: dict, ind: dict, P: dict, b: dict) -> dict:
             "_trades": tr}
 
 
+def payoff_fields(x: pd.DataFrame, p: float, G: dict) -> dict:
+    """What a cell's trades offer for what they risk. "be" is the win rate its tickets need to break even after fees
+    if every loser ran to its stop (the median over the cell's trades); "r" is what a trade earned per unit risked at
+    the stop, the measure the account grows by because positions are sized by that risk. "payoff" is the A+ payoff
+    rule: the win odds, never counted above what such odds have delivered on unseen data, must clear the breakeven.
+    3 Dec 2026: target 0.5 ATR against a stop 3 ATR away needed 86-89% wins on records of 67-78%; twelve strategies
+    built that way earned 0.05 of their risk a trade against 0.17 for the rest of the book."""
+    out = {}
+    if len(x) and "be" in x and x["be"].notna().any():
+        be = float(x["be"].median())
+        out["be"] = round(be, 3)
+        out["payoff"] = bool(min(p, float(G.get("payoff_p_cap", 0.83))) >= be) if G.get("payoff_rule", True) else True
+    if len(x) and "r_mult" in x and x["r_mult"].notna().any():
+        out["r"] = round(float(x["r_mult"].mean()), 3)
+    return out
+
+
+def payoff_grades(table: dict) -> dict:
+    """Apply the payoff rule to a grade table, in place: an A+ cell whose win odds do not clear its tickets' breakeven
+    drops to A (watchlist) and keeps its win-rate grade as "grade_win". Run AFTER the danger zones are judged: the
+    zone test keeps reading every win-rate A+ trade, so this rule can never reopen a zone by thinning its record."""
+    for cells in (table or {}).values():
+        for cell in cells.values():
+            if cell.get("grade") == "A+" and cell.get("payoff") is False:
+                cell["grade"], cell["grade_win"] = "A", "A+"
+    return table
+
+
+def calm_coin(g: pd.DataFrame, G: dict) -> pd.Series:
+    """True for a setup on a coin whose daily range (14-day ATR over its price) is under the floor. 3 Dec 2026: A+ trades
+    on coins moving under 8% a day won 67% in training and 61% of 1,396 on unseen data at +0.07% and +0.06% a trade
+    (under 6% a day: 48% at -2.1%), against 74% and +3.7% and better on livelier coins; nearly every strategy shows it
+    (Whole-Market Washout 60% against 81%). A bounce on a calm coin does not cover the fees."""
+    floor = float(G.get("min_atr_pct") or 0)
+    if not floor or "atr_pct" not in g:
+        return pd.Series(False, index=g.index)
+    return g["atr_pct"].astype(float) < floor
+
+
+def regrade(g: pd.DataFrame, table: dict, table_wide: dict | None = None, G: dict | None = None) -> pd.DataFrame:
+    """The serve rules, applied after the danger zones are judged: trades whose cell lost its A+ to the payoff rule,
+    and setups on calm coins (calm_coin), drop to A. Zone columns and everything else are kept."""
+    if not len(g):
+        return g
+    tw = table_wide or {}
+    cg = [((tw if tier == "wide" else table).get(s, {}).get(c) or {}).get("grade", "B") for s, c, tier in zip(g["strategy"], g["condition"], g["tier"])]
+    g = g.copy()
+    g.loc[(g["grade"] == "A+") & (np.array(cg) != "A+"), "grade"] = "A"
+    if G:
+        g.loc[(g["grade"] == "A+") & calm_coin(g, G), "grade"] = "A"
+    return g
+
+
 def grade_table(trades: pd.DataFrame, split: str, G: dict, train_only: bool = False) -> dict:
     """Core list: win odds per strategy x market condition, shrunk toward the strategy's overall rate.
     {sid: {cond: {"p", "n", "days", "train", "oos", "grade"}}}. With train_only the unseen data is not used (honesty check)."""
@@ -159,7 +212,7 @@ def grade_table(trades: pd.DataFrame, split: str, G: dict, train_only: bool = Fa
                       and (train_only or (ow is not None and len(o) >= 8 and ow >= G["watch_win"])))
             grade = "A+" if strong else ("A" if p >= G["watch_win"] and avg > 0 else "B")
             out[sid][c] = {"p": round(p, 4), "n": int(n), "days": days, "day_win": round(dwin, 3), "avg_ret": round(avg, 4), "train": None if aw is None else round(aw, 3),
-                           "train_n": int(len(a)), "oos": None if ow is None else round(ow, 3), "oos_n": int(len(o)), "grade": grade}
+                           "train_n": int(len(a)), "oos": None if ow is None else round(ow, 3), "oos_n": int(len(o)), "grade": grade, **payoff_fields(x, p, G)}
     return out
 
 
@@ -259,7 +312,7 @@ def grade_table_wide(trades: pd.DataFrame, core_table: dict, G: dict, own: dict 
                       and avg > 0.004 and dwin >= G.get("aplus_day_win", 0.58) and lw is not None and lw >= G["watch_win"])
             grade = "A+" if strong else ("A" if n >= 10 and p >= G["watch_win"] and avg > 0 else "B")
             out[sid][c] = {"p": round(p, 4), "n": int(n), "days": days, "day_win": round(dwin, 3), "avg_ret": round(avg, 4), "late": None if lw is None else round(lw, 3),
-                           "core_grade": core_g, "grade": grade}
+                           "core_grade": core_g, "grade": grade, **payoff_fields(x, p, G)}
     return out
 
 
@@ -589,22 +642,41 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         P["confluence_groups"] = {k: v for k, v in nested_groups(allt).items() if k != v}
         g, zones = apply_zones(add_confluence(apply_grades(allt, table, table_w), P["confluence_groups"]), ind, P)
         P["zones"] = zones
+        # The payoff rule comes after the zones on purpose (see payoff_grades): cells that win often but cannot clear
+        # their own tickets' breakeven drop to A in the saved tables and in every figure below.
+        payoff_cut = sorted(f"{s}|{tier}|{c}" for tier, tab in (("core", table), ("wide", table_w)) for s, cells in tab.items() for c, cell in cells.items()
+                            if cell.get("grade") == "A+" and cell.get("payoff") is False)
+        payoff_grades(table); payoff_grades(table_w)
+        before_payoff = bt.stats(bt.done(g[g["grade"] == "A+"]))
+        calm_n = int(((g["grade"] == "A+") & calm_coin(g, G)).sum())
+        g = regrade(g, table, table_w, G)
         done_g = bt.done(g)
         ap = done_g[done_g["grade"] == "A+"]
         grading["aplus"] = {**bt.stats(ap), "by_year": bt.yearly(ap), "by_condition": bt.by_condition(ap)}
         grading["aplus_core"], grading["aplus_wide"] = bt.stats(tier_of(ap, "core")), bt.stats(tier_of(ap, "wide"))
         grading["confluence"] = confluence_report(ap, P["split"])
         grading["zones"] = zones
+        grading["payoff"] = {"rule": ("A+ also needs a sensible payoff: the win odds (never counted above "
+                                      f"{100 * float(G.get('payoff_p_cap', 0.83)):.0f}%, the most such odds have delivered on unseen data) must clear the win rate the ticket needs to "
+                                      "break even after fees if every loser ran to its stop. A cell that wins often but fails this drops to A (watchlist)."),
+                             "cells_dropped": payoff_cut, "aplus_before": {k: before_payoff.get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")},
+                             "aplus_after": {k: grading["aplus"].get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")},
+                             "avg_r": round(float(ap["r_mult"].mean()), 3) if len(ap) and "r_mult" in ap else None,
+                             "calm_coins": {"rule": f"An A+ setup also needs a coin whose daily range (14-day ATR over its price) is {100 * float(G.get('min_atr_pct') or 0):.0f}% or more: "
+                                                    "on calmer coins A+ setups made nothing after fees in training and on unseen data alike.",
+                                            "setups_dropped": calm_n}}
         P["confluence"] = grading["confluence"]
         core_all = tier_of(allt, "core")
-        honest = apply_grades(core_all, grade_table(core_all, P["split"], G, train_only=True))
+        honest = apply_grades(core_all, payoff_grades(grade_table(core_all, P["split"], G, train_only=True)))
+        honest.loc[(honest["grade"] == "A+") & calm_coin(honest, G), "grade"] = "A"
         ho = bt.done(honest[(honest["grade"] == "A+") & (honest["signal_date"] >= pd.Timestamp(P["split"]))])
         grading["honest_check"] = {"what": "Core list: A+ cells chosen from the training years only, measured on unseen data", **bt.stats(ho),
                                    "served": bt.stats(ho[unblocked(ho, ind, zones)]) if len(ho) else {"trades": 0}}
         P["odds_map"] = grading["odds_map"] = odds_map(core_all, P["split"], G)
         wide_all, wcut = tier_of(allt, "wide"), pd.Timestamp(WIDE_SPLIT)
         if len(wide_all):
-            hw = apply_grades(wide_all, table, grade_table_wide(wide_all[wide_all["signal_date"] < wcut], table, G))
+            hw = apply_grades(wide_all, table, payoff_grades(grade_table_wide(wide_all[wide_all["signal_date"] < wcut], table, G)))
+            hw.loc[(hw["grade"] == "A+") & calm_coin(hw, G), "grade"] = "A"
             hwo = bt.done(hw[(hw["grade"] == "A+") & (hw["signal_date"] >= wcut)])
             grading["honest_check_wide"] = {"what": f"Wider list: A+ cells chosen from its trades before {WIDE_SPLIT[:4]} only, measured on {WIDE_SPLIT[:4]} to now", **bt.stats(hwo),
                                             "served": bt.stats(hwo[unblocked(hwo, ind, zones)]) if len(hwo) else {"trades": 0}}

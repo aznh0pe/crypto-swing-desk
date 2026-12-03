@@ -15,9 +15,11 @@ ENABLE_RULE = {"train_win": 0.58, "train_pf": 1.30, "train_avg": 0.004, "train_n
 DEFAULT_PARAMS = {
     "rev": 0, "split": SPLIT,
     "costs": {"maker_pct": 0.50, "taker_pct": 0.90, "slippage_pct": 0.10, "wide_slippage_pct": 0.35, "wide_fill_margin_pct": 0.30},
-    "risk": {"risk_pct": 2.0, "max_position_pct": 30.0, "max_open_positions": 8, "min_order_usd": 25.0},
+    "risk": {"risk_pct": 2.0, "max_position_pct": 30.0, "max_open_positions": 8, "min_order_usd": 25.0,
+             "stop_cap_atr": None},      # optional book-wide stop cap in ATR (off: tested 3 Dec 2026, it raises return and drawdown together; the user's call)
     "manage": {"lock_atr": 2.0, "lock_to": 0.5},
-    "grading": {"aplus_win": 0.66, "aplus_min_n": 25, "aplus_min_days": 10, "watch_win": 0.58, "wide_min_n": 40, "wide_min_days": 15, "aplus_day_win": 0.58},
+    "grading": {"aplus_win": 0.66, "aplus_min_n": 25, "aplus_min_days": 10, "watch_win": 0.58, "wide_min_n": 40, "wide_min_days": 15, "aplus_day_win": 0.58,
+                "payoff_rule": True, "payoff_p_cap": 0.83, "min_atr_pct": 0.08},   # A+ needs win odds that clear the ticket's own breakeven (odds above 83% were not delivered on unseen data) and a coin that moves 8%+ a day (ATR): calmer coins made nothing after fees
     "universe": {"min_dv": 150_000},
     "pace": {"min_week": 5},
     "strategies": {}, "custom": {}, "retired": {},

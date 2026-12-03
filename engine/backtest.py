@@ -41,6 +41,20 @@ def features_at(ind: dict, t_idx, j_idx) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+def breakeven(entry: float, stop: float, target: float, fee_in: float, maker: float, taker: float) -> float:
+    """The win rate a ticket needs just to break even after fees if every loser ran to its stop:
+    loss at the stop / (gain at the target + loss at the stop). 1.0 when the target earns nothing after fees.
+    On 3 Dec 2026 an A+ ticket (ALIGN) offered +6.8% at its target against -49.4% at its stop, so it needed 88% wins
+    to break even on a 67% record; the A+ grade now asks the win odds to clear this number (calibrate.payoff_fields)."""
+    if not (entry and entry > 0 and np.isfinite(stop) and np.isfinite(target)):
+        return 1.0
+    win = (target * (1 - maker)) / (entry * (1 + fee_in)) - 1
+    loss = 1 - (stop * (1 - taker)) / (entry * (1 + fee_in))
+    if win <= 0:
+        return 1.0
+    return float(loss / (win + loss)) if loss > 0 else 0.0
+
+
 def simulate(plan: dict, ind: dict, costs: dict | None = None, last_signal_row: int | None = None,
              include_unfilled: bool = False, manage: dict | None = None) -> pd.DataFrame:
     """Every signal of `plan` as a trade row. `manage` replays the stop rule the scans apply live:
@@ -63,6 +77,7 @@ def simulate(plan: dict, ind: dict, costs: dict | None = None, last_signal_row: 
         return pd.DataFrame()
     LIM = _a(plan["limit"])
     ss, ts = plan["stop"], plan["target"]
+    stop_cap = plan.get("stop_cap_atr")
     STOP_LV = _a(ss["frame"]) if ss["kind"] == "level" else None
     TGT_LV = _a(ts["frame"]) if ts["kind"] == "level" else None
     market_entry = plan["entry_kind"] == "open_next"
@@ -89,7 +104,7 @@ def simulate(plan: dict, ind: dict, costs: dict | None = None, last_signal_row: 
                     break
         if fill_i < 0:
             if include_unfilled:
-                rows.append((t, j, -1, np.nan, -1, np.nan, "unfilled", 0, np.nan, np.nan, limit, np.nan, core))
+                rows.append((t, j, -1, np.nan, -1, np.nan, "unfilled", 0, np.nan, np.nan, limit, np.nan, core, np.nan))
             continue
         if STOP_LV is not None:
             stop = STOP_LV[t, j]
@@ -98,6 +113,8 @@ def simulate(plan: dict, ind: dict, costs: dict | None = None, last_signal_row: 
         else:
             stop = fill - ss["mult"] * atr
         stop = max(stop, fill * 0.5)
+        if stop_cap:
+            stop = max(stop, fill - stop_cap * atr)
         if TGT_LV is not None:
             tgt = TGT_LV[t, j]
             lo_t, hi_t = fill + ts.get("min_atr", 0.5) * atr, fill + ts.get("cap_atr", 5.0) * atr
@@ -154,7 +171,7 @@ def simulate(plan: dict, ind: dict, costs: dict | None = None, last_signal_row: 
             # the newest days, because quick winners close first and the slow losers are the ones still open.
             exit_i, exit_p, reason = int(last_bar[j]), C[last_bar[j], j] * (1 - slip), "mark"
         net = (exit_p * (1 - fee_out)) / (fill * (1 + fee_in)) - 1 if exit_i >= 0 else np.nan
-        rows.append((t, j, fill_i, fill, exit_i, exit_p, reason, held, stop, tgt, limit, net, core))
+        rows.append((t, j, fill_i, fill, exit_i, exit_p, reason, held, stop, tgt, limit, net, core, breakeven(fill, stop, tgt, fee_in, maker, taker)))
     if not rows:
         return pd.DataFrame()
     a = np.array(rows, dtype=object)
@@ -163,6 +180,7 @@ def simulate(plan: dict, ind: dict, costs: dict | None = None, last_signal_row: 
                        "reason": a[:, 6], "held": a[:, 7].astype(int), "stop": a[:, 8].astype(float),
                        "target": a[:, 9].astype(float), "limit": a[:, 10].astype(float), "ret": a[:, 11].astype(float),
                        "tier": np.where(a[:, 12].astype(bool), "core", "wide")})
+    df["be"] = a[:, 13].astype(float)                                # the ticket's breakeven win rate after fees (unfilled rows: none)
     dates, tick = ind["close"].index, ind["close"].columns
     df["strategy"] = plan["name"]
     df["ticker"] = tick[df["j"].values]
