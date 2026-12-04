@@ -1,6 +1,6 @@
 # Crypto Swing Desk - Long-Term Operating Plan
 
-How the desk runs, learns and keeps its records with no end date. Written 29 Nov 2026; storage plan rewritten on measured growth 2 Dec 2026. This is the first document a new session should read, followed by "Mistakes and Standing Rules". The Playbook holds the trading rules and was rewritten on 1 Dec 2026 to match this plan.
+How the desk runs, learns and keeps its records with no end date. Written 29 Nov 2026; storage plan rewritten on measured growth 2 Dec 2026. This is the first document a new session should read, followed by "Mistakes and Standing Rules" (both volumes, the newer first). The Playbook holds the trading rules and was rewritten on 1 Dec 2026 to match this plan.
 
 ## 1. What the desk is for
 
@@ -35,7 +35,7 @@ The record grows every day. Three layers keep it usable without ever dropping an
 
 **Research.** Every idea tested gets a document. Rejected and redundant ideas are packed into a monthly archive document 14 days after their test (watch ideas after 90 days; candidates and live strategies never). An archived idea keeps its id, label, family, verdict, summary, date and rule signature, so the duplicate check and the digest still know it. The complete original (the idea's whole document with its rule and every result) goes into the vault first (`engine/vault.py`, since 4 Dec 2026), so nothing about an old idea is ever lost. A research run sees every open idea, the last 21 days one by one, and counts by family for everything older, with the full list on file.
 
-**Performance.** Three records, each kept for good:
+**Performance.** Four records, each kept for good:
 
 1. Real trades on the dashboard (monthly table, by strategy, capital over time).
 2. The paper record: every A+ alert graded against what the market did, taken or not.
@@ -131,6 +131,7 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 
 The working list is `docs/ROADMAP.md` in the repo. In order:
 
+0. The quiet-day number on the live book: read the first nightly figures (5 Dec) and decide whether the search goes above 13 coins, on the account's results in both periods (roadmap item 23); then the danger zones by the same account check (item 25).
 1. The index of every idea tested (due 16 Dec) and cold storage (due 31 Dec): section 4. (The strategy book and lessons in parts, exports past 1,000 and keeping every scan were done on 3 Dec.)
 2. Exit upgrades for A+ strategies found by the tuner, and the weekly-pace figure for every promotion.
 3. Walk-forward audit: replay past promotion decisions and measure what the promoted strategies did afterwards, so the win odds can be corrected for ideas that passed by luck.
