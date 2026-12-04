@@ -82,5 +82,10 @@
   "at_utc": "2026-12-04T02:33:37Z",
   "commit": "9c481d9",
   "previous": "41749127c678 (1796347771-5b7a, 2026-12-04T01:29:31Z)"
+ },
+ "followups": {
+  "2026-12-05T01:25:00Z": "trig_016qGLwkEwGTwLYfNEDdDAMK (send_later into the owner's chat, set 4 Dec 02:54 UTC): read the first nightly figures entry (journal/2026-12-05-figures-*), decide roadmap item 23, check the 4 Dec research run, and decide the migration go flag (moved there from the 00:32 UTC check-in because the engine was published twice on 4 Dec).",
+  "2026-12-05T00:32:00Z": "trig_01HzcgGXmCn2AvsnR7S3mseM (the daily check-in; its stored text still says it decides the go flag: it does not, see learning/desk_checkin.migration.how)",
+  "2026-12-05T05:45:00Z": "trig_0134sxqekGyfpJ67oYt9N2V2 (check of the one-off migration run)"
  }
 }
