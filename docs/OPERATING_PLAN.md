@@ -18,14 +18,25 @@ Every run is fixed to UTC because the daily bar closes at 00:00 UTC. Pacific tim
 | 23:08 | 3:08 PM | 4:08 PM | Pre-close scan | A+ setups from the forming bar, to place before the close; early sell calls |
 | 00:08 | 4:08 PM | 5:08 PM | Daily-close scan | Anything that only showed at the close; exit signals |
 | 00:15 | 4:15 PM | 5:15 PM | Review and research | Grades every alert, checks every run, tests new ideas, promotes what passes |
-| 00:32 | 4:32 PM | 5:32 PM | Desk check-in (this chat) | Reads the review, makes engine changes, works the roadmap |
+| 23:20 | 3:20 PM | 4:20 PM | Orders check (the owner's chat) | Anything to place or sell before the close, posted in the chat; one line on a quiet day |
 | 00:40 | 4:40 PM | 5:40 PM | Recalibration | Re-tunes and re-grades the whole book on the newest data: danger zones, payoff rule, calm-coin rule, the quiet-day number and its check on the account; writes the night's figures as a journal document of their own |
+| 01:25 | 5:25 PM | 6:25 PM | Daily check-in and summary (the owner's chat) | Reads every run and the inbox, acts on what needs the desk, posts the day's summary: needs you, done by the desk, follow-ups, numbers |
 | 03:08, 13:08, 19:08 | 7:08 PM, 5:08 AM, 11:08 AM | 8:08 PM, 6:08 AM, 12:08 PM | Position checks | Fills, expired orders, stops and targets |
 | 09:40 | 1:40 AM | 2:40 AM | Research run | Hunt with a holdout, tuning near misses to A+, backlog, own designs; no review |
 | Sunday 12:20 | 4:20 AM | 5:20 AM | Weekly maintenance | Archives, database runway, lessons into principles |
 | 1st of the month, 11:40 | 3:40 AM | 4:40 AM | Monthly report | Report for the month just ended, emailed |
 
 Task ids and prompts: `ops/schedule.json` and `ops/build_prompts.py` (generated text in `ops/generated/`). After changing a prompt, regenerate and update the live task in the same sitting.
+
+## 2b. How the owner hears from the desk (since 4 Dec 2026)
+
+The owner reads one place: the Crypto Swing Desk chat. In the owner's words (4 Dec, 8:39 AM PT): "if there's anything that needs my attention or feedback for any given day, make sure to summarize and put the details here in this chat. it doesn't make sense for me to check every scheduled task."
+
+- Every scheduled task files whatever needs the owner or a decision as one document in the dashboard collection `inbox` (for "owner" or "desk", urgent, title, details, ask, due, status open / told / done / dropped). No task asks the owner anything inside its own session. Inbox documents are kept for good: they are the record of every ask and how it was settled.
+- "Owner" items are only what the owner alone can do: orders and sales on Coinbase, fills, facts only the owner has, money. Everything else is a "desk" item, decided by the desk's chat on the evidence under the owner's standing delegation.
+- The chat reads the inbox twice a day: the orders check at 23:20 UTC (3:20 PM PT) posts what must be placed or sold before the close; the daily check-in at 01:25 UTC (5:25 PM PT) posts the summary. Both are send_later chains whose text lives in `ops/checkin/` (orders.md, daily.md), so changing them is a commit, not a task change.
+- An owner item stays in every daily summary until it is done or dropped with a reason. Scan emails go out as before.
+- The platform lets a chat change a scheduled task only in a reply to a message from the owner. When a change is waiting on that, the summary says "Reply with anything, even ok, and I'll apply <what>"; it never needs a decision from the owner.
 
 ## 3. How learning is kept for years
 
@@ -125,7 +136,7 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 
 - **Code:** GitHub `aznh0pe/crypto-swing-desk` (branch `main`); prices on `data`, hourly history on `data-hourly`.
 - **Engine the runs use:** published with the dashboard (`engine/*.py.txt`, fingerprint in every scan).
-- **Records:** dashboard database: `trades`, `ledger`, `alerts`, `scans` (all kept), `journal` and `research` (each with `_archive-YYYY-MM` documents), `research_results`, `learning` (`lessons`, `principles`, `stats`, `adjust`, `capacity_log`, `desk_lessons`, `desk_checkin`), `strategy` (`params`, `backtest`; with `learning/lessons` each stored as a main document plus `~` part documents, `engine/book.py`), `vault` (complete originals of everything packed away, `engine/vault.py`). Study data: `research_notes/` in the repo. Hourly prices: each refresh of `data-hourly` is first pinned as a branch `archive/hourly-YYYY-MM-DD`.
+- **Records:** dashboard database: `trades`, `ledger`, `alerts`, `scans` (all kept), `inbox` (every ask for the owner or the desk and how it was settled, kept), `journal` and `research` (each with `_archive-YYYY-MM` documents), `research_results`, `learning` (`lessons`, `principles`, `stats`, `adjust`, `capacity_log`, `desk_lessons`, `desk_checkin`), `strategy` (`params`, `backtest`; with `learning/lessons` each stored as a main document plus `~` part documents, `engine/book.py`), `vault` (complete originals of everything packed away, `engine/vault.py`). Study data: `research_notes/` in the repo. Hourly prices: each refresh of `data-hourly` is first pinned as a branch `archive/hourly-YYYY-MM-DD`.
 - **Project docs:** this plan, Mistakes and Standing Rules (in volumes: the first runs to 3 Dec 2026, volume 2 from 4 Dec 2026; a project document can only be replaced whole, so a new volume starts at about 25 KB and none is ever rewritten in full to add an entry), Journal by month, Performance by month, Playbook.
 
 ## 9. Roadmap
