@@ -657,7 +657,7 @@ def main():
     # capped"): the strategy book, the backtest report and the lessons registry round-trip exactly (order included), no
     # document passes the part size however large the book grows, finished lesson parts are never rewritten, a partial
     # record is refused, parts are written before the main document that names them, old unnamed parts are cleaned up,
-    # a record still stored whole is written whole (so the desk behaves as before until it is migrated), and the files a
+    # a small record is written whole, a large one goes into parts by itself (4 Dec 2026, test 37), and the files a
     # run copies into its state between steps are always the whole record
     from engine import book as BK26
     import engine.lessons as LS26
@@ -676,8 +676,8 @@ def main():
              "custom": {f"R_S{i:04d}": {"spec": {"id": f"R_S{i:04d}", "about": "x" * 900, "conditions": ["rsi2 < 10"]}} for i in range(899, -1, -1)},
              "grade_table": {f"R_S{i:04d}": {"bull_calm": {"p": 0.7, "grade": "A+"}} for i in range(0, 900, 2)}, "grade_table_wide": {}}
     small26 = {"strategies": {"A": {"label": "a"}}, "grading": {"a": 1}}
-    wb26 = BK26.write_docs(s26 / "o0", [("strategy", "params", big26)])          # never migrated: the book stays whole, guarded by the size brake
-    assert [x["doc_id"] for x in wb26] == ["params"] and RS23.book_kb(big26) > RS23.BOOK_MAX_KB
+    wb26 = BK26.write_docs(s26 / "o0", [("strategy", "params", big26)])          # never migrated, but far over the split size: in parts by itself
+    assert [x["doc_id"] for x in wb26][-1] == "params" and len(wb26) > 1 and BK26.kb(big26) > RS23.BOOK_MAX_KB and RS23.book_kb(big26) < RS23.BOOK_MAX_KB
     BK26.STORED_IN_PARTS["strategy/params"] = {}                                   # the migration (book repack) puts it in parts
     w26 = BK26.write_docs(s26 / "o1", [("strategy", "params", big26), ("strategy", "backtest", small26),
                                        ("learning", "lessons", {"id": "lessons", "items": [{"n": i + 1, "lesson": "y" * 700} for i in range(600)]})])
@@ -974,6 +974,53 @@ def main():
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})
     assert len(wr) == 1 and json.loads(pathlib.Path(wr[0]["file_path"]).read_text()) == {"win_pct": 67, "expiry": {"action": "cancel"}}
+    # 37. no record waits for a migration again (4 Dec 2026, the owner: "fix this and make sure it never happens again").
+    # On 3 Dec the strategy book and the backtest report were left whole until a repack that needed the owner's go, and
+    # by 4 Dec they were 160 and 158 KB of the 256 KB one document may hold while only a research run's book check said
+    # so. Now every record with a layout goes into parts by itself on the first write over book.SPLIT_AT_KB and stays
+    # there, a small one is written whole, and the nightly size check (learn.capacity, a red alarm in the review) reports a
+    # record left whole over that size, a main document or a part over book.MAIN_WARN_KB, and a record with a part missing
+    from engine import book as BK37
+    import engine.learn as LN37
+    BK37.STORED_IN_PARTS.clear()
+    s37 = pathlib.Path(tempfile.mkdtemp())
+    grow37 = {"rev": 1, "strategies": {f"R_G{i:03d}": {"enabled": True, "params": {"k": i}} for i in range(40)}, "custom": {}, "grade_table": {}, "grade_table_wide": {}}
+    assert BK37.kb(grow37) < BK37.SPLIT_AT_KB
+    w37a = BK37.write_docs(s37 / "a", [("strategy", "params", grow37)])                               # small and never in parts: whole
+    assert [x["doc_id"] for x in w37a] == ["params"]
+    grow37["custom"] = {f"R_G{i:03d}": {"spec": {"id": f"R_G{i:03d}", "about": "w" * 3000}} for i in range(40)}   # the book grows past the split size
+    assert BK37.kb(grow37) > BK37.SPLIT_AT_KB
+    w37b = BK37.write_docs(s37 / "b", [("strategy", "params", grow37), ("strategy", "backtest", {"strategies": {f"R_G{i:03d}": {"t": "v" * 3000} for i in range(40)}})])
+    ids37 = [x["doc_id"] for x in w37b]
+    assert ids37.index("params") > max(i for i, d in enumerate(ids37) if d.startswith("params~")) and any(d.startswith("backtest~") for d in ids37)
+    assert all(BK37.kb(json.loads(pathlib.Path(x["file_path"]).read_text())) < BK37.SPLIT_AT_KB for x in w37b)
+    db37 = s37 / "db"
+    for x in w37b:
+        (db37 / x["collection"]).mkdir(parents=True, exist_ok=True)
+        shutil.copy(x["file_path"], db37 / x["collection"] / f"{x['doc_id']}.json")
+    BK37.STORED_IN_PARTS.clear()
+    assert json.dumps(PF.load_state(db37)["params"]) == json.dumps(grow37)                              # reads back exactly
+    small37 = {**grow37, "custom": {}}                                                                  # stored in parts, it stays in parts when small
+    assert BK37.kb(small37) < BK37.SPLIT_AT_KB and len(BK37.write_docs(s37 / "c", [("strategy", "params", small37)])) > 1
+    assert BK37.check(db37)["ok"] and BK37.check(db37)["problems"] == [] and not [w_ for w_ in LN37.capacity(db37)["warnings"] if "Records in parts" in w_]
+    whole37 = s37 / "whole"                                                                             # a record someone wrote whole over the split size
+    (whole37 / "strategy").mkdir(parents=True)
+    (whole37 / "strategy" / "params.json").write_text(json.dumps({"id": "params", **grow37}))
+    BK37.STORED_IN_PARTS.clear()
+    cw37 = [w_ for w_ in LN37.capacity(whole37)["warnings"] if w_.startswith("Records in parts")]
+    assert len(cw37) == 1 and "in one document" in cw37[0] and "repack" in cw37[0]
+    torn37 = s37 / "torn"                                                                               # a part missing from the export
+    shutil.copytree(db37, torn37)
+    next(f for f in (torn37 / "strategy").glob("params~*.json")).unlink()
+    BK37.STORED_IN_PARTS.clear()
+    assert any("not in the export" in w_ for w_ in LN37.capacity(torn37)["warnings"])
+    fat37 = s37 / "fat"                                                                                 # a main document past its size
+    shutil.copytree(db37, fat37)
+    mf37 = json.loads((fat37 / "strategy" / "params.json").read_text()); mf37["notes"] = "n" * (BK37.MAIN_WARN_KB * 1024)
+    (fat37 / "strategy" / "params.json").write_text(json.dumps(mf37))
+    BK37.STORED_IN_PARTS.clear()
+    assert any("the main document is" in w_ for w_ in LN37.capacity(fat37)["warnings"])
+    BK37.STORED_IN_PARTS.clear()
     print("regression tests passed")
 
 

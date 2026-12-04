@@ -18,8 +18,9 @@ write that failed half way. The main document names its parts ("parts": {"ids": 
 so a reader sees either the old record with all of its parts or the new one with all of its own. Readers merge the
 parts (portfolio.load_collection; the dashboard does the same) and refuse a record with a part missing.
 
-A record moves into parts when it is migrated (`repack`); the lessons registry also by itself once it passes
-SPLIT_AT_KB. Until then it is written whole, exactly as before. The engine's own files are always whole: out/docs/<collection>/<id>.json is the whole
+A record moves into parts by itself the first time it is written larger than SPLIT_AT_KB (4 Dec 2026; before that
+only the lessons registry did, and the strategy book and backtest report waited for a migration, `repack`, that sat
+unrun while they grew to 160 KB), and once in parts it stays in parts. A small record is written whole. The engine's own files are always whole: out/docs/<collection>/<id>.json is the whole
 record (marked "_parts" when it lives in parts), which is what a run copies into its state between steps, and the
 database writes (parts, then main) are sent from out/db/ by writes.json.
 
@@ -46,13 +47,13 @@ MAX_BUCKETS = 4096
 PART_KB = 96             # no part of a mapped record grows past this (the platform limit is 256 KB a document)
 TAIL_KB = 100            # the newest entries of a list stay in the main document up to this size...
 CHUNK_KB = 90            # ...then the oldest of them move into a new part of about this size
-MAIN_WARN_KB = 150       # a main document over this needs another of its keys moved into parts (learn.capacity warns at 200)
+MAIN_WARN_KB = 150       # a main document or a part over this is reported as a problem by `check` (the nightly size check raises it)
 GRACE_HOURS = 6          # an unnamed part is kept this long, so a write sent in two calls is never cut in half
-SPLIT_AT_KB = 200        # the lessons registry moves into parts by itself once it passes this (the limit is 256 KB)
+SPLIT_AT_KB = 100        # any record with a layout moves into parts by itself once a write would pass this (the limit is 256 KB)
 
 # Records this run found stored in parts ("<collection>/<id>" -> what their parts hold), filled by merge() as the state is
-# loaded. A record that was stored in parts is written in parts again; one that was not is written whole until it passes
-# SPLIT_AT_KB, so a desk whose records are still whole keeps writing them exactly as before.
+# loaded. A record that was stored in parts is written in parts again; one that was not is written whole only while it
+# stays under SPLIT_AT_KB.
 STORED_IN_PARTS: dict = {}
 
 
@@ -194,13 +195,14 @@ def merge(docs: dict, where: str = "") -> dict:
 
 
 def in_parts(coll: str, did: str, doc) -> bool:
-    """Is this record written in parts? Yes when it has a layout and was stored in parts already. A list (the lessons
-    registry) also moves into parts by itself once it passes SPLIT_AT_KB; the strategy book and the backtest report move
-    only through `repack`, because until their tasks' prompts know about parts the size brake (research.BOOK_MAX_KB)
-    guards them, and a run that sent only their two main documents would leave a broken book."""
+    """Is this record written in parts? Yes when it has a layout and was stored in parts already, or once it would be
+    larger than SPLIT_AT_KB whole, whatever its kind. Since 4 Dec 2026 no record waits for a migration: on 3 Dec the
+    strategy book and the backtest report were left whole until a `repack` that needed the owner's go, and by 4 Dec they
+    had grown to 160 and 158 KB of the 256 KB a document may hold. Every task prompt has handled parts since 3 Dec 20:55
+    UTC (whole-collection exports, writes.json sent in order), so a record can go into parts on any write."""
     if (coll, did) not in LAYOUT or not isinstance(doc, dict):
         return False
-    return f"{coll}/{did}" in STORED_IN_PARTS or (LAYOUT[(coll, did)]["kind"] == "list" and kb(doc) > SPLIT_AT_KB)
+    return f"{coll}/{did}" in STORED_IN_PARTS or kb(doc) > SPLIT_AT_KB
 
 
 def write_docs(out, docs: list, clean=None) -> list:
@@ -262,7 +264,11 @@ def check(state_dir) -> dict:
             m, d = merged[did], raw[did]
             pi = d.get("parts") if is_main(d) else None
             if not pi and kb(d) > SPLIT_AT_KB:
-                res["problems"].append(f"{c}/{did} is {kb(d):.0f} KB in one document: migrate it into parts (python3 -m engine.book repack).")
+                res["problems"].append(f"{c}/{did} is {kb(d):.0f} KB in one document, over the {SPLIT_AT_KB} KB at which the engine stores it in parts: "
+                                       f"something wrote it whole. Run python3 -m engine.book repack on a whole export of {c} and send its writes.json in order.")
+            for p_ in (pi or {}).get("ids", []):
+                if p_ in raw and kb(raw[p_]) > MAIN_WARN_KB:
+                    res["problems"].append(f"{c}/{did}: its part {p_} is {kb(raw[p_]):.0f} KB, over {MAIN_WARN_KB} KB; parts should stay near {PART_KB} KB (engine/book.py).")
             res["records"][f"{c}/{did}"] = {"in_parts": bool(pi), "parts": len(pi["ids"]) if pi else 0, "main_kb": round(kb(d), 1),
                                             "largest_part_kb": round(max([kb(raw[p]) for p in (pi or {}).get("ids", [])] or [0]), 1),
                                             "whole_kb": round(kb({k: v for k, v in m.items() if k != "_parts"}), 1),

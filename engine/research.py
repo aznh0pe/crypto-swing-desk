@@ -554,7 +554,7 @@ def cmd_states(spec_file, data_dir, out_dir) -> dict:
 
 
 BOOK_MAX_KB = C.BOOK_MAX_KB   # no single document of the strategy book may pass this; promotion stops before one could
-BOOK_WARN_KB = 180       # the nightly review warns from here (learn.capacity)
+BOOK_WARN_KB = 150       # the nightly review warns from here (learn.capacity; book.MAIN_WARN_KB since 4 Dec 2026)
 
 
 def book_kb(P: dict) -> float:

@@ -172,7 +172,7 @@ def run_health(state: dict, meta: dict, health: dict, now: pd.Timestamp) -> dict
 
 EXPORT_LIMIT = 1000       # one export page; since 3 Dec every export pages with its cursor until there is none
 DOC_WARN_KB = 200         # one document this large needs splitting: the database reports no per-document limit, so the desk keeps every document well under 256 KB
-BOOK_WARN_KB = 180        # main documents of the strategy book and backtest report (their growing maps are in parts since 3 Dec, engine/book.py)
+BOOK_WARN_KB = book.MAIN_WARN_KB   # main documents of the strategy book and backtest report (their growing maps are in parts, engine/book.py)
 
 
 def _stored_bytes(f) -> int:
@@ -199,6 +199,15 @@ def capacity(state_dir) -> dict:
                 warn.append(f"The {c.name} export holds exactly {len(files)} documents, a whole number of {EXPORT_LIMIT}-document pages: the export may have stopped "
                             f"at a page boundary. Every export must page with its cursor until there is none; check the run's export step.")
     big.sort(reverse=True)
+    # 4 Dec 2026: the records stored in parts are checked as stored, every night. A record left whole over the size at which
+    # the engine splits it, a main document or a part past its size, or a record with a part missing is a red alarm, so a
+    # record can never again sit whole and grow toward the 256 KB limit while nobody is told (it did: 160 KB on 4 Dec).
+    if sd and sd.exists() and any((sd / c).is_dir() for c, _ in book.LAYOUT):
+        try:
+            for pr in book.check(sd)["problems"]:
+                warn.append(f"Records in parts: {pr} Open the Crypto Swing Desk chat.")
+        except Exception as e:
+            warn.append(f"Records in parts: the size check could not read the export ({str(e)[:120]}); open the Crypto Swing Desk chat.")
     for s, name in big[:5]:
         if s >= DOC_WARN_KB * 1024 or (name in ("strategy/params", "strategy/backtest") and s >= BOOK_WARN_KB * 1024):
             warn.append(f"The document {name} has grown to {round(s / 1024)} KB: it needs compacting or splitting before it becomes too large to save; open the Crypto Swing Desk chat.")
