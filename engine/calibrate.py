@@ -1016,7 +1016,8 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         cutp = pd.Timestamp(P["split"])
         grading["account_replay"] = {"what": f"$1,500 start, A+ setups only, {rk['max_open_positions']} slots, {rk['risk_pct']}% risk a trade, position cap {rk['max_position_pct']}%",
                                      "full_history": bt.portfolio(ap, 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"]),
-                                     "unseen_only": bt.portfolio(ap[ap["signal_date"] >= cutp], 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"])}
+                                     "unseen_only": bt.portfolio(ap[ap["signal_date"] >= cutp], 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"]),
+                                     "training_only": bt.portfolio(ap[ap["signal_date"] < cutp], 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"])}
         grading["sizing"] = [{"risk_pct": rp, **{k: bt.portfolio(x, 1500.0, rk["max_open_positions"], rp, rk["max_position_pct"]) for k, x in (("full_history", ap), ("unseen_only", ap[ap["signal_date"] >= cutp]))}}
                              for rp in (1.0, 2.0, 3.0, 5.0)]
         grading["slots"] = [{"slots": n, **bt.portfolio(ap[ap["signal_date"] >= cutp], 1500.0, n, rk["risk_pct"], rk["max_position_pct"])} for n in (4, 6, 8, 12)]

@@ -697,7 +697,54 @@ def strip_bars(spec: dict, zone_bars: list | None) -> dict:
 
 
 
-def cmd_promote(data_dir, state_dir, out_dir) -> dict:
+MIN_FILL_RATE = 0.20       # a candidate's A+ bids must fill at least this often (4 Dec 2026; the live book's lowest is about 30%)
+ACCOUNT_WIN_TOL = 0.0025   # the account check forgives a win-rate change this small (about two trades in 800)
+
+
+def fill_report(spec: dict, params: dict, market_conditions: list, cells: dict, cells_w: dict, ind: dict, P: dict, b: dict) -> dict:
+    """How often a candidate's A+ tickets fill, and how many coins it flags on a signal day (4 Dec 2026). The backtest
+    and the account replay see filled trades only, but every A+ ticket is an order the owner places, and on Coinbase a
+    resting buy holds its cash until it fills or expires. Five standing-order designs of 4 Dec passed every test with
+    bids that filled 5 to 8% of the time and a median of 4 to 30 coins a signal day: replayed with the cash those
+    bids hold, none of them made the account better."""
+    sp = {**spec, "params": {**(spec.get("params") or {}), **(params or {})}, "grid": {}}
+    t = bt.simulate(rules.build_plan(sp, ind, P, b, name=spec["id"]), ind, P["costs"], include_unfilled=True)
+    if not len(t):
+        return {"signals": 0, "fill_rate": None, "per_day_median": 0}
+    if market_conditions:
+        t = t[t["condition"].isin(market_conditions)]
+    grade = {("core", c): (v or {}).get("grade") for c, v in (cells or {}).items()}
+    grade.update({("wide", c): (v or {}).get("grade") for c, v in (cells_w or {}).items()})
+    t = t[[grade.get((x, c)) == "A+" for x, c in zip(t["tier"], t["condition"])]]
+    if not len(t):
+        return {"signals": 0, "fill_rate": None, "per_day_median": 0}
+    return {"signals": int(len(t)), "fill_rate": round(float(t["filled"].mean()), 3),
+            "per_day_median": float(t.groupby("signal_date")["ticker"].nunique().median())}
+
+
+def account_verdict(base: dict, trial: dict, tol: float = ACCOUNT_WIN_TOL) -> tuple[bool, str]:
+    """The account check every candidate passes before it joins the book (4 Dec 2026; operating rules 9 and 16, lesson
+    109: the account replay is the third test). `base` and `trial` are the recalibration's account_replay without and
+    with the candidate ({"training_only": {...}, "unseen_only": {...}}). Win rate first: it may not cost the account
+    more than `tol` of win rate in either period; and it has to earn its place: a higher win rate in both periods, or
+    no less end capital in both. On 4 Dec the hunt lead promoted that morning cost 0.7 points in training and changed
+    nothing on unseen data, and four of five standing-order designs lost win rate or money in both periods."""
+    per = (("training_only", "training years"), ("unseen_only", "unseen data"))
+    try:
+        wb = {k: float(base[k]["win_rate"]) for k, _ in per}; wt = {k: float(trial[k]["win_rate"]) for k, _ in per}
+        cb = {k: float(base[k]["end_capital"]) for k, _ in per}; ct = {k: float(trial[k]["end_capital"]) for k, _ in per}
+    except (KeyError, TypeError, ValueError):
+        return False, "the account replay could not be read, so it waits for the next run"
+    fig = "; ".join(f"{lbl} {100 * wb[k]:.2f}% and ${cb[k]:,.0f} without it, {100 * wt[k]:.2f}% and ${ct[k]:,.0f} with it" for k, lbl in per)
+    lost = [lbl for k, lbl in per if wt[k] < wb[k] - tol]
+    if lost:
+        return False, f"the account replay wins less often with it on {' and '.join(lost)} ({fig})"
+    if all(wt[k] >= wb[k] + tol for k, _ in per) or all(ct[k] >= cb[k] for k, _ in per):
+        return True, f"the account replay is no worse with it ({fig})"
+    return False, f"the account replay is no better with it in either period ({fig})"
+
+
+def cmd_promote(data_dir, state_dir, out_dir, account_check: bool = True) -> dict:
     """Candidates join the live book: parameters, market conditions and their win-odds cells are added to strategy/params."""
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -713,6 +760,7 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
     b, promoted, notes = I.base_masks(ind), [], []
     now = I.regime_now(ind)
     held_docs = []
+    acct = {"base": None} if account_check else None      # the account replay without the candidate, worked out once
     for r in sorted(cands, key=lambda r: (today_rank(r, now), str(r.get('tested_at')))):
         if len(promoted) >= 3:
             break
@@ -761,11 +809,28 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
             notes.append(f"{r['id']}: held back, {crowd}, so it would drag that record down for the whole book; set to watch, so it is re-tested at the weekly recalibration and never blocks the queue.")
             held_docs.append(("research", r["id"], {**r, "verdict": "watch", "promotion_hold": crowd, "promotion_hold_at": C.now_iso()}))
             continue
+        fr = fill_report(r["spec"], ev["params"], ev["market_conditions"], cells, cells_w, ind, P, b)
+        if fr["fill_rate"] is not None and fr["fill_rate"] < MIN_FILL_RATE:
+            why = (f"its A+ bids fill {100 * fr['fill_rate']:.0f}% of the time ({fr['signals']} signals, a median {fr['per_day_median']:g} coins a signal day), under "
+                   f"{100 * MIN_FILL_RATE:.0f}%: every unfilled ticket holds the account's cash while it rests, which the backtest cannot see")
+            notes.append(f"{r['id']}: held back, {why}; set to watch.")
+            held_docs.append(("research", r["id"], {**r, "verdict": "watch", "promotion_hold": why, "promotion_hold_at": C.now_iso(), "fill": fr}))
+            continue
         trial = json.loads(json.dumps(P, default=str))
         trial.setdefault("custom", {})[r["id"]] = {"spec": r["spec"], "promoted_at": C.now_iso(), **({"zone_bars": r["_zone_bars"], "base_spec": base_spec} if r.get("_zone_bars") else {})}
         trial["strategies"][r["id"]] = {"enabled": True, "params": ev["params"], "market_conditions": ev["market_conditions"], "mode": ev["mode"]}
         trial.setdefault("grade_table", {})[r["id"]] = cells
         trial.setdefault("grade_table_wide", {})[r["id"]] = cells_w
+        if acct is not None:
+            if acct.get("base") is None:
+                acct["base"] = C.run_backtest(data_dir, P)[1].get("grading", {}).get("account_replay")
+            acct_trial = C.run_backtest(data_dir, trial)[1].get("grading", {}).get("account_replay")
+            ok_acct, why_acct = account_verdict(acct["base"] or {}, acct_trial or {})
+            if not ok_acct:
+                notes.append(f"{r['id']}: held back, {why_acct}; set to watch.")
+                held_docs.append(("research", r["id"], {**r, "verdict": "watch", "promotion_hold": why_acct, "promotion_hold_at": C.now_iso(), "fill": fr}))
+                continue
+            notes.append(f"{r['id']}: {why_acct}.")
         kb = book_kb(trial)
         if kb > BOOK_MAX_KB:
             notes.append(f"{r['id']}: passes, but one document of the strategy book would grow to {kb:.0f} KB, over the {BOOK_MAX_KB} KB safety line, "
@@ -773,6 +838,8 @@ def cmd_promote(data_dir, state_dir, out_dir) -> dict:
             break
         P = trial
         promoted.append(r["id"])
+        if acct is not None:
+            acct["base"] = acct_trial            # the next candidate is judged against the book with this one in it
         aplus_ = [c for c, v in cells.items() if v.get("grade") == "A+"] + [f"{c} (wider list)" for c, v in cells_w.items() if v.get("grade") == "A+"]
         notes.append(f"{r['id']} promoted: {ev['reason']} A+ in: " + (", ".join(aplus_) or "none yet (watchlist grade)"))
     res = {"promoted": promoted, "held_back": [d[1] for d in held_docs], "note": " ".join(notes) or "No candidate passed today."}

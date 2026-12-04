@@ -1,0 +1,127 @@
+{
+ "design": "R_OWN1204B_PARABOLIC_RUNNER_RESTING_BID+R_OWN1204B_VERTICAL_WEEK_RESTING_BID",
+ "served_filled": 142,
+ "served_unfilled": 83,
+ "fill_rate_served": 0.631,
+ "flagged_per_signal_day_median": 1.0,
+ "training": {
+  "book_alone_engine": {
+   "trades": 574,
+   "win_rate": 0.77,
+   "end_capital": 5589.74,
+   "cagr": 0.2879,
+   "max_dd": 0.1749,
+   "per_year": 110.4
+  },
+  "with_design_engine": {
+   "trades": 595,
+   "win_rate": 0.7714,
+   "end_capital": 8144.31,
+   "cagr": 0.3846,
+   "max_dd": 0.1749,
+   "per_year": 114.4
+  },
+  "with_design_cash_held": {
+   "trades": 595,
+   "win_rate": 0.7664,
+   "end_capital": 7070.61,
+   "cagr": 0.339,
+   "max_dd": 0.1749,
+   "book_trades": 563,
+   "book_offered": 6112,
+   "bids_placed": 32,
+   "bids_filled": 32
+  },
+  "book_alone_check": {
+   "trades": 574,
+   "win_rate": 0.77,
+   "end_capital": 5589.74,
+   "cagr": 0.281,
+   "max_dd": 0.1749,
+   "book_trades": 574,
+   "book_offered": 6112,
+   "bids_placed": 0,
+   "bids_filled": 0
+  }
+ },
+ "unseen": {
+  "book_alone_engine": {
+   "trades": 807,
+   "win_rate": 0.7088,
+   "end_capital": 8700.76,
+   "cagr": 0.5753,
+   "max_dd": 0.127,
+   "per_year": 208.6
+  },
+  "with_design_engine": {
+   "trades": 811,
+   "win_rate": 0.7078,
+   "end_capital": 9806.5,
+   "cagr": 0.6236,
+   "max_dd": 0.127,
+   "per_year": 209.3
+  },
+  "with_design_cash_held": {
+   "trades": 810,
+   "win_rate": 0.7062,
+   "end_capital": 9640.67,
+   "cagr": 0.6078,
+   "max_dd": 0.127,
+   "book_trades": 797,
+   "book_offered": 13416,
+   "bids_placed": 13,
+   "bids_filled": 13
+  },
+  "book_alone_check": {
+   "trades": 807,
+   "win_rate": 0.7088,
+   "end_capital": 8700.76,
+   "cagr": 0.5663,
+   "max_dd": 0.127,
+   "book_trades": 807,
+   "book_offered": 13416,
+   "bids_placed": 0,
+   "bids_filled": 0
+  }
+ },
+ "holdout": {
+  "book_alone_engine": {
+   "trades": 101,
+   "win_rate": 0.703,
+   "end_capital": 1748.82,
+   "cagr": 0.2979,
+   "max_dd": 0.0594,
+   "per_year": 171.6
+  },
+  "with_design_engine": {
+   "trades": 102,
+   "win_rate": 0.7059,
+   "end_capital": 1769.49,
+   "cagr": 0.3241,
+   "max_dd": 0.0594,
+   "per_year": 173.3
+  },
+  "with_design_cash_held": {
+   "trades": 102,
+   "win_rate": 0.7059,
+   "end_capital": 1769.49,
+   "cagr": 0.2474,
+   "max_dd": 0.0594,
+   "book_trades": 101,
+   "book_offered": 514,
+   "bids_placed": 1,
+   "bids_filled": 1
+  },
+  "book_alone_check": {
+   "trades": 101,
+   "win_rate": 0.703,
+   "end_capital": 1748.82,
+   "cagr": 0.2279,
+   "max_dd": 0.0594,
+   "book_trades": 101,
+   "book_offered": 514,
+   "bids_placed": 0,
+   "bids_filled": 0
+  }
+ }
+}

@@ -1,0 +1,147 @@
+{
+ "account_replay": {
+  "what": "$1,500 start, A+ setups only, 8 slots, 2% risk a trade, position cap 30%",
+  "full_history": {
+   "trades": 1383,
+   "win_rate": 0.7332,
+   "end_capital": 32704.18,
+   "cagr": 0.3966,
+   "max_dd": 0.1749,
+   "per_year": 149.9
+  },
+  "unseen_only": {
+   "trades": 807,
+   "win_rate": 0.7076,
+   "end_capital": 8496.72,
+   "cagr": 0.5656,
+   "max_dd": 0.127,
+   "per_year": 208.6
+  }
+ },
+ "honest_check": {
+  "what": "Core list: A+ cells chosen from the training years only, measured on unseen data",
+  "trades": 6750,
+  "win_rate": 0.7702,
+  "avg_ret": 0.05284,
+  "median_ret": 0.05742,
+  "avg_win": 0.09455,
+  "avg_loss": -0.08694,
+  "profit_factor": 3.645,
+  "avg_r": 0.141,
+  "avg_hold": 3.55,
+  "trades_per_year": 1724.1,
+  "worst_loss": -0.4183,
+  "max_consec_losses": 23,
+  "signal_days": 532,
+  "day_win_rate": 0.6673,
+  "exit_mix": {
+   "signal": 0.866,
+   "time": 0.101,
+   "target": 0.017,
+   "stop": 0.014,
+   "mark": 0.001
+  },
+  "fill_rate": 1.0,
+  "served": {
+   "trades": 5979,
+   "win_rate": 0.7914,
+   "avg_ret": 0.05862,
+   "median_ret": 0.06204,
+   "avg_win": 0.09629,
+   "avg_loss": -0.08433,
+   "profit_factor": 4.333,
+   "avg_r": 0.156,
+   "avg_hold": 3.55,
+   "trades_per_year": 1545.5,
+   "worst_loss": -0.4012,
+   "max_consec_losses": 33,
+   "signal_days": 287,
+   "day_win_rate": 0.7247,
+   "exit_mix": {
+    "signal": 0.875,
+    "time": 0.092,
+    "target": 0.017,
+    "stop": 0.015,
+    "mark": 0.001
+   },
+   "fill_rate": 1.0
+  }
+ },
+ "honest_check_wide": {
+  "what": "Wider list: A+ cells chosen from its trades before 2025 only, measured on 2025 to now",
+  "trades": 2393,
+  "win_rate": 0.6908,
+  "avg_ret": 0.04335,
+  "median_ret": 0.03902,
+  "avg_win": 0.09948,
+  "avg_loss": -0.08206,
+  "profit_factor": 2.708,
+  "avg_r": 0.12,
+  "avg_hold": 4.08,
+  "trades_per_year": 1277.8,
+  "worst_loss": -0.397,
+  "max_consec_losses": 12,
+  "signal_days": 147,
+  "day_win_rate": 0.585,
+  "exit_mix": {
+   "signal": 0.81,
+   "time": 0.155,
+   "target": 0.032,
+   "stop": 0.003
+  },
+  "fill_rate": 1.0,
+  "served": {
+   "trades": 2127,
+   "win_rate": 0.7193,
+   "avg_ret": 0.05207,
+   "median_ret": 0.04295,
+   "avg_win": 0.10007,
+   "avg_loss": -0.07096,
+   "profit_factor": 3.614,
+   "avg_r": 0.143,
+   "avg_hold": 4.02,
+   "trades_per_year": 1156.1,
+   "worst_loss": -0.3478,
+   "max_consec_losses": 16,
+   "signal_days": 72,
+   "day_win_rate": 0.6528,
+   "exit_mix": {
+    "signal": 0.825,
+    "time": 0.141,
+    "target": 0.033,
+    "stop": 0.001
+   },
+   "fill_rate": 1.0
+  }
+ },
+ "all_enabled": {
+  "trades": 52373,
+  "win_rate": 0.7112,
+  "avg_ret": 0.04012,
+  "median_ret": 0.04242,
+  "avg_win": 0.09483,
+  "avg_loss": -0.09462,
+  "profit_factor": 2.468,
+  "avg_r": 0.1,
+  "avg_hold": 3.51,
+  "trades_per_year": 5373.4,
+  "worst_loss": -0.5094,
+  "max_consec_losses": 61,
+  "signal_days": 2272,
+  "day_win_rate": 0.5977,
+  "exit_mix": {
+   "signal": 0.706,
+   "time": 0.141,
+   "target": 0.126,
+   "stop": 0.027,
+   "mark": 0.0,
+   "delisted": 0.0
+  },
+  "fill_rate": 1.0
+ },
+ "breadth": {
+  "min_coins": 13
+ },
+ "extra_status": {},
+ "secs": 80
+}

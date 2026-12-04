@@ -1,0 +1,222 @@
+{
+ "account_replay": {
+  "what": "$1,500 start, A+ setups only, 8 slots, 2% risk a trade, position cap 30%",
+  "full_history": {
+   "trades": 1723,
+   "win_rate": 0.6924,
+   "end_capital": 35953.43,
+   "cagr": 0.5273,
+   "max_dd": 0.166,
+   "per_year": 229.7
+  },
+  "unseen_only": {
+   "trades": 1068,
+   "win_rate": 0.661,
+   "end_capital": 7280.42,
+   "cagr": 0.5083,
+   "max_dd": 0.1513,
+   "per_year": 277.8
+  }
+ },
+ "honest_check": {
+  "what": "Core list: A+ cells chosen from the training years only, measured on unseen data",
+  "trades": 7274,
+  "win_rate": 0.762,
+  "avg_ret": 0.05158,
+  "median_ret": 0.05777,
+  "avg_win": 0.09626,
+  "avg_loss": -0.0915,
+  "profit_factor": 3.369,
+  "avg_r": 0.139,
+  "avg_hold": 3.5,
+  "trades_per_year": 1857.9,
+  "worst_loss": -0.4183,
+  "max_consec_losses": 23,
+  "signal_days": 585,
+  "day_win_rate": 0.6615,
+  "exit_mix": {
+   "signal": 0.804,
+   "time": 0.115,
+   "target": 0.054,
+   "stop": 0.026,
+   "mark": 0.001
+  },
+  "fill_rate": 1.0,
+  "served": {
+   "trades": 6804,
+   "win_rate": 0.7734,
+   "avg_ret": 0.05456,
+   "median_ret": 0.06033,
+   "avg_win": 0.09674,
+   "avg_loss": -0.08939,
+   "profit_factor": 3.693,
+   "avg_r": 0.148,
+   "avg_hold": 3.49,
+   "trades_per_year": 1771.3,
+   "worst_loss": -0.4183,
+   "max_consec_losses": 21,
+   "signal_days": 405,
+   "day_win_rate": 0.6914,
+   "exit_mix": {
+    "signal": 0.809,
+    "time": 0.109,
+    "target": 0.056,
+    "stop": 0.026
+   },
+   "fill_rate": 1.0
+  }
+ },
+ "honest_check_wide": {
+  "what": "Wider list: A+ cells chosen from its trades before 2025 only, measured on 2025 to now",
+  "trades": 2393,
+  "win_rate": 0.6908,
+  "avg_ret": 0.04335,
+  "median_ret": 0.03902,
+  "avg_win": 0.09948,
+  "avg_loss": -0.08206,
+  "profit_factor": 2.708,
+  "avg_r": 0.12,
+  "avg_hold": 4.08,
+  "trades_per_year": 1277.8,
+  "worst_loss": -0.397,
+  "max_consec_losses": 12,
+  "signal_days": 147,
+  "day_win_rate": 0.585,
+  "exit_mix": {
+   "signal": 0.81,
+   "time": 0.155,
+   "target": 0.032,
+   "stop": 0.003
+  },
+  "fill_rate": 1.0,
+  "served": {
+   "trades": 2275,
+   "win_rate": 0.7011,
+   "avg_ret": 0.04594,
+   "median_ret": 0.04046,
+   "avg_win": 0.09981,
+   "avg_loss": -0.08041,
+   "profit_factor": 2.911,
+   "avg_r": 0.127,
+   "avg_hold": 4.06,
+   "trades_per_year": 1236.5,
+   "worst_loss": -0.397,
+   "max_consec_losses": 13,
+   "signal_days": 100,
+   "day_win_rate": 0.62,
+   "exit_mix": {
+    "signal": 0.814,
+    "time": 0.151,
+    "target": 0.033,
+    "stop": 0.003
+   },
+   "fill_rate": 1.0
+  }
+ },
+ "all_enabled": {
+  "trades": 53381,
+  "win_rate": 0.7106,
+  "avg_ret": 0.04025,
+  "median_ret": 0.04278,
+  "avg_win": 0.09559,
+  "avg_loss": -0.09568,
+  "profit_factor": 2.454,
+  "avg_r": 0.101,
+  "avg_hold": 3.49,
+  "trades_per_year": 5476.8,
+  "worst_loss": -0.5094,
+  "max_consec_losses": 61,
+  "signal_days": 2304,
+  "day_win_rate": 0.6076,
+  "exit_mix": {
+   "signal": 0.693,
+   "time": 0.143,
+   "target": 0.134,
+   "stop": 0.029,
+   "mark": 0.0,
+   "delisted": 0.0
+  },
+  "fill_rate": 1.0
+ },
+ "breadth": {
+  "min_coins": 6
+ },
+ "extra_status": {
+  "R_OWN1204B_LONG_RUN_WINNER_RESTING_BID": {
+   "strategy": {
+    "enabled": true,
+    "params": {
+     "d": 0.5,
+     "k": 2.0,
+     "t": 1
+    },
+    "market_conditions": [],
+    "mode": "all"
+   },
+   "grades": {
+    "bull_calm": {
+     "p": 0.6685,
+     "n": 691,
+     "days": 157,
+     "day_win": 0.643,
+     "avg_ret": 0.0422,
+     "train": 0.724,
+     "train_n": 196,
+     "oos": 0.646,
+     "oos_n": 495,
+     "grade": "A+",
+     "be": 0.636,
+     "payoff": true,
+     "r": 0.151
+    },
+    "bull_stress": {
+     "p": 0.738,
+     "n": 181,
+     "days": 36,
+     "day_win": 0.778,
+     "avg_ret": 0.068,
+     "train": 0.632,
+     "train_n": 114,
+     "oos": 0.94,
+     "oos_n": 67,
+     "grade": "A+",
+     "be": 0.628,
+     "payoff": true,
+     "r": 0.287
+    },
+    "bear_calm": {
+     "p": 0.4638,
+     "n": 26,
+     "days": 21,
+     "day_win": 0.286,
+     "avg_ret": -0.0745,
+     "train": 0.353,
+     "train_n": 17,
+     "oos": 0.222,
+     "oos_n": 9,
+     "grade": "B",
+     "be": 0.637,
+     "payoff": false,
+     "r": -0.38
+    },
+    "bear_stress": {
+     "p": 0.5083,
+     "n": 20,
+     "days": 11,
+     "day_win": 0.273,
+     "avg_ret": -0.0791,
+     "train": 0.222,
+     "train_n": 9,
+     "oos": 0.455,
+     "oos_n": 11,
+     "grade": "B",
+     "be": 0.634,
+     "payoff": false,
+     "r": -0.359
+    }
+   },
+   "grades_wide": null
+  }
+ },
+ "secs": 86
+}

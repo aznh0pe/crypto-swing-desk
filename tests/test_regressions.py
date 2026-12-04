@@ -1021,6 +1021,36 @@ def main():
     BK37.STORED_IN_PARTS.clear()
     assert any("the main document is" in w_ for w_ in LN37.capacity(fat37)["warnings"])
     BK37.STORED_IN_PARTS.clear()
+    # 38. a candidate joins the book only if the account is better for it and its tickets can be traded (4 Dec 2026, the
+    # owner: "use the data ... to determine what's the best decision to drive the most optimal results"). Promotion had
+    # no account check: the hunt lead promoted on 4 Dec cost the account 0.7 points of win rate in training and changed
+    # nothing on unseen data, and five standing-order designs whose bids filled 5 to 8% of the time passed every test,
+    # because the backtest and the replay see filled trades only while each unfilled ticket holds cash on Coinbase
+    import engine.research as RS38
+    rp = lambda tw, tc, uw, uc: {"training_only": {"win_rate": tw, "end_capital": tc}, "unseen_only": {"win_rate": uw, "end_capital": uc}}
+    base38 = rp(0.7787, 8640, 0.7078, 9826)                                                       # the live book without the hunt lead
+    assert RS38.account_verdict(base38, rp(0.7714, 8144, 0.7078, 9806))[0] is False               # the hunt lead: -0.7 points in training
+    assert "training years" in RS38.account_verdict(base38, rp(0.7714, 8144, 0.7078, 9806))[1]
+    base38b = rp(0.7721, 8017, 0.7059, 9540)                                                      # without the parabolic-runner bid
+    assert RS38.account_verdict(base38b, rp(0.7714, 8144, 0.7078, 9806))[0] is True               # -0.07 and +0.19 points, more money in both: kept
+    base38c = rp(0.7714, 8144, 0.7078, 9806)                                                      # the book as it stands
+    assert RS38.account_verdict(base38c, rp(0.7714, 8138, 0.7065, 9747))[0] is False              # upper-band cascade bid: no better anywhere
+    assert RS38.account_verdict(base38c, rp(0.7571, 8490, 0.6963, 8784))[0] is False              # danger-zone cascade bid: loses win rate
+    assert RS38.account_verdict(base38c, rp(0.7800, 8000, 0.7120, 9500))[0] is True               # higher win rate in both periods: win rate first
+    assert RS38.account_verdict(base38c, {})[0] is False and RS38.account_verdict({}, base38c)[0] is False
+    assert 0 < RS38.MIN_FILL_RATE <= 0.25                                                          # the live book's lowest A+ fill rate was about 30% on 4 Dec
+    P38 = S.load_params(None)
+    w38 = pathlib.Path(tempfile.mkdtemp())
+    make(w38 / "data")
+    ind38 = I.compute(D.load_daily(w38 / "data")[0], None, min_dv=P38["universe"]["min_dv"])
+    b38 = I.base_masks(ind38)
+    spec38 = {"id": "R_T38", "label": "t", "universe": "all", "conditions": ["rsi2 < 20"], "entry": {"kind": "limit_next", "price": "close - {k}*atr10"},
+              "stop": {"atr": 1.5}, "target": {"atr": 1}, "exit": "none", "max_hold": 4, "valid_days": 3, "params": {"k": 0.3}, "grid": {}}
+    cells38 = {c: {"grade": "A+"} for c in ("bull_calm", "bull_stress", "bear_calm", "bear_stress")}
+    near38 = RS38.fill_report(spec38, {"k": 0.3}, [], cells38, {}, ind38, P38, b38)
+    deep38 = RS38.fill_report(spec38, {"k": 6.0}, [], cells38, {}, ind38, P38, b38)               # a bid six ATR under the close: a standing order
+    assert near38["signals"] > 50 and abs(near38["signals"] - deep38["signals"]) < 0.01 * near38["signals"] and near38["fill_rate"] >= RS38.MIN_FILL_RATE > deep38["fill_rate"], (near38, deep38)
+    assert RS38.fill_report(spec38, {"k": 0.3}, [], {}, {}, ind38, P38, b38)["fill_rate"] is None  # no A+ cell: nothing it would send
     print("regression tests passed")
 
 

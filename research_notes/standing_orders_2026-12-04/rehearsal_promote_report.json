@@ -1,0 +1,12 @@
+{
+ "promoted": [],
+ "held_back": [
+  "R_OWN1204B_TRENDING_COIN_RESTING_BID",
+  "R_OWN1204B_SLIDE_SELLOFF_CASCADE_BID",
+  "R_HUNT1204_WEAK_CLOSE_2WK_DROP_SLIDE",
+  "R_OWN1204B_LONG_RUN_WINNER_RESTING_BID",
+  "R_OWN1204B_HOT_BTC_RESTING_BID",
+  "R_OWN1204B_UPPER_BAND_CASCADE_BID"
+ ],
+ "note": "R_OWN1204B_TRENDING_COIN_RESTING_BID: held back, its A+ bids fill 7% of the time (13578 signals, a median 4 coins a signal day), under 20%: every unfilled ticket holds the account's cash while it rests, which the backtest cannot see; set to watch. R_OWN1204B_SLIDE_SELLOFF_CASCADE_BID: held back, its A+ bids fill 7% of the time (5720 signals, a median 29 coins a signal day), under 20%: every unfilled ticket holds the account's cash while it rests, which the backtest cannot see; set to watch. R_HUNT1204_WEAK_CLOSE_2WK_DROP_SLIDE: held back, the account replay wins less often with it on training years (training years 77.87% and $8,640 without it, 77.14% and $8,144 with it; unseen data 70.78% and $9,826 without it, 70.78% and $9,806 with it); set to watch. R_OWN1204B_LONG_RUN_WINNER_RESTING_BID: held back, its A+ bids fill 8% of the time (11014 signals, a median 3 coins a signal day), under 20%: every unfilled ticket holds the account's cash while it rests, which the backtest cannot see; set to watch. R_OWN1204B_HOT_BTC_RESTING_BID: held back, its A+ bids fill 6% of the time (11934 signals, a median 10 coins a signal day), under 20%: every unfilled ticket holds the account's cash while it rests, which the backtest cannot see; set to watch. R_OWN1204B_UPPER_BAND_CASCADE_BID: held back, on the core list its A+ trades (191 on 26 days) win 59% at -0.61% a trade without their best tenth of days (no real edge: under +0.4% a trade and a loss or under 58% wins); on the core list in the Bitcoin 10 to 35% under its 200-day average zone its A+ trades (191 on 26 days) win 59% at -0.61% a trade without their best tenth of days (no real edge: under +0.4% a trade and a loss or under 58% wins), so it would drag that record down for the whole book; set to watch, so it is re-tested at the weekly recalibration and never blocks the queue."
+}
