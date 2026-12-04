@@ -64,7 +64,7 @@
    "prompt": "ops/generated/migrate.md",
    "notify": "push; approvals automatic (created 2026-12-03 22:35 UTC)",
    "guard": "changes nothing unless learning/desk_checkin.migration has go true with a set_at under 12 hours old (set by the 5 Dec 00:32 UTC check-in after clean runs on 4 Dec) and the time is 04:30 to 08:30 UTC; compares every record before and after and puts a record back if it differs",
-   "after": "Obsolete since 4 Dec 14:16 UTC: the owner's chat moved the three records into parts on the owner's instruction (journal 2026-12-04-migration; learning/desk_checkin.migration done true, go false). The chat could not turn this one-off run or its 05:45 UTC check (trig_0134sxqekGyfpJ67oYt9N2V2) off (the platform refused); both change nothing: the run holds without the go flag, and a run that finds every record in parts changes nothing. Do not set the go flag. Remove this entry after 5 Dec 06:00 UTC."
+   "after": "Turned off 4 Dec 19:34 UTC at the owner's yes (the records were already moved at 14:16 UTC); never fired."
   }
  },
  "prompts_synced": "2026-12-04 16:47 to 19:31 UTC, in a reply to the owner: all six (scan, learning, research, weekly, maintain, monthly) set to ops/generated at this commit (the inbox section; the 9c481d9 changes).",
@@ -85,7 +85,7 @@
  },
  "followups": {
   "2026-12-05T01:25:00Z": "trig_016qGLwkEwGTwLYfNEDdDAMK: the first daily check-in and summary (reads the first nightly figures, roadmap item 23)",
-  "turned_off_2026-12-04": "trig_01HzcgGXmCn2AvsnR7S3mseM (00:32 check-in, merged into 01:25) and trig_0134sxqekGyfpJ67oYt9N2V2 (migration check, obsolete)"
+  "turned_off_2026-12-04": "trig_01HzcgGXmCn2AvsnR7S3mseM (00:32 check-in, merged into 01:25) and trig_0134sxqekGyfpJ67oYt9N2V2 (migration check, obsolete); trig_01MaUUGuTRVDqtpot7njSM1Y (the one-off migration run) at the owner's yes, 19:34 UTC"
  },
  "chat_checkins": {
   "orders": {
