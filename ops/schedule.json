@@ -64,7 +64,7 @@
    "prompt": "ops/generated/migrate.md",
    "notify": "push; approvals automatic (created 2026-12-03 22:35 UTC)",
    "guard": "changes nothing unless learning/desk_checkin.migration has go true with a set_at under 12 hours old (set by the 5 Dec 00:32 UTC check-in after clean runs on 4 Dec) and the time is 04:30 to 08:30 UTC; compares every record before and after and puts a record back if it differs",
-   "after": "one-off: it disables itself after firing; remove this entry once the journal <date>-migration says moved"
+   "after": "Obsolete since 4 Dec 14:16 UTC: the owner's chat moved the three records into parts on the owner's instruction (journal 2026-12-04-migration; learning/desk_checkin.migration done true, go false). The chat could not turn this one-off run or its 05:45 UTC check (trig_0134sxqekGyfpJ67oYt9N2V2) off (the platform refused); both change nothing: the run holds without the go flag, and a run that finds every record in parts changes nothing. Do not set the go flag. Remove this entry after 5 Dec 06:00 UTC."
   }
  },
  "prompts_synced": "2026-12-03 20:56 UTC: all five task prompts set to ops/generated of main at 052434c: recalibration (20:47), research run (20:48), nightly review (20:50), weekly maintenance (20:52) and monthly report (20:55); the scan prompt is unchanged. New on 3 Dec (third pass): the quiet-day rule in the design guidance and in the recalibration journal, the account replay's win rate reported beside the setups' win rate, the hunt read novel leads first with at most one other engine process beside it, leads at 0.7+ overlap skipped; engine ce7bc67a2f44. Roadmap item 0 (a) is complete; the migration (b) is still open. 2026-12-03 23:05 UTC: weekly maintenance set again to ops/generated of main at c6b9176 (it deletes nothing unless the engine reports that the complete original of every document on the delete list is in the vault). The vault engine was published on 4 Dec 01:29 UTC (41749127c678).",
@@ -77,11 +77,12 @@
  "plan": "docs/OPERATING_PLAN.md (project doc: Long-Term Operating Plan) and docs/ROADMAP.md",
  "prompts_pending": "2026-12-04 02:33 UTC: engine 59220144a3df published (the quiet-day number's account check, the nightly figures document, overlap on sendable trades, the cover's waiting list). ops/generated/weekly.md, research.md and learning.md were regenerated at main 9c481d9 and are NOT yet synced to the tasks: the live prompts still work as they are (the recalibration sends every write the engine lists, the figures document included; the research test's summary carries the new wording). Sync all three in the next turn that answers the owner (roadmap item 23).",
  "engine_published": {
-  "fingerprint": "59220144a3df",
-  "artifact_version": "1796351617-cff6",
-  "at_utc": "2026-12-04T02:33:37Z",
-  "commit": "9c481d9",
-  "previous": "41749127c678 (1796347771-5b7a, 2026-12-04T01:29:31Z)"
+  "fingerprint": "33a5d01b2b66",
+  "artifact_version": "1796396442-19dd",
+  "at_utc": "2026-12-04T15:10:00Z",
+  "commit": "9e14264",
+  "previous": "4b0a0545ba5d (1796394460-73f8, 2026-12-04T14:45Z, records go into parts by themselves); 59220144a3df (1796351617-cff6, 2026-12-04T02:33:37Z)",
+  "by": "the owner's chat; the page was republished byte-for-byte unchanged with the engine files"
  },
  "followups": {
   "2026-12-05T01:25:00Z": "trig_016qGLwkEwGTwLYfNEDdDAMK (send_later into the owner's chat, set 4 Dec 02:54 UTC): read the first nightly figures entry (journal/2026-12-05-figures-*), decide roadmap item 23, check the 4 Dec research run, and decide the migration go flag (moved there from the 00:32 UTC check-in because the engine was published twice on 4 Dec).",
