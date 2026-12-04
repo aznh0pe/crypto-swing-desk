@@ -13,6 +13,12 @@ say, before the 23:08 UTC pre-close scan used the number, whether that was a fau
   before: $4,851, 25.9% a year, 64.7%). Full history $34,105, worst drop 17.5%, 73.8% wins.
 - Weeks with five or more A+ setups: since 2023 45% (was 78%); last 52 weeks 25% (was 73%); 16.7 setups a week on
   average, which come in bursts on washout days.
+- **The night before had none of the three serve rules.** The payoff rule and the calm-coin rule were published on
+  3 Dec at 03:33 UTC, after that day's recalibration, so 4 Dec was the first live night for all three (the run's own
+  chain: A+ 77.3% of 29,355, after the payoff and calm-coin rules 79.0% of 23,230, after the quiet-day rule 80.9% of
+  19,384). The replay and pace figures "before" above therefore measure the three rules together. What the
+  quiet-day number alone does to the live account is not known until the first nightly figures (5 Dec), which
+  replay the account with the other two rules and no quiet-day rule.
 - Live book: 66 of 74 strategies on. The rehearsal book is the copy shipped with the engine: 31 strategies, 25 on.
 
 The live band records were out of reach: they sit in strategy/backtest (145 KB), which this chat can only load
@@ -40,7 +46,7 @@ inline. That is fixed below (the engine now writes the night's figures as a smal
    | 21 to 30 | 65.7% of 67 | 86.9% of 685, +8.6% | 9 and 14 |
 
    So "such days show no real edge" was true of the tested part only. The whole bands of 4 to 12 coins win 65 to 70%
-   with a profit. That agrees with the live figure above (the moved setups won about 69%).
+   with a profit. That agrees with the live figure above (the setups the quiet-day rule moved won about 69%).
 4. **The account still gains, in both periods, and that is the real reason for the rule.** Account replay ($1,500,
    8 slots, 2% risk) at each number, with the exemptions that number brings (`breadth_sweep`):
 
@@ -57,11 +63,15 @@ inline. That is fixed below (the engine now writes the night's figures as a smal
 
    The worst drop on unseen data is 15.4% at every number. Trades taken on thin days hold slots and capital that the
    broad days' setups (80 to 87% winners at +4 to +9%) would have used, and washouts build over several days, so a
-   thin day often comes just before a broad one. On the live book the same shows as $4,851 at 64.7% to $8,538 at 70.8%.
+   thin day often comes just before a broad one. (The live replay's jump from $4,851 at 64.7% to $8,538 at 70.8%
+   is the three serve rules together, see above; it does not measure the number.)
 5. **Decision for 4 Dec: 13 stays in force.** By the measure the desk is judged on (the account's win rate first,
-   then its profit) 13 is better than 4 and than no rule on the local book in both periods, and better than the night
-   before on the live book. The cost is the weekly pace, and it is real: three weeks in four over the last year now
-   have fewer than five A+ setups.
+   then its profit) 13 is better than 4 and than no rule on the local book in both periods. On the live book that is
+   not yet measured: the account check built today (below) measures it at the 5 Dec 00:40 UTC recalibration and
+   lowers the number by itself if the live account does not bear it out. Two scans use 13 before that (4 Dec 23:08
+   and 5 Dec 00:08 UTC); if 13 were too high for the live book, the cost on those two scans is setups watched
+   instead of sent on a day when fewer than 13 coins qualify, never a bad trade. The cost of the three rules together
+   is the weekly pace, and it is real: three weeks in four over the last year now have fewer than five A+ setups.
 6. **The watchlisted setups are not top-ups in waiting** (`force13.py`: the local book with the number forced to 13;
    cells graded on the earlier years, measured on unseen data, sent only in weeks behind pace):
 

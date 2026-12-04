@@ -118,13 +118,14 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 16. A rule that holds setups back is judged on the account, not on setups alone: it stands only while the account replay wins more often with it than without it, in the training years and on unseen data alike, and not with less end capital in both. The nightly figures show the account at every setting, with the weekly pace each one costs.
 17. An idea is new only by the trades the book would let it send: overlap is counted inside its market conditions and on days the quiet-day rule lets through, unless it has a quiet-day record of its own by the calibration's own test. A record found by search counts once it holds on days the search never saw.
 18. "Can alert today" means the strategy's cell is A+, its zone is open or it is exempt, and its own market-wide conditions hold on the newest bar.
+19. Before the cause of a change in a number is named, every change the run carried is listed. A rule's own effect is read from a run that changes that rule alone (4 Dec: the first live night of the quiet-day number was also the first of the payoff and calm-coin rules, and the account's jump from 64.7% to 70.8% wins belongs to the three together). A reason given for a rule is checked against the whole record the rule acts on, not only the part its test looked at.
 
 ## 8. Where everything lives
 
 - **Code:** GitHub `aznh0pe/crypto-swing-desk` (branch `main`); prices on `data`, hourly history on `data-hourly`.
 - **Engine the runs use:** published with the dashboard (`engine/*.py.txt`, fingerprint in every scan).
 - **Records:** dashboard database: `trades`, `ledger`, `alerts`, `scans` (all kept), `journal` and `research` (each with `_archive-YYYY-MM` documents), `research_results`, `learning` (`lessons`, `principles`, `stats`, `adjust`, `capacity_log`, `desk_lessons`, `desk_checkin`), `strategy` (`params`, `backtest`; with `learning/lessons` each stored as a main document plus `~` part documents, `engine/book.py`), `vault` (complete originals of everything packed away, `engine/vault.py`). Study data: `research_notes/` in the repo. Hourly prices: each refresh of `data-hourly` is first pinned as a branch `archive/hourly-YYYY-MM-DD`.
-- **Project docs:** this plan, Mistakes and Standing Rules, Journal by month, Performance by month, Playbook.
+- **Project docs:** this plan, Mistakes and Standing Rules (in volumes: the first runs to 3 Dec 2026, volume 2 from 4 Dec 2026; a project document can only be replaced whole, so a new volume starts at about 25 KB and none is ever rewritten in full to add an entry), Journal by month, Performance by month, Playbook.
 
 ## 9. Roadmap
 
