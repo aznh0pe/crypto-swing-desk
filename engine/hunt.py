@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 from . import calibrate as C, indicators as I, rules, strategies as S
-from .mine import COIN, MARKET, book_mask, returns_matrix
+from .mine import COIN, MARKET, book_cover, returns_matrix
 from .portfolio import load_state
 
 ENTRIES = {"close": {"kind": "limit_next", "price": "close"}, "deep": {"kind": "limit_next", "price": "close - 0.3*atr10"},
@@ -110,7 +110,16 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
     floor = float((P.get("grading") or {}).get("min_atr_pct") or 0)
     if floor and "atr_pct" in ind:                       # hunt where setups are served: calm coins cannot be A+ (calibrate.calm_coin)
         liquid = liquid & (np.nan_to_num(np.asarray(ind["atr_pct"].values, dtype=float), nan=0.0) >= floor)
-    book = book_mask(ind, P)
+    cover = book_cover(ind, P)
+    book = cover["wide"]
+    # The quiet-day rule (4 Dec 2026): with a number in force, a lead's signals on days when fewer coins qualify would go
+    # to the watchlist unless the lead has a quiet-day record of its own, so they are not new setups. The hunt counts
+    # overlap on the signals the rule would let through, the way the research test does (research.sendable_overlap).
+    kq = int(cover.get("min_coins") or 0)
+    day_coins = np.asarray(cover["day_coins"], dtype=float)
+    pre_f = cover["aplus"].ravel()
+    Gq = P.get("grading") or {}
+    q_win, q_watch = float(Gq.get("aplus_win", 0.66)), float(Gq.get("watch_win", 0.58))
     cm = {k: np.asarray(ev.mask(v).values, dtype=bool) for k, v in COIN.items()}
     mm = {k: (None if v is None else np.asarray(ev.mask(v).values, dtype=bool).ravel()) for k, v in MARKET.items()}
     book_f = book.ravel()
@@ -190,13 +199,35 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
                     is_aw = len(won) >= 3
                     if not (is_aw or now_ok or len(won) + len(near_won) >= 3 or (now_c in won)):
                         continue
-                    novi = idx[~book_f[idx]]
+                    quiet_days, send = None, np.ones(idx.size, dtype=bool)
+                    if kq:
+                        newc = np.bincount(d[~pre_f[idx]], minlength=T)        # coins this lead would add to the day's count
+                        qd = (day_coins[d] + newc[d]) < kq
+                        rq, dq_, pq = r[qd], d[qd], per[d[qd]]
+
+                        def qcell(i):
+                            m_ = pq == i
+                            return {"n": int(m_.sum()), "days": int(np.unique(dq_[m_]).size), "win": round(float((rq[m_] > 0).mean()), 3) if m_.any() else None,
+                                    "avg": round(float(rq[m_].mean()), 4) if m_.any() else None}
+                        qt, qu = qcell(0), qcell(1)
+                        own = bool(rq.size >= 40 and np.unique(dq_).size >= 15 and qt["n"] >= 10 and qu["n"] >= 5 and (rq > 0).mean() >= q_win
+                                   and qt["win"] >= q_watch and qu["win"] >= q_watch and rq.mean() > 0.004)
+                        if own:                                                # ...and still winning without its best tenth of days, as the rule asks
+                            dsum_q = pd.Series(rq).groupby(dq_).sum().sort_values(ascending=False)
+                            rbq = rq[~np.isin(dq_, list(dsum_q.index[:max(1, int(round(ROBUST["drop"] * dsum_q.size)))]))]
+                            own = bool(len(rbq) >= 10 and (rbq > 0).mean() >= q_watch and rbq.mean() > 0)
+                        quiet_days = {"min_coins": kq, "share": round(float(qd.mean()), 3), "train": qt, "unseen": qu, "own_record": own}
+                        if not own:
+                            send = ~qd
+                    tot_s = int(send.sum())
+                    novi = idx[~book_f[idx] & send]
                     rn, pn_ = Rf[novi], per[novi // N]
                     yr = years[d]
                     by_year = {int(y): [int((yr == y).sum()), round(float((r[yr == y] > 0).mean()), 2)] for y in np.unique(yr) if (yr == y).sum() >= 15}
                     rec = {"tier": tier_name, "coin": list(names), "market": mname, "plan": pname, "conditions_won": won, "conditions_near": near_won,
                            "now_ready": now_ok, "now": now, "all_weather": is_aw, "breakeven": round(be_plan, 3),
-                           "overlap_with_book": round(1 - float(novi.size) / float(tot), 2),
+                           "overlap_with_book": round(1 - float(novi.size) / float(tot_s), 2) if tot_s else 1.0,
+                           "overlap_all_signals": round(1 - float((~book_f[idx]).sum()) / float(tot), 2), "sendable": tot_s, "quiet_days": quiet_days,
                            "novel": {p_: {"n": int((pn_ == i_).sum()), "win": round(float((rn[pn_ == i_] > 0).mean()), 3) if (pn_ == i_).any() else None}
                                      for i_, p_ in enumerate(("train", "unseen"))},
                            "all": {pn: {"n": int(n[q0:q0 + 4].sum()), "win": round(float(w[q0:q0 + 4].sum() / max(1, n[q0:q0 + 4].sum())), 3),
@@ -234,8 +265,11 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
     # book actually sends, see mine.book_mask), the ones that held on the holdout ahead of the rest. On 3 Dec all 7
     # held leads were 93-99% the book's own by the old measure (any live signal) and the four tested came back
     # redundant, so the lists below now come second.
-    novel = thin([x for x in found if x["overlap_with_book"] < 0.5],
-                 lambda x: (held_on_holdout(x) if holdout else False, len(x["conditions_won"]), round(weaker(x), 2), edge(x), -x["overlap_with_book"]), top)
+    # 4 Dec 2026: a lead with a quiet-day record of its own is the only kind that adds setups on a quiet day, so it goes
+    # ahead of the others, and a lead with fewer than 40 signals the rule would let through is not listed as novel.
+    own_q = lambda x: bool((x.get("quiet_days") or {}).get("own_record"))
+    novel = thin([x for x in found if x["overlap_with_book"] < 0.5 and x.get("sendable", 0) >= 40],
+                 lambda x: (held_on_holdout(x) if holdout else False, own_q(x), len(x["conditions_won"]), round(weaker(x), 2), edge(x), -x["overlap_with_book"]), top)
     aw = thin([x for x in found if x["all_weather"]], lambda x: (len(x["conditions_won"]), x["overlap_with_book"] < 0.7, round(weaker(x), 2), edge(x), x["all"]["unseen"]["avg"]), top)
     nowl = thin([x for x in found if x["now_ready"]], lambda x: (min(x["now"]["train"]["win"], x["now"]["unseen"]["win"]), x["now"]["without_best_days"]["win"] or 0), top)
     cur = thin([x for x in found if now_c in x["conditions_won"] and not x["all_weather"]],
@@ -253,8 +287,11 @@ def hunt(data_dir, state_dir=None, top: int = 30, which: str = "all", log=print,
             "combinations_tried": tried, "found": len(found), "near": len(near),
             "novel": novel, "all_weather": aw, "today": nowl, "current_condition": cur, "near_misses": nr,
             "how_to_read": "novel: leads the book does not already trade (under half of their signals fall within two days of a setup the book actually sends for that coin: "
-                           "A+ in that market, outside blocked zones, not a calm coin, not a quiet day), held ones first: read these first, they are where new "
-                           "setups come from. overlap_with_book uses that same measure in every list. all_weather: cleared the A+ screen in 3+ market conditions in the training years and on unseen data. today: cleared it in today's exact "
+                           "A+ in that market, outside blocked zones, not a calm coin, not a quiet day), held ones first, then those with a quiet-day record of "
+                           "their own: read these first, they are where new setups come from. overlap_with_book uses that same measure in every list, and counts only "
+                           "the signals the quiet-day rule would let through (sendable): a lead's signals on days with fewer coins than the rule asks for go to the "
+                           "watchlist unless quiet_days.own_record is true (its record on such days clears the bar in both periods and without its best tenth of days), "
+                           "so they are not new setups; overlap_all_signals is the same share over every signal. all_weather: cleared the A+ screen in 3+ market conditions in the training years and on unseen data. today: cleared it in today's exact "
                            "condition and Bitcoin zone in both periods and still wins without its best tenth of days (the zone-exemption test), so it could alert now. "
                            "current_condition: clears today's condition (any zone). near_misses: grade-A territory in 3+ conditions, worth a variant. Every candidate "
                            "must still pass engine.research test: conditions = spec_conditions; entry, exit, stop, target, max_hold from spec_plan. "

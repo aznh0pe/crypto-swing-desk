@@ -86,8 +86,15 @@ def returns_matrix(ind, P, plan_: dict, universe_cond: str = "is_core > 0.5") ->
 
 
 def book_mask(ind, P) -> np.ndarray:
+    """Every (day, coin) cell the live book already covers (see book_cover)."""
+    return book_cover(ind, P)["wide"]
+
+
+def book_cover(ind, P) -> dict:
     """Every (day, coin) cell the live book already covers, measured the way engine.research measures overlap: a live
-    strategy sending a setup for the same coin within two days either side.
+    strategy sending a setup for the same coin within two days either side ("wide"). Also what the quiet-day rule
+    counts with (4 Dec 2026): "aplus", every cell with an A+ setup before the quiet-day cut, and "day_coins", the coins
+    with an A+ setup each day, so the hunt can tell which of a lead's signals the rule would let through.
 
     Since 3 Dec 2026 only setups the book would actually send count, as in research.served_trades: the strategy inside
     its market conditions, graded A+ for that day's condition on that coin list, outside a blocked danger zone unless
@@ -130,15 +137,16 @@ def book_mask(ind, P) -> np.ndarray:
                 kept |= x
             else:
                 rest |= x
+    aplus = kept | rest
+    day_coins = aplus.sum(axis=1)                                # coins with an A+ setup that day, as the scanner counts them
     if kmin:
-        quiet = (kept | rest).sum(axis=1) < kmin                 # coins with an A+ setup that day, as the scanner counts them
-        rest = rest & ~quiet[:, None]
+        rest = rest & ~(day_coins < kmin)[:, None]
     m = kept | rest
     wide = m.copy()
     for k in (1, 2):
         wide[k:] |= m[:-k]
         wide[:-k] |= m[k:]
-    return wide
+    return {"wide": wide, "aplus": aplus, "day_coins": day_coins, "min_coins": kmin}
 
 
 def mine(data_dir, state_dir=None, top: int = 25, thin: str | None = None) -> dict:

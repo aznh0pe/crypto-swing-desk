@@ -91,7 +91,8 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
         ind, _, _, _ = C.load_ind(data_dir, P)
         market_now = I.regime_now(ind)
         cover = I.alert_cover(P, market_now["condition"], market_now["zone"])
-        can = cover["can_alert"]
+        waits = S.waiting_on_market(P, ind, cover["can_alert"])          # their own market-wide conditions must hold on the newest bar too (4 Dec 2026)
+        can = {k: v for k, v in cover["can_alert"].items() if k not in waits}
         fg = "not available" if market_now.get("fear_greed") is None else f"{market_now['fear_greed']:.0f}"
         aw = cover["all_weather"]
         focus += ("PRIORITY 1, every market condition (tested first, every day): "
@@ -105,6 +106,7 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
                   f"{100 * (market_now['breadth_above_50d'] or 0):.0f}% of core coins above their 50-day, fear and greed {fg}. "
                   + ("Able to send an A+ alert in exactly this market: " + "; ".join(f"{lab(s_)} ({', '.join(f'{t_} {100 * p_:.0f}%' for t_, p_ in v.items())})" for s_, v in sorted(can.items())) + ". "
                      if can else "NOTHING in the live book can send an A+ alert in exactly this market. ")
+                  + ("A+ here but waiting on a market condition of their own, so silent today: " + "; ".join(f"{lab(s_)} (needs {w_})" for s_, w_ in sorted(waits.items())) + ". " if waits else "")
                   + ("A+ for this condition but benched by the danger zone (no record of their own in it): " + ", ".join(sorted(lab(s_) for s_ in cover["benched_by_zone"])) + ". " if cover["benched_by_zone"] else "")
                   + "Today's third own design is written for this market: its condition, its zone and where the stretch stands (first days, late, just ended). "
                     "Judge it on its record in this market in the training years and on unseen data, win rate first, average trade second. "
@@ -115,6 +117,14 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
     if pace:
         focus += (f" Weekly pace: {pace.get('this_week', 0)} A+ setups sent this week against a pace of {pace.get('pace')} by today (minimum {pace.get('min_week')} a week); "
                   f"{pace.get('short_weeks', 0)} of the last {pace.get('weeks', 4)} weeks fell short." + (" The desk needs more genuine A+ setups in quiet weeks: prefer triggers that fire on days when the live book is silent." if pace.get("short_weeks") else ""))
+    br = P.get("breadth") or {}
+    if br.get("min_coins"):       # 4 Dec 2026: with a quiet-day number in force, only one kind of idea adds setups in a quiet week
+        own_q = sorted({lab(k.split("|")[0]) for k in (br.get("exempt") or {})})
+        focus += (f" The quiet-day rule: a setup is sent only on a day when {int(br['min_coins'])} or more coins have an A+ setup, because on quieter days the account does better keeping its slots; "
+                  f"on such days only strategies with a quiet-day record of their own are sent ({', '.join(own_q) or 'none yet'}). So a new idea adds setups in a quiet week only if its own record "
+                  "on quiet days clears the A+ bar: the test reports it (quiet_days.own_record) and counts overlap only on the trades the rule would let the idea send, and the hunt lists leads "
+                  "with such a record first. Design for that record (a trigger that fires when few coins are falling, judged by its quiet-day wins in both periods); an idea whose new trades "
+                  "all come on quiet days without that record changes nothing the desk sends, and the test sets it to watch.")
     zs = P.get("zones") or {}
     if zs.get("blocked"):
         focus += (" Danger zones (where the A+ book as a whole loses, so only strategies with their own A+ record there are sent): "
@@ -365,24 +375,68 @@ def quiet_report(tr: pd.DataFrame, ev: dict, spec: dict, P: dict, served: pd.Dat
     C.payoff_grades(cells); C.payoff_grades(cells_w)
     setups = C.regrade(C.apply_grades(t, cells, cells_w), cells, cells_w, P["grading"])
     setups = setups[setups["grade"] == "A+"]             # its A+ setups, filled or not: a day's coin count is made of setups
-    a = bt.done(setups)
-    if not len(a):
-        return {"text": ""}
     pre = served.attrs.get("pre_cut") if hasattr(served, "attrs") else None
     base = pre if pre is not None else served[["ticker", "signal_date"]]
     both = pd.concat([base, setups[["ticker", "signal_date"]]], ignore_index=True)
-    nd = a["signal_date"].map(both.groupby("signal_date")["ticker"].nunique()).fillna(0)      # coins with an A+ setup that day, the book's and the idea's together
+    counts = both.groupby("signal_date")["ticker"].nunique()                                  # coins with an A+ setup each day, the book's and the idea's together
+    a = bt.done(setups)
+    if not len(a):
+        return {"text": "", "min_coins": K, "own_record": False, "_counts": counts}
+    nd = a["signal_date"].map(counts).fillna(0)
     q = a[nd < K]
     cut = pd.Timestamp(P["split"])
     qa, qb = q[q["signal_date"] < cut], q[q["signal_date"] >= cut]
     f = lambda x: f"{100 * float((x['ret'] > 0).mean()):.0f}% of {len(x)}" if len(x) else "no trades"
     share = len(q) / len(a)
-    ok = bool(len(q) >= 40 and q["signal_date"].nunique() >= 15 and len(qa) >= 10 and len(qb) >= 5 and float((q["ret"] > 0).mean()) >= 0.66
-              and float((qa["ret"] > 0).mean()) >= 0.6 and float((qb["ret"] > 0).mean()) >= 0.6 and float(q["ret"].mean()) > 0.004)
+    # Its own quiet-day record is judged by the calibration's own test (calibrate.quiet_record, 4 Dec 2026), one coin
+    # list at a time, so "a record of its own" here means the alerts will really be kept. Until then a looser test
+    # stood here (66% of 40+ trades), and an idea could be told it had a record that the calibration would then refuse.
+    settled = C.settled_trades(pd.to_datetime(pd.Series([both["signal_date"].max(), tr["signal_date"].max()])).max())    # the last signal the test can see
+    own = sorted(tier for tier, x in q.groupby("tier") if C.quiet_record(x, 0.5, cut, P["grading"], settled)[0] == "exempt") if len(q) else []
+    ok = bool(own)
     text = (f"Quiet days (fewer than {K} coins with an A+ setup, where the quiet-day rule holds setups back): {100 * share:.0f}% of its A+ trades; there it won {f(qa)} in training and {f(qb)} unseen"
-            + (", a record of its own that can earn it alerts on such days." if ok else "; without its own quiet-day record (40+ trades on 15+ days at 66%+) those setups go to the watchlist."))
+            + (f", a record of its own ({' and '.join(own)} list) that keeps its alerts on such days." if ok
+               else "; without a quiet-day record of its own (the full A+ bar on 40+ trades over 15+ days, both periods, still winning without its best tenth of days) those setups go to the watchlist."))
     return {"min_coins": K, "share": round(share, 3), "train": {"n": int(len(qa)), "win": round(float((qa["ret"] > 0).mean()), 3) if len(qa) else None},
-            "unseen": {"n": int(len(qb)), "win": round(float((qb["ret"] > 0).mean()), 3) if len(qb) else None}, "own_record": ok, "text": text}
+            "unseen": {"n": int(len(qb)), "win": round(float((qb["ret"] > 0).mean()), 3) if len(qb) else None}, "own_record": ok, "own_lists": own, "text": text, "_counts": counts}
+
+
+SENDABLE_MIN = 40        # an idea needs this many trades the book would let it send before its overlap means anything
+
+
+def sendable_overlap(tr: pd.DataFrame, served: pd.DataFrame, quiet: dict, conditions: list | None = None) -> tuple[float, dict]:
+    """Overlap with the book, counted on the trades the book would let this idea send (4 Dec 2026).
+
+    With a quiet-day number in force, a setup on a day when fewer coins qualify goes to the watchlist unless the
+    strategy has a quiet-day record of its own. Such trades are not new trades. Counted as new, they make every idea
+    look unlike the book the moment the number rises: at 13 on the live book the book sends nothing on most days, so
+    nearly any idea would measure under 70% overlap, be promoted, and then alert no more often than before, while the
+    strategy book grew. So an idea without its own quiet-day record is measured on its busy-day trades only, and needs
+    SENDABLE_MIN of them to be judged at all. For the same reason a specialist is measured only in the market conditions
+    it would trade (`conditions`): until 4 Dec its trades everywhere else, which it never sends, counted as new.
+    Returns (overlap, how it was measured)."""
+    if conditions and "condition" in tr:
+        tr = tr[tr["condition"].isin(conditions)]
+    d = bt.done(tr)
+    ov_all = overlap(tr, served)
+    K, counts = int(quiet.get("min_coins") or 0), quiet.get("_counts")
+    if not K or counts is None or quiet.get("own_record") or not len(d):
+        return ov_all, {"min_coins": K or None, "judged_on": "all trades", "trades": int(len(d)), "overlap_all": round(ov_all, 3)}
+    busy = d[d["signal_date"].map(counts).fillna(0) >= K]
+    how = {"min_coins": K, "judged_on": "busy days", "trades": int(len(busy)), "all_trades": int(len(d)), "overlap_all": round(ov_all, 3)}
+    if len(busy) < SENDABLE_MIN:
+        return 1.0, {**how, "too_few": True}
+    return overlap(busy, served), how
+
+
+def overlap_text(ov: float, how: dict) -> str:
+    if how.get("too_few"):
+        return (f"only {how['trades']} of its {how['all_trades']} trades come on days the quiet-day rule lets the book trade ({how['min_coins']}+ coins with an A+ setup), "
+                "too few to judge it by, and it has no quiet-day record of its own: the rest would go to the watchlist.")
+    if how.get("judged_on") == "busy days":
+        return (f"overlap with the trades the live book sends {100 * ov:.0f}%, counted on its {how['trades']} trades on days the quiet-day rule lets the book trade "
+                f"({how['min_coins']}+ coins; over all {how['all_trades']} of its trades it reads {100 * how['overlap_all']:.0f}%, but its quiet-day setups would go to the watchlist).")
+    return f"overlap with the trades the live book sends {100 * ov:.0f}%."
 
 
 def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
@@ -411,9 +465,13 @@ def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
     r = C.evaluate(spec, ind, P, b)
     tr = r.pop("_trades")
     served = served_trades(ind, P)
-    ov = overlap(tr, served)                          # redundant only against trades the book actually sends
+    quiet = quiet_report(tr, r, spec, P, served)
+    ov, how = sendable_overlap(tr, served, quiet, r.get("market_conditions"))     # redundant only against trades the book actually sends, counted on the trades it would let this idea send
+    quiet.pop("_counts", None)
     tr_n, te = r["train"], r["oos"]
-    if r["enabled"] and ov < 0.7:
+    if r["enabled"] and how.get("too_few"):
+        verdict = "watch"                 # passes, but nearly all of its trades come on quiet days, where it has no record of its own
+    elif r["enabled"] and ov < 0.7:
         verdict = "candidate"
     elif r["enabled"]:
         verdict = "redundant"
@@ -423,19 +481,18 @@ def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
         verdict = "rejected"
     fit = fit_report(tr, ind, P)
     pay = payoff_report(tr, r, spec, P)
-    quiet = quiet_report(tr, r, spec, P, served)
     if verdict == "candidate" and pay["aplus_cells"] and not pay["aplus_cells_with_payoff"]:
         verdict = "watch"                 # wins often, but its target is too small for its stop: a job for a variant or the tuner, not for the book
     f = lambda s: f"{100 * s['win_rate']:.0f}% of {s['trades']} (PF {s.get('profit_factor')}, avg {100 * s['avg_ret']:+.1f}%)" if s.get("trades") else "no trades"
     wd = r.get("wide") or {}
     summary = (f"Training {f(tr_n)}; unseen {f(te)}; " + (f"wider list {f(wd)}; " if wd.get("trades") else "")
-               + f"overlap with the trades the live book sends {100 * ov:.0f}%. {r['reason']} {pay['text']} {quiet['text']} {fit['text']}")
+               + f"{overlap_text(ov, how)} {r['reason']} {pay['text']} {quiet['text']} {fit['text']}")
     rid = spec["id"]
     doc = {"id": rid, "spec": spec, "signature": sig, "about": spec.get("about"), "verdict": verdict, "summary": summary, "tested_at": C.now_iso(), "family": spec.get("family"),
-           "payoff": {k: v for k, v in pay.items() if k != "text"}, "quiet_days": {k: v for k, v in quiet.items() if k != "text"},
+           "payoff": {k: v for k, v in pay.items() if k != "text"}, "quiet_days": {k: v for k, v in quiet.items() if k != "text"}, "sendable": how,
            "label": spec.get("label"), "params": r["params"], "market_conditions": r["market_conditions"], "mode": r["mode"],
            "fit": fit, "source": spec.get("source"), "own_design": "own design" in str((spec.get("source") or {}).get("title", "")).lower()}
-    result = {"id": f"{rid}-{C.now_iso()[:10]}", "idea": rid, "tested_at": C.now_iso(), "verdict": verdict, "overlap": round(ov, 3),
+    result = {"id": f"{rid}-{C.now_iso()[:10]}", "idea": rid, "tested_at": C.now_iso(), "verdict": verdict, "overlap": round(ov, 3), "sendable": how,
               **{k: r[k] for k in ("label", "family", "params", "enabled", "mode", "market_conditions", "reason", "checks", "train", "oos", "by_condition", "yearly", "rules")}}
     C.write_docs_coll(out, [("research", rid, doc), ("research_results", result["id"], result)])
     res = {"ok": True, "id": rid, "verdict": verdict, "summary": summary, "fit": fit, "by_condition": r["by_condition"], "params": r["params"], "yearly": r["yearly"]}
@@ -843,13 +900,16 @@ def cmd_rejudge(data_dir, state_dir, out_dir, limit: int = 15) -> dict:
             rows.append({"id": rid, "error": str(e)})
             continue
         tr = r.pop("_trades")
-        ov = overlap(tr, served)
-        verdict = "candidate" if r["enabled"] and ov < 0.7 else "redundant" if r["enabled"] else d.get("verdict")
+        quiet = quiet_report(tr, r, d["spec"], P, served)
+        ov, how = sendable_overlap(tr, served, quiet, r.get("market_conditions"))          # as the test measures it (4 Dec 2026): only trades the book would let it send
+        quiet.pop("_counts", None)
+        verdict = "watch" if r["enabled"] and how.get("too_few") else "candidate" if r["enabled"] and ov < 0.7 else "redundant" if r["enabled"] else d.get("verdict")
         if not r["enabled"]:
             verdict = "watch" if (r["train"].get("win_rate") or 0) >= 0.55 and (r["train"].get("profit_factor") or 0) >= 1.15 and (r["oos"].get("profit_factor") or 0) >= 1.0 else "rejected"
-        note = (f"Re-judged {C.now_iso()[:10]} against the trades the live book actually sends: overlap {100 * ov:.0f}%, "
-                + ("now a candidate." if verdict == "candidate" else f"verdict {verdict}."))
-        d.update({"verdict": verdict, "rejudged_at": C.now_iso(), "rejudge_note": note, "previous_verdict": "redundant",
+        note = (f"Re-judged {C.now_iso()[:10]} against the trades the live book actually sends: {overlap_text(ov, how)} "
+                + ("Now a candidate." if verdict == "candidate" else f"Verdict {verdict}."))
+        d.update({"verdict": verdict, "rejudged_at": C.now_iso(), "rejudge_note": note, "previous_verdict": "redundant", "sendable": how,
+                  "quiet_days": {k: v for k, v in quiet.items() if k != "text"},
                   "summary": (str(d.get("summary") or "") + " " + note).strip(), "params": r["params"], "market_conditions": r["market_conditions"]})
         docs.append(("research", rid, d))
         rows.append({"id": rid, "verdict": verdict, "overlap": round(ov, 3), "enabled": r["enabled"]})

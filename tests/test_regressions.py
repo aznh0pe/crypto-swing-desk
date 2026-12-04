@@ -360,6 +360,24 @@ def main():
             assert set(cnd["holdout"]) == {"all", "today_market"} and "_idx" not in cnd
             assert not rules.validate({"id": "R_HUNT_X", "label": "x", "family": "Hunt", "about": "x", "universe": "all", "valid_days": 1,
                                        "source": {"title": "t", "url": "https://github.com/aznh0pe/crypto-swing-desk"}, "conditions": cnd["spec_conditions"], **cnd["spec_plan"]})
+    # 10i-b. with a quiet-day number in force the hunt counts only the signals the rule would let through (4 Dec 2026: at 13
+    # on the live book the book sends nothing on most days, so by the old count nearly every lead looked new)
+    for lst in ("novel", "all_weather", "today", "current_condition", "near_misses"):
+        assert all(c["quiet_days"] is None and c["sendable"] > 0 and c["overlap_with_book"] == c["overlap_all_signals"] for c in hu[lst]), lst   # no number: every signal counts, as before
+    stq = w / "state_quiet"
+    (stq / "strategy").mkdir(parents=True)
+    (stq / "strategy" / "params.json").write_text(json.dumps({**S.load_params(None), "breadth": {"min_coins": 10 ** 6, "exempt": {}}}, default=str))
+    huq = HU.hunt(w / "data", stq, top=3, which="fast", log=lambda *_: None, holdout=hold_day)
+    seen_q = [c for lst in ("novel", "all_weather", "today", "current_condition", "near_misses") for c in huq[lst]]
+    assert seen_q and all(c["quiet_days"]["min_coins"] == 10 ** 6 and c["quiet_days"]["share"] == 1.0 for c in seen_q)          # every day is a quiet day under such a number
+    for c in seen_q:
+        if c["quiet_days"]["own_record"]:
+            assert c["sendable"] > 0                                         # a quiet-day record of its own: its signals are setups it could send
+        else:
+            assert c["sendable"] == 0 and c["overlap_with_book"] == 1.0      # none of its signals would be sent: nothing new, whatever the plain count says
+    assert all(c["sendable"] >= 40 for c in huq["novel"])
+    cov = MNm.book_cover(ind, S.load_params(None))
+    assert (cov["wide"] == MNm.book_mask(ind, S.load_params(None))).all() and cov["day_coins"].shape == (ind["close"].shape[0],) and (cov["day_coins"] == cov["aplus"].sum(axis=1)).all()
     # 10j. an idea is redundant only against trades the book actually sends: a strategy blocked in a zone, or not A+ there, does not own them
     from engine import research as RSx, strategies as Sx, calibrate as Cx
     Px = Sx.load_params(None)
@@ -884,6 +902,74 @@ def main():
     assert tu34["floor"] == 0.62 and tu34["win_rate"] == by34[0.62]["win_rate"], tu34          # win rate first: not the lowest passing floor
     lose34 = CAL.calibrate_topups(g34.assign(ret=-0.02), "2024-01-01", 5, G34)
     assert lose34["ok"] is False and "best won" in lose34["note"]
+    # 35. the quiet-day number is saved with what it was judged on, and the account has to bear it out (4 Dec 2026: the
+    # first live number was 13, the top of the search, against 4 on the rehearsal book, and nothing was saved to judge it by:
+    # no band records in reach, no account replay at any other number)
+    b35 = i30["bands"][0]
+    assert b35["failed_on"] and b35["left_out"] == {"exempt": 1, "set_aside": 0} and b35["whole_band"]["trades"] > b35["all"]["trades"], b35     # the exempt strategy is in the band, not in its test
+    assert i30["top_of_search"] is False and [r["coins"] for r in i30["beyond"]] == ["6 to 8", "9 to 12", "13 to 16", "17 to 20", "21 to 30"]   # measured, never applied
+    g35 = g30.assign(score=50.0, p=0.7, r_mult=0.2, held=3, fill=1.0, stop=0.8, exit_date=g30["signal_date"] + pd.Timedelta(days=3))
+    P35 = {**P30, "risk": {"max_open_positions": 8, "risk_pct": 2.0, "max_position_pct": 30.0}}
+    sw35 = CAL.breadth_sweep(g35, P35, 5, in_force=4)
+    by35 = {r["min_coins"]: r for r in sw35}
+    assert [r["min_coins"] for r in sw35] == list(CAL.BREADTH_SWEEP) and by35[4]["in_force"] and not by35[0]["in_force"] and by35[0]["held_back"] == 0
+    assert by35[4]["held_back"] == i30["blocked_setups"] and by35[4]["exempt"] == 1 and by35[4]["setups"]["trades"] + i30["blocked_setups"] == by35[0]["setups"]["trades"]
+    assert by35[4]["unseen"]["win_rate"] > by35[0]["unseen"]["win_rate"] and by35[4]["training"]["win_rate"] > by35[0]["training"]["win_rate"]   # the lone days lose: without them the account wins more often
+    assert by35[4]["weeks_at_min_52"] <= by35[0]["weeks_at_min_52"] and by35[4]["weeks_at_min"] <= by35[0]["weeks_at_min"]
+    assert CAL.account_check(sw35, 4) == {"from_bands": 4, "stands": 4, "passed": True} and CAL.account_check(sw35, None)["stands"] is None
+    f35 = [{"min_coins": 0, "unseen": {"win_rate": 0.70, "end_capital": 5000}, "training": {"win_rate": 0.75, "end_capital": 4000}},
+           {"min_coins": 4, "unseen": {"win_rate": 0.72, "end_capital": 5100}, "training": {"win_rate": 0.76, "end_capital": 3900}},          # more winners in both periods: stands
+           {"min_coins": 6, "unseen": {"win_rate": 0.73, "end_capital": 4900}, "training": {"win_rate": 0.77, "end_capital": 3900}},          # more winners, less money in both periods
+           {"min_coins": 9, "unseen": {"win_rate": 0.74, "end_capital": 5200}, "training": {"win_rate": 0.74, "end_capital": 4100}},          # the training years win less often
+           {"min_coins": 13, "unseen": {"win_rate": 0.76, "end_capital": 5300}, "training": {"win_rate": 0.75, "end_capital": 4200}}]         # the training years no better than no rule
+    c35 = CAL.account_check(f35, 13)
+    assert c35["passed"] is False and c35["stands"] == 4 and "4 is the highest" in c35["note"], c35
+    assert CAL.account_check(f35, 4)["passed"] and CAL.account_check(f35, 6) == {**CAL.account_check(f35, 6), "passed": False, "stands": 4}
+    none35 = CAL.account_check([f35[0], {**f35[1], "training": {"win_rate": 0.75, "end_capital": 3900}}, f35[4]], 13)
+    assert none35["stands"] is None and "no number is in force" in none35["note"]
+    o35, c0 = CAL.apply_breadth(g30, P30, max_k=0)                                             # the account check can hold the number down: nothing is cut,
+    assert c0["min_coins"] is None and c0["bands"] == [] and len(c0["beyond"]) == 7 and (o35["grade"] == "A+").all()     # and the bands are still measured
+    assert CAL.apply_breadth(g30, P30, max_k=4)[1]["min_coins"] == 4
+    # the top-up what-if: only setups the quiet-day rule alone holds back, never in force, with the account beside it
+    rows35 = []
+    for k, d in enumerate(pd.bdate_range("2024-01-01", periods=120)):
+        base35 = {"signal_date": d, "filled": True, "reason": "target", "strategy": "S35", "tier": "core", "be": 0.55, "atr_pct": 0.12, "r_mult": 0.1, "held": 3, "fill": 1.0, "stop": 0.8,
+                  "exit_date": d + pd.Timedelta(days=2), "score": 70.0}
+        rows35.append({**base35, "ticker": "QUIET", "grade": "A", "p": 0.72, "held_back": True, "quiet_only": True, "day_coins": 2 if k % 2 else 5,
+                       "ret": 0.04 if (k % 2 == 0 and k % 20) else -0.05})                  # lone days lose; with company nine in ten win
+        rows35.append({**base35, "ticker": "ZONED", "grade": "A", "p": 0.80, "score": 90.0, "held_back": True, "quiet_only": False, "day_coins": 5, "ret": -0.06})      # held back by a zone: never a top-up
+        rows35.append({**base35, "ticker": "PLAIN", "grade": "A", "p": 0.70, "score": 80.0, "held_back": False, "quiet_only": False, "day_coins": 5, "ret": -0.06})     # an ordinary grade-A setup: not this pool
+    w35 = CAL.topup_what_if([pd.DataFrame(rows35)], "2024-01-01", 5, G34, 13, P35["risk"])
+    r35 = {r["day_coins_from"]: r for r in w35["rows"]}
+    assert w35["in_force"] is False and sorted(r35) == [1, 4, 6, 9] and r35[1]["trades"] == 120 and r35[1]["win_rate"] == 0.45 and not r35[1]["passed"]
+    assert r35[4]["trades"] == 60 and r35[4]["win_rate"] == 0.9 and r35[4]["passed"] and r35[6]["trades"] == 0 and "from 4 coins" in w35["note"], w35      # only the days with 4+ coins
+    assert CAL.topup_passes({"trades": 50, "win_rate": 0.9, "avg_ret": 0.03, "profit_factor": None, "day_win_rate": 0.9}) and not CAL.topup_passes({"trades": 50, "win_rate": 0.9, "avg_ret": 0.03, "profit_factor": 1.1, "day_win_rate": 0.9})
+    assert w35["account_without"] == {"trades": 0} and r35[4]["account_with"]["trades"] == 60 and r35[4]["account_with"]["end_capital"] > 1500
+    assert CAL.topup_what_if([pd.DataFrame(rows35)], "2024-01-01", 5, G34, None)["rows"] == [] and [r["day_coins_from"] for r in CAL.topup_what_if([pd.DataFrame(rows35)], "2024-01-01", 5, G34, 4)["rows"]] == [1]
+    # 36. an idea is judged by the trades the book would let it send (4 Dec 2026). With a quiet-day number in force its
+    # setups on quiet days go to the watchlist unless it has a quiet-day record of its own, so they are not new trades:
+    # counted as new they would have made nearly every idea a candidate the night the live number reached 13
+    days36 = pd.bdate_range("2022-01-03", periods=100, freq="5B")
+    tr36 = pd.DataFrame([{"ticker": f"N{i}", "signal_date": d, "filled": True, "ret": 0.02} for d in days36 for i in range(2)])       # 200 trades of the idea
+    counts36 = pd.Series({d: (20 if k % 4 == 0 else 2) for k, d in enumerate(days36)})                                           # one day in four is a busy day
+    sv36 = pd.DataFrame({"ticker": ["N0"] * 25, "signal_date": list(days36[::4]), "strategy": ["S"] * 25, "tier": ["core"] * 25})  # the book sends N0 on the busy days
+    ov_all36, how_all36 = RS23.sendable_overlap(tr36, sv36, {"text": ""})                                                          # no number in force: every trade counts
+    assert how_all36["judged_on"] == "all trades" and abs(ov_all36 - 0.125) < 1e-9 and RS23.overlap_text(ov_all36, how_all36).startswith("overlap with the trades the live book sends 12%")
+    q36 = {"min_coins": 13, "own_record": False, "_counts": counts36}
+    ov36, how36 = RS23.sendable_overlap(tr36, sv36, q36)
+    assert how36 == {"min_coins": 13, "judged_on": "busy days", "trades": 50, "all_trades": 200, "overlap_all": 0.125} and abs(ov36 - 0.5) < 1e-9     # half of what it could send is the book's already
+    assert "counted on its 50 trades" in RS23.overlap_text(ov36, how36)
+    ov_own36, how_own36 = RS23.sendable_overlap(tr36, sv36, {**q36, "own_record": True})
+    assert how_own36["judged_on"] == "all trades" and abs(ov_own36 - 0.125) < 1e-9                                                 # a quiet-day record of its own: its quiet-day setups are new setups
+    few36 = RS23.sendable_overlap(tr36[tr36["signal_date"].isin(days36[:40])], sv36, q36)                                           # 10 busy days x 2 coins: 20 trades it could send
+    assert few36[0] == 1.0 and few36[1]["too_few"] is True and few36[1]["trades"] == 20 and "too few to judge" in RS23.overlap_text(*few36)
+    spec36 = tr36.assign(condition=np.where(tr36["ticker"] == "N0", "bull_calm", "bear_calm"))                                      # a specialist: only its own market counts
+    ov_sp36, how_sp36 = RS23.sendable_overlap(spec36, sv36, {"text": ""}, ["bull_calm"])
+    assert how_sp36["trades"] == 100 and abs(ov_sp36 - 0.25) < 1e-9 and RS23.sendable_overlap(spec36, sv36, {"text": ""}, [])[1]["trades"] == 200
+    assert isinstance(q30.get("_counts"), pd.Series) and q30["own_lists"] == ["core"]           # the quiet-day record is the calibration's own test, one coin list at a time
+    lose30 = RS23.quiet_report(a30.assign(ret=np.where(np.arange(len(a30)) % 3 == 0, 0.04, -0.03)), {"market_conditions": []}, {"id": "R_Q30", "conditions": ["is_core > 0.5"]},
+                               {**P, "breadth": {"min_coins": 4, "exempt": {}}}, sv30)
+    assert lose30.get("own_record") is not True
     # a run that updates one alert twice keeps both updates
     wr, od = [], pathlib.Path(tempfile.mkdtemp())
     SC._write(od, wr, "update", "alerts", "a1", {"win_pct": 67}); SC._write(od, wr, "update", "alerts", "a1", {"expiry": {"action": "cancel"}})

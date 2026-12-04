@@ -103,3 +103,23 @@ def enable_checks(tr: dict, te: dict) -> tuple[bool, list, str]:
         bad = [f"{c['label'].lower()} {('%.3g' % c['value']) if isinstance(c['value'], (int, float)) else 'n/a'} (needs {c['need']})" for c in checks if not c["ok"]]
         reason = "Off: " + "; ".join(bad) + ". Re-tested at every weekly recalibration; it switches on by itself if it passes."
     return ok, checks, reason
+
+
+def waiting_on_market(P: dict, ind: dict, sids) -> dict:
+    """{strategy id: what it waits for} for the strategies whose own market-wide conditions are not met on the newest
+    bar (4 Dec 2026). The cover of today's market counted a strategy as able to alert whenever its cell was A+ and its
+    Bitcoin zone open. On 3 Dec that listed twelve strategies, eight of them written for Bitcoin less than 25% under its
+    200-day average with Bitcoin 25.9% under it: the nightly review and the research focus both overstated what could
+    fire, so the research that goes to "a market the book cannot trade" did not see that this was one."""
+    specs, b, out = all_specs(P), base_masks(ind), {}
+    for sid in sids:
+        spec = specs.get(sid)
+        if not spec:
+            continue
+        try:
+            nm = rules.near_misses(spec, ind, b, ((P.get("strategies") or {}).get(sid) or {}).get("params"))
+        except Exception:
+            continue
+        if nm["market"]:
+            out[sid] = "; ".join(str(m["needs"]) + (f" ({m['now']})" if m.get("now") else "") for m in nm["market"])
+    return out

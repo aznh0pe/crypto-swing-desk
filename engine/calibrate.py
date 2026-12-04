@@ -485,6 +485,12 @@ def apply_zones(g: pd.DataFrame, ind: dict, P: dict) -> tuple[pd.DataFrame, dict
 
 
 BREADTH_BANDS = ((1, 4), (4, 6), (6, 9), (9, 13))      # coins with an A+ setup on the same signal day: [from, under)
+# Measured every night and never applied (4 Dec 2026): the bands above the search. On the live book the first number
+# came out at 13, the top of the search (on the smaller rehearsal book it was 4), and a number at the top of its range
+# is a limit of the search, not a finding. The report shows what the days above it look like, and what the account
+# gets at each number (BREADTH_SWEEP), before the search is ever widened.
+BREADTH_BEYOND = ((13, 17), (17, 21), (21, 31))
+BREADTH_SWEEP = (0, 4, 6, 9, 13, 17, 21, 31)           # quiet-day numbers the account replay is shown at (0 = no rule)
 
 
 def day_coins(g: pd.DataFrame) -> pd.Series:
@@ -494,7 +500,104 @@ def day_coins(g: pd.DataFrame) -> pd.Series:
     return a.groupby("signal_date")["ticker"].nunique() if len(a) else pd.Series(dtype=float)
 
 
-def apply_breadth(g: pd.DataFrame, P: dict) -> tuple[pd.DataFrame, dict]:
+def quiet_record(x: pd.DataFrame, base: float, cut: pd.Timestamp, G: dict, settled) -> tuple[str | None, dict]:
+    """One strategy on one coin list, its filled A+ trades on quiet days only. "exempt": the record clears the full A+
+    bar the way a zone exemption must (40+ trades on 15+ days, win odds shrunk toward `base`, both periods holding; on
+    all trades, on settled trades, and still winning without its best tenth of days). "aside": it wins there but falls
+    short of that bar, so it is left out of the band's own test. Otherwise None. One function for the quiet-day rule
+    and for the research test (4 Dec 2026), so an idea is told it has a quiet-day record of its own by exactly the
+    test that later decides its alerts. `settled` maps a frame to its settled trades."""
+    R = ZONE_RULE
+    if not len(x):
+        return None, {}
+
+    def passes(y):
+        tr_, un_ = y[y["signal_date"] < cut], y[y["signal_date"] >= cut]
+        n = len(y)
+        if not n:
+            return False
+        p_ = (float((y["ret"] > 0).sum()) + 20 * base) / (n + 20)
+        dwin = float((y.groupby("signal_date")["ret"].mean() > 0).mean())
+        return bool(n >= G.get("wide_min_n", 40) and y["signal_date"].nunique() >= G.get("wide_min_days", 15) and p_ >= G["aplus_win"] and float(y["ret"].mean()) > 0.004
+                    and dwin >= G.get("aplus_day_win", 0.58) and len(tr_) >= 10 and len(un_) >= 5
+                    and float((tr_["ret"] > 0).mean()) >= G["watch_win"] and float((un_["ret"] > 0).mean()) >= G["watch_win"])
+    xs = settled(x)
+    rb = without_best_days(xs, R["drop_days"])
+    ok = passes(x) and passes(xs) and len(rb) >= 10 and float((rb["ret"] > 0).mean()) >= G["watch_win"] and float(rb["ret"].mean()) > 0
+    edge = lambda y: bool(len(y) >= 20 and float((y["ret"] > 0).mean()) >= G["watch_win"] and float(y["ret"].mean()) > 0.004)
+    rec = {"p": round((float((x["ret"] > 0).sum()) + 20 * base) / (len(x) + 20), 4), "n": int(len(x)), "days": int(x["signal_date"].nunique()),
+           "avg_ret": round(float(x["ret"].mean()), 4)}
+    return ("exempt" if ok else "aside" if edge(x) and edge(xs) else None), rec
+
+
+def settled_trades(last_sig: pd.Timestamp):
+    """A frame's settled trades: closed (not counted at a mark) and signalled at least a week before the last signal."""
+    return lambda df: df[((df["reason"] != "mark") if "reason" in df else True) & (df["signal_date"] <= last_sig - pd.Timedelta(days=7))]
+
+
+def _quiet_parts(g: pd.DataFrame, P: dict) -> dict:
+    """What the quiet-day rule, its report and its sweep share: coins with an A+ setup per signal day, the filled A+
+    trades with that count, and each strategy's own quiet-day record under a given number of coins."""
+    cut, G = pd.Timestamp(P["split"]), P["grading"]
+    coins = day_coins(g)
+    nd = g["signal_date"].map(coins).fillna(0)
+    ap = g[(g["grade"] == "A+") & g["filled"].astype(bool)] if "filled" in g else g[g["grade"] == "A+"]
+    apn = nd.loc[ap.index]
+    settled = settled_trades(g["signal_date"].max())
+    memo = {}
+
+    def own_records(hi):
+        """Strategy x tier records on days with fewer than `hi` coins: exempt (clears the full A+ bar, settled and
+        without its best days too) and set aside (wins there but short of the bar: left out of the band's test)."""
+        if hi not in memo:
+            q = ap[apn < hi]
+            base = min(0.5, float((q["ret"] > 0).mean())) if len(q) else 0.5
+            ex, aside = {}, set()
+            for (sid, tier), x in q.groupby(["strategy", "tier"]):
+                verdict, rec = quiet_record(x, base, cut, G, settled)
+                if verdict == "exempt":
+                    ex[f"{sid}|{tier}"] = rec
+                elif verdict == "aside":
+                    aside.add(f"{sid}|{tier}")
+            memo[hi] = (ex, aside)
+        return memo[hi]
+    return {"cut": cut, "coins": coins, "nd": nd, "ap": ap, "apn": apn, "settled": settled, "own_records": own_records,
+            "key": pd.Series([f"{s}|{t_}" for s, t_ in zip(ap["strategy"], ap["tier"])], index=ap.index)}
+
+
+def _band_row(q: dict, lo: int, hi: int) -> tuple[dict, dict]:
+    """One band of days ([lo, hi) coins with an A+ setup) held to the danger-zone standard: (its row, the exemptions
+    that go with it). Strategies with a quiet-day record of their own, exempt or set aside, are left out of the test."""
+    R, cut, ap, apn, settled = ZONE_RULE, q["cut"], q["ap"], q["apn"], q["settled"]
+    stat = lambda x: {"trades": int(len(x)), "days": int(x["signal_date"].nunique()) if len(x) else 0, "win_rate": round(float((x["ret"] > 0).mean()), 4) if len(x) else None,
+                      "avg_ret": round(float(x["ret"].mean()), 4) if len(x) else None}
+    bad = lambda s: bool(s["trades"]) and s["avg_ret"] < R["avg"] and (s["win_rate"] < R["win"] or s["avg_ret"] < 0)
+    ex, aside = q["own_records"](hi)
+    band = (apn >= lo) & (apn < hi)
+    x = ap[band & ~q["key"].isin(set(ex) | aside)]
+    xs = settled(x)
+    row = {"coins": f"{lo} to {hi - 1}" if hi - lo > 1 else str(lo)}
+    verdicts = []
+    for tag, xx in (("", x), ("settled_", xs)):
+        for k_, y in (("all", xx), ("train", xx[xx["signal_date"] < cut]), ("unseen", xx[xx["signal_date"] >= cut])):
+            row[tag + k_] = stat(y)
+        verdicts.append(row[tag + "all"]["trades"] >= R["min_n"] and row[tag + "all"]["days"] >= R["min_days"]
+                        and bad(row[tag + "all"]) and bad(row[tag + "train"]) and bad(row[tag + "unseen"]))
+    for k_, y in (("all", xs), ("train", xs[xs["signal_date"] < cut]), ("unseen", xs[xs["signal_date"] >= cut])):
+        row["robust_" + k_] = stat(without_best_days(y, R["drop_days"]))
+    verdicts.append(row["settled_all"]["trades"] >= R["min_n"] and row["settled_all"]["days"] >= R["min_days"]
+                    and bad(row["robust_all"]) and bad(row["robust_train"]) and bad(row["robust_unseen"]))
+    row["quiet"] = bool(any(verdicts))
+    row["judged"] = bool(row["all"]["trades"] >= R["min_n"] and row["all"]["days"] >= R["min_days"])     # too few trades or days: left alone, not cleared
+    # 4 Dec 2026: which reading failed (all trades, settled trades, or settled trades without their best tenth of days),
+    # and the whole band beside the part that was tested, so the report shows how much of it was left out of the test
+    row["failed_on"] = [n_ for n_, v in zip(("all trades", "settled trades", "settled trades without their best tenth of days"), verdicts) if v]
+    row["whole_band"] = stat(ap[band])
+    row["left_out"] = {"exempt": len(ex), "set_aside": len(aside)}
+    return row, ex
+
+
+def apply_breadth(g: pd.DataFrame, P: dict, max_k: int | None = None) -> tuple[pd.DataFrame, dict]:
     """The quiet-day rule: an A+ setup needs company. Held to the danger-zone standard, band by band.
 
     3 Dec 2026: 92% of A+ setups come on days when more than 8 coins qualify, but the account can only take 8, so half
@@ -508,71 +611,24 @@ def apply_breadth(g: pd.DataFrame, P: dict) -> tuple[pd.DataFrame, dict]:
     search, so a band is never blocked for the sake of the days under it. A strategy keeps its A+ on quiet days on a
     coin tier where its own quiet-day record clears the full A+ bar the way a zone exemption must; the rest of the
     book is judged without it. Applied after the danger zones, the payoff rule and the calm-coin rule."""
-    cut, R, G = pd.Timestamp(P["split"]), ZONE_RULE, P["grading"]
+    G = P["grading"]
     info = {"min_coins": None, "bands": [], "exempt": {}, "blocked_setups": 0}
     if not len(g) or not G.get("breadth_rule", True):
         return g, info
-    coins = day_coins(g)
-    nd = g["signal_date"].map(coins).fillna(0)
-    ap = g[(g["grade"] == "A+") & g["filled"].astype(bool)] if "filled" in g else g[g["grade"] == "A+"]
-    apn = nd.loc[ap.index]
-    last_sig = g["signal_date"].max()
-    settled = lambda df: df[((df["reason"] != "mark") if "reason" in df else True) & (df["signal_date"] <= last_sig - pd.Timedelta(days=7))]
-    stat = lambda x: {"trades": int(len(x)), "days": int(x["signal_date"].nunique()) if len(x) else 0, "win_rate": round(float((x["ret"] > 0).mean()), 4) if len(x) else None,
-                      "avg_ret": round(float(x["ret"].mean()), 4) if len(x) else None}
-    bad = lambda s: bool(s["trades"]) and s["avg_ret"] < R["avg"] and (s["win_rate"] < R["win"] or s["avg_ret"] < 0)
-
-    def own_records(hi):
-        """Strategy x tier records on days with fewer than `hi` coins: exempt (clears the full A+ bar, settled and
-        without its best days too) and set aside (wins there but short of the bar: left out of the band's test)."""
-        q = ap[apn < hi]
-        base = min(0.5, float((q["ret"] > 0).mean())) if len(q) else 0.5
-        ex, aside = {}, set()
-        for (sid, tier), x in q.groupby(["strategy", "tier"]):
-            def passes(y):
-                tr_, un_ = y[y["signal_date"] < cut], y[y["signal_date"] >= cut]
-                n = len(y)
-                if not n:
-                    return False
-                p_ = (float((y["ret"] > 0).sum()) + 20 * base) / (n + 20)
-                dwin = float((y.groupby("signal_date")["ret"].mean() > 0).mean())
-                return bool(n >= G.get("wide_min_n", 40) and y["signal_date"].nunique() >= G.get("wide_min_days", 15) and p_ >= G["aplus_win"] and float(y["ret"].mean()) > 0.004
-                            and dwin >= G.get("aplus_day_win", 0.58) and len(tr_) >= 10 and len(un_) >= 5
-                            and float((tr_["ret"] > 0).mean()) >= G["watch_win"] and float((un_["ret"] > 0).mean()) >= G["watch_win"])
-            xs = settled(x)
-            rb = without_best_days(xs, R["drop_days"])
-            ok = passes(x) and passes(xs) and len(rb) >= 10 and float((rb["ret"] > 0).mean()) >= G["watch_win"] and float(rb["ret"].mean()) > 0
-            edge = lambda y: bool(len(y) >= 20 and float((y["ret"] > 0).mean()) >= G["watch_win"] and float(y["ret"].mean()) > 0.004)
-            if ok:
-                ex[f"{sid}|{tier}"] = {"p": round((float((x["ret"] > 0).sum()) + 20 * base) / (len(x) + 20), 4), "n": int(len(x)), "days": int(x["signal_date"].nunique()),
-                                       "avg_ret": round(float(x["ret"].mean()), 4)}
-            elif edge(x) and edge(xs):
-                aside.add(f"{sid}|{tier}")
-        return ex, aside
-
+    q = _quiet_parts(g, P)
+    coins, nd = q["coins"], q["nd"]
     K, exempt = None, {}
     for lo, hi in BREADTH_BANDS:
-        ex, aside = own_records(hi)
-        key = pd.Series([f"{s}|{t_}" for s, t_ in zip(ap["strategy"], ap["tier"])], index=ap.index)
-        x = ap[(apn >= lo) & (apn < hi) & ~key.isin(set(ex) | aside)]
-        xs = settled(x)
-        row = {"coins": f"{lo} to {hi - 1}" if hi - lo > 1 else str(lo)}
-        verdicts = []
-        for tag, xx in (("", x), ("settled_", xs)):
-            for k_, y in (("all", xx), ("train", xx[xx["signal_date"] < cut]), ("unseen", xx[xx["signal_date"] >= cut])):
-                row[tag + k_] = stat(y)
-            verdicts.append(row[tag + "all"]["trades"] >= R["min_n"] and row[tag + "all"]["days"] >= R["min_days"]
-                            and bad(row[tag + "all"]) and bad(row[tag + "train"]) and bad(row[tag + "unseen"]))
-        for k_, y in (("all", xs), ("train", xs[xs["signal_date"] < cut]), ("unseen", xs[xs["signal_date"] >= cut])):
-            row["robust_" + k_] = stat(without_best_days(y, R["drop_days"]))
-        verdicts.append(row["settled_all"]["trades"] >= R["min_n"] and row["settled_all"]["days"] >= R["min_days"]
-                        and bad(row["robust_all"]) and bad(row["robust_train"]) and bad(row["robust_unseen"]))
-        row["quiet"] = bool(any(verdicts))
-        row["judged"] = bool(row["all"]["trades"] >= R["min_n"] and row["all"]["days"] >= R["min_days"])     # too few trades or days: left alone, not cleared
+        if max_k is not None and hi > max_k:        # the account check (run_backtest) does not let the number pass this
+            break
+        row, ex = _band_row(q, lo, hi)
         info["bands"].append(row)
         if not row["quiet"]:
             break
         K, exempt = hi, ex
+    # measured, never applied: every band the search did not reach, and the bands above its range
+    seen = {r["coins"] for r in info["bands"]}
+    info["beyond"] = [r for r in (_band_row(q, lo, hi)[0] for lo, hi in BREADTH_BANDS + BREADTH_BEYOND) if r["coins"] not in seen]
     if K:
         key_g = pd.Series([f"{s}|{t_}" for s, t_ in zip(g["strategy"], g["tier"])], index=g.index)
         hit = (g["grade"] == "A+") & (nd < K) & ~key_g.isin(set(exempt))
@@ -581,12 +637,72 @@ def apply_breadth(g: pd.DataFrame, P: dict) -> tuple[pd.DataFrame, dict]:
         g.loc[hit, "grade"] = "A"
         g["quiet_blocked"] = hit
     info["_coins"] = coins                                  # per-day counts before the rule (not saved)
-    info.update({"min_coins": K, "exempt": exempt,
+    info.update({"min_coins": K, "exempt": exempt, "top_of_search": bool(K and K == BREADTH_BANDS[-1][1]),
                  "rule": ("An A+ setup needs company: on a day when fewer than "
                           + (f"{K} coins" if K else "a set number of coins (none at present)")
-                          + " have an A+ setup, setups go to the watchlist, because such days show no real edge by the danger-zone rule. "
-                            "A strategy keeps its A+ on those days where its own quiet-day record clears the full A+ bar.")})
+                          + " have an A+ setup, setups go to the watchlist. On such days the strategies without a quiet-day record of their own show no real edge "
+                            "by the danger-zone rule, and the account, which has only so many slots, wins more often keeping them for the days when many coins "
+                            "qualify: the number stands only while the account replay wins more often with it than without it, in the training years and on "
+                            "unseen data alike. A strategy keeps its A+ on those days where its own quiet-day record clears the full A+ bar.")})
     return g, info
+
+
+def account_check(sweep: list, k: int | None) -> dict:
+    """Does the account bear the quiet-day number out (4 Dec 2026)? The band test judges setups, and only the part of
+    each band left after the strategies with a record of their own are taken out; the account is what the desk is
+    judged by. So a number stands only if the account replay wins more often with it than with no rule, in the
+    training years and on unseen data alike, and its end capital is not lower in both. Returns the number that
+    stands: `k` itself, else the highest lower number of the search that passes, else None."""
+    by = {r["min_coins"]: r for r in sweep or []}
+    base = by.get(0)
+
+    def ok(K):
+        r = by.get(K)
+        if not r or not base:
+            return True                                  # nothing to judge by: the band test's answer stands
+        wr = lambda x, p: (x.get(p) or {}).get("win_rate") or 0.0
+        cap = lambda x, p: (x.get(p) or {}).get("end_capital") or 0.0
+        return bool(all(wr(r, p) > wr(base, p) for p in ("unseen", "training")) and not all(cap(r, p) < cap(base, p) for p in ("unseen", "training")))
+    if not k or ok(k):
+        return {"from_bands": k, "stands": k, "passed": True}
+    lower = [hi for _, hi in BREADTH_BANDS if hi < k and hi in by and ok(hi)]
+    return {"from_bands": k, "stands": max(lower) if lower else None, "passed": False,
+            "note": (f"The band test gave {k} coins, but the account replay does not win more often with it than without a rule in both periods"
+                     + (f"; {max(lower)} is the highest number that does." if lower else "; no number does, so no number is in force."))}
+
+
+def breadth_sweep(g: pd.DataFrame, P: dict, min_week: int, in_force: int | None = None) -> list:
+    """What the account gets at each quiet-day number (4 Dec 2026): `g` is the graded frame BEFORE the rule. For each
+    number in BREADTH_SWEEP (0 = no rule) the setups it would move to the watchlist, with the exemptions that number
+    brings, then the A+ record, the account replay in the training years and on unseen data, and the weekly pace.
+    A report, never a decision: the rule's number comes from apply_breadth. It is here because the rule was built on a
+    rehearsal book a third the size of the live one, and the first live number (13 against 4) could only be judged
+    by reading the account replay of one night against the night before."""
+    if not len(g):
+        return []
+    q = _quiet_parts(g, P)
+    rk, cut = P["risk"], q["cut"]
+    key_g = pd.Series([f"{s}|{t_}" for s, t_ in zip(g["strategy"], g["tier"])], index=g.index)
+    is_ap = g["grade"] == "A+"
+    since52 = str((g["signal_date"].max() - pd.Timedelta(weeks=52)).date())
+    lite = g[[c for c in ("signal_date", "ticker", "grade", "score", "p") if c in g]]
+    keep = ("trades", "win_rate", "end_capital", "cagr", "max_dd")
+    port = lambda x: {k: v for k, v in bt.portfolio(x, 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"]).items() if k in keep}
+    rows = []
+    for K in BREADTH_SWEEP:
+        ex = set(q["own_records"](K)[0]) if K else set()
+        hit = (is_ap & (q["nd"] < K) & ~key_g.isin(ex)) if K else pd.Series(False, index=g.index)
+        apk = bt.done(g[is_ap & ~hit])
+        st = bt.stats(apk) if len(apk) else {"trades": 0}
+        gk = lite.copy()
+        gk.loc[hit, "grade"] = "A"
+        p52, pall = pace_report(gk, since52, min_week), pace_report(gk, P["split"], min_week)
+        rows.append({"min_coins": K, "in_force": bool((in_force or 0) == K), "exempt": len(ex), "held_back": int(hit.sum()),
+                     "setups": {k: st.get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")},
+                     "unseen": port(apk[apk["signal_date"] >= cut]) if len(apk) else {"trades": 0},
+                     "training": port(apk[apk["signal_date"] < cut]) if len(apk) else {"trades": 0},
+                     "weeks_at_min_52": p52["weeks_at_min"], "per_week_52": p52["per_week"], "weeks_at_min": pall["weeks_at_min"]})
+    return rows
 
 
 def one_per_coin(t: pd.DataFrame) -> pd.DataFrame:
@@ -648,20 +764,27 @@ def simulate_topups(g: pd.DataFrame, floor: float, min_week: int, since: str, G:
     return (pd.concat(picks) if picks else s.iloc[0:0]), wkc
 
 
-def calibrate_topups(g: pd.DataFrame, since: str, min_week: int, G: dict | None = None) -> dict:
+def topup_passes(row: dict) -> bool:
+    """The top-up test: 40+ top-ups that won 62%+ at +0.4% a trade or more, profit factor 1.25+, most signal days winners.
+    Top-ups that never lost have no profit factor: that is a pass (until 4 Dec 2026 it read as a fail)."""
+    pf = row.get("profit_factor")
+    return bool((row.get("trades") or 0) >= TOPUP["min_trades"] and (row.get("win_rate") or 0) >= TOPUP["win"] and (row.get("avg_ret") or 0) >= TOPUP["avg"]
+                and (pf is None or pf >= TOPUP["pf"]) and (row.get("day_win_rate") or 0) >= 0.55)
+
+
+def calibrate_topups(g: pd.DataFrame, since: str, min_week: int, G: dict | None = None, floors: tuple | None = None) -> dict:
     """The weekly top-up rule: among the win-odds floors whose top-ups passed the test on unseen data, the one with
     the highest win rate, then the larger average trade (win rate first, profits second: the owner's standing order;
     until 4 Dec 2026 the lowest passing floor was taken, which favoured the number of top-ups). Off when none passes."""
     best, tried = None, []
-    for floor in TOPUP["floors"]:
+    for floor in (floors or TOPUP["floors"]):
         tu, wk = simulate_topups(g, floor, min_week, since, G)
         st = bt.stats(tu) if len(tu) else {"trades": 0}
         row = {"floor": floor, "trades": st.get("trades", 0), "win_rate": st.get("win_rate"), "avg_ret": st.get("avg_ret"), "profit_factor": st.get("profit_factor"),
                "day_win_rate": st.get("day_win_rate"), "weeks_at_min": round(float((wk >= min_week).mean()), 3) if len(wk) else 0.0,
                "per_week": round(float(wk.mean()), 2) if len(wk) else 0.0}
         tried.append(row)
-        ok = (row["trades"] >= TOPUP["min_trades"] and (row["win_rate"] or 0) >= TOPUP["win"] and (row["avg_ret"] or 0) >= TOPUP["avg"]
-              and (row["profit_factor"] or 0) >= TOPUP["pf"] and (row["day_win_rate"] or 0) >= 0.55)
+        ok = topup_passes(row)
         row["passed"] = bool(ok)
         if ok and (best is None or (row["win_rate"], row["avg_ret"]) > (best["win_rate"], best["avg_ret"])):
             best = row
@@ -674,6 +797,48 @@ def calibrate_topups(g: pd.DataFrame, since: str, min_week: int, G: dict | None 
             "note": (f"When a week is behind its pace (one setup a day Monday to Friday, {min_week} a week), the best grade-A setups with win odds of "
                      f"{100 * best['floor']:.0f}%+ are sent as top-ups. On unseen data they won {100 * best['win_rate']:.0f}% of {best['trades']} "
                      f"(average {100 * best['avg_ret']:+.1f}% after fees) and {100 * best['weeks_at_min']:.0f}% of weeks reached {min_week} setups.")}
+
+
+TOPUP_WHAT_IF_DAYS = (1, 4, 6, 9)       # the fewest coins with an A+ setup a day must have for a quiet-day setup to be a top-up
+
+
+def topup_what_if(fair: list, since: str, min_week: int, G: dict | None, min_coins: int | None, risk: dict | None = None) -> dict:
+    """Measured every night and NOT in force (4 Dec 2026). The setups the quiet-day rule alone holds back are A+ by
+    their own record, on a lively coin, outside every blocked zone: the best setups the book does not send. With the
+    number at 13 on the live book they are most of the week on three weeks in four. Would they pass the top-up test
+    (the same bar, the same fair frames, the same weekly pace) if they alone were sent as top-ups, and does it matter
+    how much company the day has? One row per least number of coins. Each row also replays the account with and
+    without those top-ups, because a setup can win on its own record and still cost the account: it holds a slot and
+    capital that a broad day's better setups would have used (the reason the quiet-day number helps the account at
+    all). Nothing here changes what is sent: switching it on would need the scanner to offer those setups as top-ups."""
+    out = {"in_force": False, "what": "Top-ups drawn only from setups the quiet-day rule alone holds back, by the fewest coins with an A+ setup that day",
+           "min_coins": min_coins, "rows": []}
+    if not fair or not min_coins:
+        out["note"] = "No quiet-day number is in force, so there is nothing to measure."
+        return out
+    rk = {"max_open_positions": 8, "risk_pct": 2.0, "max_position_pct": 30.0, **(risk or {})}
+    keep = ("trades", "win_rate", "end_capital", "max_dd")
+    acct = lambda x: {k: v for k, v in bt.portfolio(x, 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"]).items() if k in keep}
+    allf = pd.concat(fair)
+    sent = bt.done(allf[allf["grade"] == "A+"])
+    out["account_without"] = acct(sent) if len(sent) else {"trades": 0}
+    floor = TOPUP["floors"][0]
+    for m in TOPUP_WHAT_IF_DAYS:
+        if m >= min_coins:
+            break
+        z = allf.copy()
+        z["held_back"] = ~(z["quiet_only"] & (z["day_coins"] >= m))          # every other grade-A setup is left out: this measures the one pool
+        tu, wk = simulate_topups(z, floor, min_week, since, G)
+        st = bt.stats(tu) if len(tu) else {"trades": 0}
+        row = {"day_coins_from": m, **{k: st.get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor", "day_win_rate")},
+               "weeks_at_min": round(float((wk >= min_week).mean()), 3) if len(wk) else 0.0, "per_week": round(float(wk.mean()), 2) if len(wk) else 0.0}
+        row["passed"] = topup_passes(row)
+        row["account_with"] = acct(pd.concat([sent, bt.done(tu)])) if len(tu) else out["account_without"]
+        out["rows"].append(row)
+    ok = [r for r in out["rows"] if r.get("passed")]
+    out["note"] = ("Not in force. " + (("Sent as top-ups, the quiet-day setups would pass the top-up test from " + ", ".join(str(r["day_coins_from"]) for r in ok) + " coins a day.") if ok
+                                       else "Sent as top-ups, the quiet-day setups would not pass the top-up test at any number of coins tried."))
+    return out
 
 
 def band_stats(t: pd.DataFrame, lo: float, hi: float) -> dict | None:
@@ -781,8 +946,17 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         calm_n = int(((g["grade"] == "A+") & calm_coin(g, G)).sum())
         g = regrade(g, table, table_w, G)
         before_breadth = bt.stats(bt.done(g[g["grade"] == "A+"]))
+        g_pre = g                                        # the graded frame before the quiet-day rule (apply_breadth returns a copy when it cuts)
         g, breadth = apply_breadth(g, P)                 # the quiet-day rule, last of the serve rules
+        sweep = breadth_sweep(g_pre, P, min_week, breadth.get("min_coins"))      # what the account gets at each number
+        chk = account_check(sweep, breadth.get("min_coins"))
+        if not chk["passed"]:                            # the account does not bear the number out: fall back to the highest one it does
+            g, breadth = apply_breadth(g_pre, P, max_k=chk["stands"] or 0)
+            for r in sweep:
+                r["in_force"] = bool((breadth.get("min_coins") or 0) == r["min_coins"])
         breadth.pop("_coins", None)
+        breadth["sweep"], breadth["account_check"] = sweep, chk
+        del g_pre
         P["breadth"] = {k: breadth.get(k) for k in ("min_coins", "exempt", "rule")}
         g["held_back"] = was_aplus.reindex(g.index).fillna(False) & (g["grade"] != "A+")      # A+ by its record, held back by a zone or a serve rule
         done_g = bt.done(g)
@@ -857,11 +1031,15 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
                 continue
             y = x[x["signal_date"] >= c0].copy()
             y["held_back"] = y["was_aplus"] & ~((y["grade"] == "A+") & served(y))
+            # held back by the quiet-day rule and by nothing else: A+ by its early-years cell, a lively coin, a free zone
+            y["quiet_only"] = (y["grade"] == "A+") & unblocked(y, ind, zones) & y["held_back"]
+            y["day_coins"] = y["signal_date"].map(hcoins).fillna(0)
             y.loc[y["held_back"], "grade"] = "A"
             fair.append(y)
         P["topup"] = calibrate_topups(pd.concat(fair) if fair else g.iloc[0:0], P["split"], min_week, G)
         P["topup"]["basis"] = "Cells graded on the earlier years only, measured on the later ones (core list from the split, wider list from its own split); setups a zone or a serve rule holds back are never top-ups."
         pace["topup"] = P["topup"]
+        pace["topup_what_if"] = topup_what_if(fair, P["split"], min_week, G, kq, P.get("risk"))
         universe = universe_report(ap, ind, P)
         if probe:                                    # keep the coin list as wide as the evidence supports, and no wider
             try:
@@ -908,6 +1086,92 @@ def clean(o):
 
 
 KEEP_STATS = ("trades", "win_rate", "avg_ret", "profit_factor", "avg_hold", "fill_rate", "signal_days", "day_win_rate", "worst_loss")
+
+
+def figures_doc(report: dict, P: dict) -> tuple:
+    """The night's figures as one small journal document, written by the engine itself (4 Dec 2026).
+
+    Two reasons. The backtest report is replaced every night (a weekly copy goes to the vault), so the nightly numbers
+    the desk learns from survived only as sentences in the recalibration's journal entry; this keeps them as numbers,
+    one document a night, packed into the vault with the other journals when they age. And the desk's daily check-in
+    cannot load the 150 KB report, which is how the first live quiet-day number (13, against 4 in rehearsal) arrived
+    with no band records to judge it by. The document reads as a journal entry on the dashboard (plain sentences) and
+    carries the same figures as numbers under "figures". Its id carries the time, so it is always a new document."""
+    g, pace = report.get("grading") or {}, report.get("pace") or {}
+    br, stamp = g.get("breadth") or {}, now_iso()
+    pc = lambda v, d=0: "n/a" if v is None else f"{100 * float(v):.{d}f}%"
+    usd = lambda v: "n/a" if v is None else f"${float(v):,.0f}"
+    rec = lambda s: "no trades" if not (s or {}).get("trades") else f"{pc(s.get('win_rate'))} of {s['trades']:,} at {100 * float(s.get('avg_ret') or 0):+.1f}% a trade"
+    lines = []
+    ap, hc, hw = g.get("aplus") or {}, g.get("honest_check") or {}, g.get("honest_check_wide") or {}
+    if ap.get("trades"):
+        lines.append(f"A+ setups, all history: {rec(ap)} (core list {rec(g.get('aplus_core'))}; wider list {rec(g.get('aplus_wide'))}).")
+    if hc.get("trades"):
+        lines.append(f"Honest check on unseen data (cells chosen from the earlier years only): core list {rec(hc)}, as the book would have sent them {rec(hc.get('served'))}"
+                     + (f"; wider list {rec(hw)}, as sent {rec(hw.get('served'))}." if hw.get("trades") else "."))
+    K = br.get("min_coins")
+    if br.get("bands"):
+        def band(r):
+            rb, w = r.get("robust_all") or {}, r.get("whole_band") or {}
+            return (f"{r['coins']} coins: {rec(r.get('all'))} (training {pc((r.get('train') or {}).get('win_rate'))}, unseen {pc((r.get('unseen') or {}).get('win_rate'))}), "
+                    f"without its best tenth of days {rec(rb)}"
+                    + (f"; the whole band, counting the strategies with a record of their own that the test leaves out, {rec(w)}" if w.get("trades") and w.get("trades") != (r.get("all") or {}).get("trades") else "")
+                    + (": judged without an edge" + (f" (it fails on {' and on '.join(r.get('failed_on') or [])})" if r.get("failed_on") else "") if r.get("quiet") else ": holds up" if r.get("judged") else ": too few trades to judge"))
+        lines.append("Quiet-day rule: " + (f"an A+ setup needs {K}+ coins with an A+ setup that day" if K else "no number in force")
+                     + (", the top of the range the search covers, so it is a limit of the search and not a finding" if br.get("top_of_search") else "")
+                     + f"; {br.get('blocked_setups', 0):,} setups on the watchlist for it, {len(br.get('exempt') or {})} strategy list{'' if len(br.get('exempt') or {}) == 1 else 's'} exempt. "
+                     "Band by band (the part of each band the rule tests: strategies with a quiet-day record of their own are left out of it): " + "; ".join(band(r) for r in br["bands"]) + ".")
+        if br.get("beyond"):
+            lines.append("Measured, not applied (bands outside the search): " + "; ".join(band(r) for r in br["beyond"]) + ".")
+    if br.get("sweep"):
+        def sw(r):
+            u, t = r.get("unseen") or {}, r.get("training") or {}
+            return (("no rule" if not r["min_coins"] else f"{r['min_coins']}+ coins") + (" (in force)" if r.get("in_force") else "")
+                    + f": unseen {pc(u.get('win_rate'), 1)} of {u.get('trades', 0):,}, {usd(u.get('end_capital'))}, drop {pc(u.get('max_dd'), 1)}"
+                    + f"; training {pc(t.get('win_rate'), 1)} of {t.get('trades', 0):,}, {usd(t.get('end_capital'))}, drop {pc(t.get('max_dd'), 1)}"
+                    + f"; weeks {pc(r.get('weeks_at_min_52'))}")
+        lines.append("What the account gets at each quiet-day number (a report, not a decision; $1,500 start in each period; for each number: the account's win rate over its trades, end capital and "
+                     "worst drop on unseen data, the same in the training years, and the share of the last 52 weeks with the minimum of A+ setups): " + " | ".join(sw(r) for r in br["sweep"]) + ".")
+    if (br.get("account_check") or {}).get("note"):
+        lines.append("Quiet-day number, account check: " + br["account_check"]["note"])
+    ar = g.get("account_replay") or {}
+    if ar:
+        f_, u_ = ar.get("full_history") or {}, ar.get("unseen_only") or {}
+        lines.append(f"Account replay: unseen data {usd(u_.get('end_capital'))}, {pc(u_.get('cagr'), 1)} a year, worst drop {pc(u_.get('max_dd'), 1)}, {pc(u_.get('win_rate'), 1)} wins over {u_.get('trades', 0):,} trades; "
+                     f"full history {usd(f_.get('end_capital'))}, worst drop {pc(f_.get('max_dd'), 1)}, {pc(f_.get('win_rate'), 1)} wins.")
+    pa, p52 = pace.get("aplus_only") or {}, pace.get("last_52_weeks") or {}
+    if pa:
+        lines.append(f"Weekly pace on A+ setups alone: {pa.get('per_week')} a week since {pa.get('since')}, {pc(pa.get('weeks_at_min'))} of weeks with {pa.get('min_week')}+; "
+                     f"last 52 weeks {p52.get('per_week')} a week, {pc(p52.get('weeks_at_min'))} of weeks.")
+    tu, wi = pace.get("topup") or {}, pace.get("topup_what_if") or {}
+    if tu:
+        lines.append("Top-ups: " + str(tu.get("note") or "") + " Floors tried (win odds floor: wins of top-ups, average trade): "
+                     + "; ".join(f"{pc(r.get('floor'))}: {pc(r.get('win_rate'))} of {r.get('trades', 0)}, {100 * float(r.get('avg_ret') or 0):+.1f}%" for r in (tu.get("tried") or [])) + ".")
+    if wi.get("rows"):
+        lines.append("Top-ups, what-if (not in force): only the setups the quiet-day rule alone holds back, sent as top-ups in weeks behind pace, by the fewest coins the day must have: "
+                     + "; ".join(f"{r['day_coins_from']}+ coins: {pc(r.get('win_rate'))} of {r.get('trades') or 0} at {100 * float(r.get('avg_ret') or 0):+.1f}%, profit factor {r.get('profit_factor')}, "
+                                 f"weeks at the minimum {pc(r.get('weeks_at_min'))}, the account with them {pc((r.get('account_with') or {}).get('win_rate'), 1)} wins and {usd((r.get('account_with') or {}).get('end_capital'))}"
+                                 + (" (passes the top-up test)" if r.get("passed") else "") for r in wi["rows"])
+                     + f"; the account without them {pc((wi.get('account_without') or {}).get('win_rate'), 1)} wins and {usd((wi.get('account_without') or {}).get('end_capital'))} (unseen data, early-years cells). " + str(wi.get("note") or ""))
+    zs, pay = g.get("zones") or {}, g.get("payoff") or {}
+    st_ = report.get("strategies") or {}
+    figures = {"data_through": (report.get("data") or {}).get("last_bar"), "strategies": {"on": sum(1 for r in st_.values() if r.get("enabled")), "all": len(st_)},
+               "aplus": {k: ap.get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor", "by_year")},
+               "aplus_core": {k: (g.get("aplus_core") or {}).get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")},
+               "aplus_wide": {k: (g.get("aplus_wide") or {}).get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")},
+               "honest_check": {**{k: hc.get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")}, "served": {k: (hc.get("served") or {}).get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")}},
+               "honest_check_wide": {**{k: hw.get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")}, "served": {k: (hw.get("served") or {}).get(k) for k in ("trades", "win_rate", "avg_ret", "profit_factor")}},
+               "breadth": {k: br.get(k) for k in ("min_coins", "top_of_search", "blocked_setups", "aplus_before", "aplus_after", "sweep", "account_check")}
+                          | {"exempt": sorted(br.get("exempt") or {}), **{k: [{a: b for a, b in r.items() if not a.startswith("settled_")} for r in (br.get(k) or [])] for k in ("bands", "beyond")}},
+               "account_replay": {k: ar.get(k) for k in ("full_history", "unseen_only")},
+               "pace": {"aplus_only": pa, "last_52_weeks": p52, "topup": {k: tu.get(k) for k in ("ok", "floor", "trades", "win_rate", "avg_ret", "tried")}, "topup_what_if": wi},
+               "zones": {"blocked": zs.get("blocked"), "exempt": {z: len(v or {}) for z, v in (zs.get("exempt") or {}).items()}},
+               "payoff": {"cells_dropped": len(pay.get("cells_dropped") or []), "avg_r": pay.get("avg_r"), "calm_setups_dropped": (pay.get("calm_coins") or {}).get("setups_dropped")},
+               "universe": {k: (report.get("universe") or {}).get(k) for k in ("min_dv", "scanned_today", "core_today", "wide_today")}}
+    did = f"{stamp[:10]}-figures-{stamp[11:13]}{stamp[14:16]}"
+    return ("journal", did, {"id": did, "date": stamp[:10], "created_at": stamp, "market_label": "Recalibration figures", "kind": "figures",
+                             "notes": "The numbers behind tonight's recalibration, written by the engine: kept every night so the record can be read back and compared.",
+                             "insights": lines, "figures": figures})
 
 
 def slim_report(report: dict) -> dict:
@@ -1000,7 +1264,7 @@ def main():
             P["strategies"].pop(sid, None)
     (out / "params.json").write_text(json.dumps(clean(P), indent=1))
     (out / "backtest_report.json").write_text(json.dumps(clean(report), indent=1))
-    write_docs_coll(out, [("strategy", "params", P), ("strategy", "backtest", slim_report(report))])
+    write_docs_coll(out, [("strategy", "params", P), ("strategy", "backtest", slim_report(report)), figures_doc(report, P)])
     for sid, r in report["strategies"].items():
         t, o = r["train"], r["oos"]
         print(f"{sid:16s} {'ON ' if r['enabled'] else 'off'} {r['mode']:12s} train n={t.get('trades', 0):5d} win={t.get('win_rate')} pf={t.get('profit_factor')} avg={t.get('avg_ret')} | "
