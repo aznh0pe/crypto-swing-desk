@@ -67,7 +67,7 @@
    "after": "Obsolete since 4 Dec 14:16 UTC: the owner's chat moved the three records into parts on the owner's instruction (journal 2026-12-04-migration; learning/desk_checkin.migration done true, go false). The chat could not turn this one-off run or its 05:45 UTC check (trig_0134sxqekGyfpJ67oYt9N2V2) off (the platform refused); both change nothing: the run holds without the go flag, and a run that finds every record in parts changes nothing. Do not set the go flag. Remove this entry after 5 Dec 06:00 UTC."
   }
  },
- "prompts_synced": "2026-12-04 16:47 to 19:24 UTC, in a reply to the owner: scan, learning (review), research, weekly (recalibration) and maintain set to ops/generated at this commit (the inbox section; the 9c481d9 changes). monthly.md follows in the same turn if time allows (see prompts_pending).",
+ "prompts_synced": "2026-12-04 16:47 to 19:31 UTC, in a reply to the owner: all six (scan, learning, research, weekly, maintain, monthly) set to ops/generated at this commit (the inbox section; the 9c481d9 changes).",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
@@ -75,7 +75,6 @@
  "scan_task_note": "2026-11-17: scan task recreated with email notifications on (push + email); the old task trig_01Ep68rdKc8UqGnPGLMPKNzU is disabled, kept for its run history.",
  "open_items": [],
  "plan": "docs/OPERATING_PLAN.md (project doc: Long-Term Operating Plan) and docs/ROADMAP.md",
- "prompts_pending": "monthly.md (inbox section only; the report runs on the 1st).",
  "engine_published": {
   "fingerprint": "33a5d01b2b66",
   "artifact_version": "1796396442-19dd",
