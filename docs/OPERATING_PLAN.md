@@ -19,7 +19,7 @@ Every run is fixed to UTC because the daily bar closes at 00:00 UTC. Pacific tim
 | 00:08 | 4:08 PM | 5:08 PM | Daily-close scan | Anything that only showed at the close; exit signals |
 | 00:15 | 4:15 PM | 5:15 PM | Review and research | Grades every alert, checks every run, tests new ideas, promotes what passes |
 | 00:32 | 4:32 PM | 5:32 PM | Desk check-in (this chat) | Reads the review, makes engine changes, works the roadmap |
-| 00:40 | 4:40 PM | 5:40 PM | Recalibration | Re-tunes and re-grades the whole book on the newest data: danger zones, payoff rule, calm-coin rule, the quiet-day number |
+| 00:40 | 4:40 PM | 5:40 PM | Recalibration | Re-tunes and re-grades the whole book on the newest data: danger zones, payoff rule, calm-coin rule, the quiet-day number and its check on the account; writes the night's figures as a journal document of their own |
 | 03:08, 13:08, 19:08 | 7:08 PM, 5:08 AM, 11:08 AM | 8:08 PM, 6:08 AM, 12:08 PM | Position checks | Fills, expired orders, stops and targets |
 | 09:40 | 1:40 AM | 2:40 AM | Research run | Hunt with a holdout, tuning near misses to A+, backlog, own designs; no review |
 | Sunday 12:20 | 4:20 AM | 5:20 AM | Weekly maintenance | Archives, database runway, lessons into principles |
@@ -40,6 +40,7 @@ The record grows every day. Three layers keep it usable without ever dropping an
 1. Real trades on the dashboard (monthly table, by strategy, capital over time).
 2. The paper record: every A+ alert graded against what the market did, taken or not.
 3. The monthly report, emailed on the 1st (`journal/<YYYY-MM>-month` and the project doc "Performance"): real trades, paper record, win odds promised against delivered, research output, the strategy book, and Bitcoin as the yardstick.
+4. The nightly figures (`journal/<date>-figures-<time>`, since 4 Dec 2026, written by the engine at each recalibration): the A+ record, the honest checks, the quiet-day bands and what the account gets at every quiet-day number, the account replay, the weekly pace, the top-up test, the zones and the coin list, as numbers. The backtest report itself is replaced every night (a weekly copy goes to the vault), so this is what lets any night be compared with any other.
 
 "Promised against delivered" is the number that says whether the grading can be trusted. If delivered falls well under promised for two months running, promotions stop until the cause is found.
 
@@ -113,6 +114,10 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 12. Nothing is deleted from any store unless its complete original is in the vault and confirmed saved; a summary is never the only copy. Study data, test results and rehearsal books are committed to `research_notes/` in the same sitting as the study. A limit found anywhere gets a roadmap item with a date before it can bind (roadmap item 22 lists the ones that remain).
 13. Win rate first, profits second, for A+ setups and grade-A top-ups alike. Top-ups are sent only if the nightly fair test (cells graded on the earlier years only, measured on the later ones, exactly what the scanner would send) finds a rule that wins 62%+ with a profit; the passing rule with the highest win rate is taken.
 14. Every check-in follows the checklist at the top of `docs/ROADMAP.md`: read the day, act on what did not work, lean on what worked, check the stores, record.
+15. A rule worked out from the book's own record is rehearsed on a book the size of the live one, or ships with a report that lets its first live night be judged (the quiet-day number: 4 on the rehearsal book, 13 on the live one, with its band records out of reach). A number at the top of the range it was searched in is a limit of the search, not a finding: measure above it before widening.
+16. A rule that holds setups back is judged on the account, not on setups alone: it stands only while the account replay wins more often with it than without it, in the training years and on unseen data alike, and not with less end capital in both. The nightly figures show the account at every setting, with the weekly pace each one costs.
+17. An idea is new only by the trades the book would let it send: overlap is counted inside its market conditions and on days the quiet-day rule lets through, unless it has a quiet-day record of its own by the calibration's own test. A record found by search counts once it holds on days the search never saw.
+18. "Can alert today" means the strategy's cell is A+, its zone is open or it is exempt, and its own market-wide conditions hold on the newest bar.
 
 ## 8. Where everything lives
 

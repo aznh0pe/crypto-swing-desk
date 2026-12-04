@@ -67,12 +67,20 @@
    "after": "one-off: it disables itself after firing; remove this entry once the journal <date>-migration says moved"
   }
  },
- "prompts_synced": "2026-12-03 20:56 UTC: all five task prompts set to ops/generated of main at 052434c: recalibration (20:47), research run (20:48), nightly review (20:50), weekly maintenance (20:52) and monthly report (20:55); the scan prompt is unchanged. New on 3 Dec (third pass): the quiet-day rule in the design guidance and in the recalibration journal, the account replay's win rate reported beside the setups' win rate, the hunt read novel leads first with at most one other engine process beside it, leads at 0.7+ overlap skipped; engine ce7bc67a2f44. Roadmap item 0 (a) is complete; the migration (b) is still open. 2026-12-03 23:05 UTC: weekly maintenance set again to ops/generated of main at c6b9176 (it deletes nothing unless the engine reports that the complete original of every document on the delete list is in the vault). The vault engine itself is published at the 4 Dec 01:25 UTC check.",
+ "prompts_synced": "2026-12-03 20:56 UTC: all five task prompts set to ops/generated of main at 052434c: recalibration (20:47), research run (20:48), nightly review (20:50), weekly maintenance (20:52) and monthly report (20:55); the scan prompt is unchanged. New on 3 Dec (third pass): the quiet-day rule in the design guidance and in the recalibration journal, the account replay's win rate reported beside the setups' win rate, the hunt read novel leads first with at most one other engine process beside it, leads at 0.7+ overlap skipped; engine ce7bc67a2f44. Roadmap item 0 (a) is complete; the migration (b) is still open. 2026-12-03 23:05 UTC: weekly maintenance set again to ops/generated of main at c6b9176 (it deletes nothing unless the engine reports that the complete original of every document on the delete list is in the vault). The vault engine was published on 4 Dec 01:29 UTC (41749127c678).",
  "feed": {
   "workflow": "crypto-data (self-renewing 10-minute loop)",
   "watchdog": "crypto-watchdog (every 15 minutes: restarts the loop if the data branch is over 90 minutes old or no run is alive)"
  },
  "scan_task_note": "2026-11-17: scan task recreated with email notifications on (push + email); the old task trig_01Ep68rdKc8UqGnPGLMPKNzU is disabled, kept for its run history.",
  "open_items": [],
- "plan": "docs/OPERATING_PLAN.md (project doc: Long-Term Operating Plan) and docs/ROADMAP.md"
+ "plan": "docs/OPERATING_PLAN.md (project doc: Long-Term Operating Plan) and docs/ROADMAP.md",
+ "prompts_pending": "2026-12-04 02:33 UTC: engine 59220144a3df published (the quiet-day number's account check, the nightly figures document, overlap on sendable trades, the cover's waiting list). ops/generated/weekly.md, research.md and learning.md were regenerated at main 9c481d9 and are NOT yet synced to the tasks: the live prompts still work as they are (the recalibration sends every write the engine lists, the figures document included; the research test's summary carries the new wording). Sync all three in the next turn that answers the owner (roadmap item 23).",
+ "engine_published": {
+  "fingerprint": "59220144a3df",
+  "artifact_version": "1796351617-cff6",
+  "at_utc": "2026-12-04T02:33:37Z",
+  "commit": "9c481d9",
+  "previous": "41749127c678 (1796347771-5b7a, 2026-12-04T01:29:31Z)"
+ }
 }
