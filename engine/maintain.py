@@ -254,6 +254,15 @@ def run(data_dir, state_dir, out_dir, today: str | None = None, usage: dict | No
     res["consolidate"] = {"due": len(waiting) >= CONSOLIDATE_AT or (now.day <= 7 and len(waiting) >= 5), "waiting": len(waiting), "through_now": through,
                           "through_next": max([int(i.get("n") or 0) for i in reg] or [0]), "lessons_file": str((out / "lessons_waiting.json").resolve()),
                           "principles_file": str((out / "principles_now.json").resolve())}
+    # A weekly copy of the strategy book and the backtest report as they stand (4 Dec 2026). Both are overwritten every
+    # night, so without it last week's grades, zones and results could not be read back; the journals keep only the
+    # headline figures. Complete and compressed, in the vault (about 40 KB a week).
+    from . import vault
+    strat = PF.load_collection(state_dir, "strategy")
+    snap = [("strategy", k, strat[k]["doc"]) for k in ("params", "backtest") if isinstance((strat.get(k) or {}).get("doc"), dict)]
+    snaps = vault.pack("book", str(now.date())[:7], str(now.date()).replace("-", ""), snap, C.now_iso()) if snap else []
+    docs += snaps
+    res["book_snapshot"] = {"vault_docs": [d[1] for d in snaps], "holds": [f"{c}/{i}" for c, i, _ in snap]}
     if docs:
         C.write_docs_coll(out, docs)
         writes = json.loads((out / "writes.json").read_text()) + writes
@@ -266,7 +275,7 @@ def run(data_dir, state_dir, out_dir, today: str | None = None, usage: dict | No
     # run has confirmed saved. "lossless" tells the run that this engine works that way; a run on an engine that does
     # not say so deletes nothing.
     res["lossless"] = True
-    res["vault"] = {"documents": len(arch.get("vault_docs", [])) + len(ja["vault_docs"]), "holds": res["deletes"]}
+    res["vault"] = {"documents": len(arch.get("vault_docs", [])) + len(ja["vault_docs"]) + len(snaps), "holds": res["deletes"] + len(snap)}
     (out / "maintain.json").write_text(json.dumps(res, indent=1))
     return res
 

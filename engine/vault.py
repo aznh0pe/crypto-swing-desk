@@ -32,9 +32,15 @@ def _encode(items: list) -> tuple[str, str, int]:
     return base64.b64encode(gzip.compress(raw, 9, mtime=0)).decode(), hashlib.sha256(raw).hexdigest(), len(raw)
 
 
-def unpack(doc: dict) -> list:
-    """[(collection, doc_id, data)] exactly as packed. Refuses a document whose content does not match its checksum."""
-    raw = gzip.decompress(base64.b64decode(doc["data"]))
+def unpack(doc: dict, others: dict | None = None) -> list:
+    """[(collection, doc_id, data)] exactly as packed. Refuses a document whose content does not match its checksum.
+    A record too large for one vault document continues in the documents named in "more" (others: {id: document})."""
+    text = doc["data"]
+    for m in doc.get("more") or []:
+        if m not in (others or {}):
+            raise ValueError(f"vault document {doc.get('id')} continues in {m}, which was not given")
+        text += others[m]["data"]
+    raw = gzip.decompress(base64.b64decode(text))
     if hashlib.sha256(raw).hexdigest() != doc.get("sha256"):
         raise ValueError(f"vault document {doc.get('id')} does not match its checksum")
     return [(i["collection"], i["id"], i["data"]) for i in json.loads(raw)]
@@ -53,21 +59,26 @@ def pack(kind: str, month: str, stamp: str, docs: list, made_at: str, max_kb: fl
             todo[:0] = [part[:len(part) // 2], part[len(part) // 2:]]
             continue
         chunks.append((part, data, sha, n))
-    out = []
+    out, size = [], int(max_kb * 1024)
     for k, (part, data, sha, n) in enumerate(chunks, 1):
         did = f"{kind}-{month}-{stamp}-{k:02d}"
+        pieces = [data[i:i + size] for i in range(0, len(data), size)] or [""]        # one record larger than a document: no record is ever too big to keep
         doc = {"id": did, "vault": True, "kind": kind, "month": month, "made_at": made_at, "encoding": ENCODING, "count": len(part),
-               "holds": [f"{i['collection']}/{i['id']}" for i in part], "raw_bytes": n, "sha256": sha, "data": data}
-        back = unpack(doc)
+               "holds": [f"{i['collection']}/{i['id']}" for i in part], "raw_bytes": n, "sha256": sha, "data": pieces[0]}
+        more = [(COLLECTION, f"{did}-more{j:02d}", {"id": f"{did}-more{j:02d}", "vault": True, "kind": kind, "month": month, "made_at": made_at, "continues": did, "piece": j, "data": piece})
+                for j, piece in enumerate(pieces[1:], 2)]
+        if more:
+            doc["more"] = [m[1] for m in more]
+        back = unpack(doc, {m[1]: m[2] for m in more})
         if [(c, i, json.dumps(d, sort_keys=True, default=str)) for c, i, d in back] != [(i["collection"], i["id"], json.dumps(i["data"], sort_keys=True, default=str)) for i in part]:
             raise ValueError(f"vault document {did} did not read back what was packed")
-        out.append((COLLECTION, did, doc))
+        out += more + [(COLLECTION, did, doc)]              # what a document continues in is written before it
     return out
 
 
 def held(vault_docs: list) -> set:
     """{"<collection>/<doc id>"} of everything these vault documents hold."""
-    return {h for _, _, d in vault_docs for h in d["holds"]}
+    return {h for _, _, d in vault_docs for h in d.get("holds") or []}
 
 
 def _load(state_dir) -> list:
@@ -85,9 +96,11 @@ def _load(state_dir) -> list:
 
 
 def read(state_dir, path: str):
-    for d in _load(state_dir):
+    docs = _load(state_dir)
+    by_id = {d.get("id"): d for d in docs}
+    for d in docs:
         if path in (d.get("holds") or []):
-            for c, i, data in unpack(d):
+            for c, i, data in unpack(d, by_id):
                 if f"{c}/{i}" == path:
                     return data
     return None
@@ -100,6 +113,6 @@ if __name__ == "__main__":
     ap.add_argument("--id", default=None)
     a = ap.parse_args()
     if a.cmd == "list":
-        print(json.dumps([{k: d.get(k) for k in ("id", "kind", "month", "made_at", "count", "raw_bytes", "holds")} for d in _load(a.state)], indent=1))
+        print(json.dumps([{k: d.get(k) for k in ("id", "kind", "month", "made_at", "count", "raw_bytes", "holds", "more")} for d in _load(a.state) if d.get("holds")], indent=1))
     else:
         print(json.dumps(read(a.state, a.id), indent=1))

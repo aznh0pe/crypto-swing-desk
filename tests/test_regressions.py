@@ -304,7 +304,14 @@ def main():
     (lt / "learning" / "capacity_log.json").write_text(json.dumps({"id": "capacity_log", "items": [{"date": "2026-12-01", "documents": 1000, "bytes": 5_000_000}]}))
     long10 = [{"date": str((pd.Timestamp("2015-01-05") + pd.Timedelta(weeks=k)).date()), "documents": 10 + k, "bytes": 1000 * k} for k in range(600)]
     assert len(MT.database({"learning": {"capacity_log": {"id": "capacity_log", "items": long10}}}, pd.Timestamp("2027-03-01"), 4000, 17_000_000, 25000, 100_000_000)[0]["items"]) == 601      # every week is kept
+    (lt / "strategy").mkdir(exist_ok=True)
+    book10 = {"params": {"id": "params", "strategies": {"S1": {"enabled": True, "note": "x" * 3000}}, "calibrated_at": "2027-02-28"}, "backtest": {"id": "backtest", "grading": {"aplus": {"trades": 10, "win_rate": 0.8}}}}
+    for k10, d10 in book10.items():
+        (lt / "strategy" / f"{k10}.json").write_text(json.dumps(d10))
     wk = MT.run(w / "data", lt, w / "wk", today="2027-03-01", usage={"docs": 4000, "bytes": 17_000_000, "max_docs": 25000, "max_bytes": 100_000_000})
+    # a weekly copy of the strategy book and the backtest report goes into the vault whole (both are overwritten nightly)
+    snap10 = json.loads((w / "wk" / "docs" / "vault" / "book-2027-03-20270301-01.json").read_text())
+    assert wk["book_snapshot"] == {"vault_docs": ["book-2027-03-20270301-01"], "holds": ["strategy/params", "strategy/backtest"]} and {i: d for _, i, d in VA.unpack(snap10)} == book10, wk["book_snapshot"]
     assert "monthly" not in wk and wk["journal_archive"] == {"archived": 2, "archive_docs": ["_archive-2026-11"], "vault_docs": ["journal-2026-11-20270301-01"]}, wk["journal_archive"]      # the recent day and the monthly report stay
     # the complete journals are in the vault (the archive entry is only the short form), confirmed before any delete
     vj = json.loads((w / "wk" / "docs" / "vault" / "journal-2026-11-20270301-01.json").read_text())
@@ -321,6 +328,16 @@ def main():
     many10 = [("journal", f"d{k}", {"id": f"d{k}", "numbers": rng10.integers(0, 1 << 60, 800).tolist()}) for k in range(60)]
     packed10 = VA.pack("journal", "2030-01", "20300201", many10, "2030-02-01T00:00:00Z", max_kb=60)
     assert len(packed10) > 1 and all(len(d["data"]) <= 60 * 1024 for _, _, d in packed10) and [x for _, _, d in packed10 for x in VA.unpack(d)] == many10
+    # one record larger than a vault document continues in further documents, written before the one that names them
+    big10 = [("strategy", "params", {"id": "params", "numbers": rng10.integers(0, 1 << 60, 20000).tolist()})]
+    pk10 = VA.pack("book", "2030-01", "20300201", big10, "2030-02-01T00:00:00Z", max_kb=60)
+    main10 = pk10[-1][2]
+    assert len(pk10) > 2 and all(len(d["data"]) <= 60 * 1024 for _, _, d in pk10) and main10["more"] == [i for _, i, _ in pk10[:-1]] and VA.held(pk10) == {"strategy/params"}
+    assert VA.unpack(main10, {i: d for _, i, d in pk10}) == big10
+    try:
+        VA.unpack(main10); raise SystemExit("a vault document must not be read without the documents it continues in")
+    except ValueError:
+        pass
     ja = json.loads((w / "wk" / "docs" / "journal" / "_archive-2026-11.json").read_text())
     assert ja["archive"] and len(ja["items"]) == 2 and ja["items"][0]["notes"] and "regime" not in ja["items"][0] and len(ja["items"][0]["insights"]) == 4 and len(ja["items"][0]["research"][0]["summary"]) == 200
     assert {d["doc_id"] for d in json.loads((w / "wk" / "deletes.json").read_text()) if d["collection"] == "journal"} == {"2026-11-20", "2026-11-20-calibration"}
