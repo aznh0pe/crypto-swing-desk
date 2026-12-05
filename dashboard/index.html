@@ -423,6 +423,14 @@ function fillCheckMap() { const m = {}; for (const sc of S.scans) for (const c o
 const windowOver = (a) => a.valid_until && Date.now() >= Date.parse(a.valid_until);
 const windowOpen = (a) => !a.valid_from || Date.now() >= Date.parse(a.valid_from);
 function entryLive(a) { return a.type === "entry" && (a.status === "new" || a.status === "placed") && !windowOver(a) && !(a.withdrawn && a.status === "new"); }
+// An optional additional trade: an A+ ticket sent with no free slot or cash, not placed by the owner (5 Dec 2026, the owner:
+// "collapse those as optional additional trades ... I still want to see them if I expand it"). Once placed it is the owner's order.
+function optionalTrade(a) { return !!a.also_qualified && a.status !== "placed"; }
+function setupTable(rows) {
+  return `<div class="tbl-wrap"><table><thead><tr><th>Coin</th><th>Strategy</th><th class="n">Win est.</th><th class="n">Buy limit</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Size</th><th>Time left to fill</th><th></th></tr></thead><tbody>
+      ${rows.map((a) => `<tr><td><span class="t">${esc(a.ticker)}</span>${tierTag(a)}${a.topup ? ` <span class="tag">top-up</span>` : ""}</td><td class="small">${esc(a.strategy_label)}</td><td class="n">${pct(a.win_pct, 0)}</td><td class="n">${fp(a.entry)}</td><td class="n">${fp(a.stop)}</td><td class="n">${fp(a.target)}</td><td class="n">${money(a.total_cost)}</td>
+        <td class="small">${windowOpen(a) ? span(Date.parse(a.valid_until) - Date.now()) + " left" : "opens " + dtPT(a.valid_from)}${a.status === "placed" ? " · " + pill("info", "placed") : ""}${a.also_qualified && a.status !== "placed" ? " · " + pill("neutral", "no free slot or cash") : ""}</td><td><button class="btn small" type="button" data-tab="alerts">Open</button></td></tr>`).join("")}</tbody></table></div>`;
+}
 function toResolve() { return S.alerts.filter((a) => a.type === "entry" && a.status === "placed" && windowOver(a)); }
 function exitAlerts() { const open = new Set(S.trades.filter((t) => t.status === "open").map((t) => t.id));
   return S.alerts.filter((a) => a.type === "exit" && a.status === "new" && open.has(a.trade_id)); }
@@ -494,7 +502,7 @@ function latestScan(withMarket) { return S.scans.find((x) => (withMarket ? x.mar
 
 // ---------------------------------------------------------------- shell
 function renderTabs() {
-  const n = S.alerts.filter((a) => entryLive(a) && a.status === "new").length + toResolve().length + exitAlerts().length;
+  const n = S.alerts.filter((a) => entryLive(a) && a.status === "new" && !optionalTrade(a)).length + toResolve().length + exitAlerts().length;
   $("#tabs").innerHTML = TABS.map(([k, l]) => `<button role="tab" type="button" id="tab-${k}" aria-selected="${S.tab === k}" data-tab="${k}">${l}${k === "alerts" && n ? `<span class="count">${n}</span>` : ""}</button>`).join("");
 }
 function renderChips() {
@@ -592,6 +600,7 @@ function viewOverview() {
   const month = todayPT().slice(0, 7), mtd = statsOf(all.filter((t) => fmtDay.format(new Date(t.exit_at)).slice(0, 7) === month));
   const ret = f.capital - f.initial - f.deposit - f.withdrawal;
   const live = S.alerts.filter(entryLive).sort((a, b) => (num(a.rank) ?? 99) - (num(b.rank) ?? 99));
+  const mine = live.filter((a) => !optionalTrade(a)), extra = live.filter(optionalTrade);
   let h = attention() + `<section class="section"><div class="section-head"><h2>Account</h2><span class="meta">Started with ${money(st.initial_balance)} · ${esc(st.exchange)} · fees ${esc(st.maker_fee_pct)}% maker / ${esc(st.taker_fee_pct)}% taker</span></div>
   <div class="grid g-kpi">
     ${kpi("Trading capital", money(f.capital), `Equity incl. open P&L ${money(f.equity)}`)}
@@ -603,9 +612,7 @@ function viewOverview() {
   </div></section>
   <section class="section"><div class="section-head"><h2>Market now</h2><span class="meta">The condition decides which strategies may trade</span></div>${marketPanel()}</section>
   <section class="section"><div class="section-head"><h2>A+ setups live</h2><span class="meta">${live.length ? "Full order tickets are on the Alerts tab" : ""}</span></div>
-    ${live.length ? `<div class="tbl-wrap"><table><thead><tr><th>Coin</th><th>Strategy</th><th class="n">Win est.</th><th class="n">Buy limit</th><th class="n">Stop</th><th class="n">Target</th><th class="n">Size</th><th>Time left to fill</th><th></th></tr></thead><tbody>
-      ${live.map((a) => `<tr><td><span class="t">${esc(a.ticker)}</span>${tierTag(a)}${a.topup ? ` <span class="tag">top-up</span>` : ""}</td><td class="small">${esc(a.strategy_label)}</td><td class="n">${pct(a.win_pct, 0)}</td><td class="n">${fp(a.entry)}</td><td class="n">${fp(a.stop)}</td><td class="n">${fp(a.target)}</td><td class="n">${money(a.total_cost)}</td>
-        <td class="small">${windowOpen(a) ? span(Date.parse(a.valid_until) - Date.now()) + " left" : "opens " + dtPT(a.valid_from)}${a.status === "placed" ? " · " + pill("info", "placed") : ""}${a.also_qualified && a.status !== "placed" ? " · " + pill("neutral", "no free slot or cash") : ""}</td><td><button class="btn small" type="button" data-tab="alerts">Open</button></td></tr>`).join("")}</tbody></table></div>`
+    ${live.length ? `${mine.length ? setupTable(mine) : `<div class="empty">Every open A+ setup is optional right now: the account's slots or cash were taken when they were sent.</div>`}${extra.length ? `<details class="panel optional"><summary>Optional additional trades (${extra.length}): A+, but no free slot or cash when sent</summary>${setupTable(extra)}<p class="small muted">Just as valid as the setups above. Take one only if you skip a higher-ranked setup or a slot frees up; once you press Order placed it moves up with your orders.</p></details>` : ""}`
       : `<div class="empty"><b>No A+ setup is live.</b> New setups land in the pre-close scan (${ptClock(23, 8)} PT) and right after the daily bar closes (${ptClock(0, 0)} PT). A day with none means nothing cleared the bar in this market condition; the radar below shows what is close.</div>`}</section>`;
   h += pacePanel() + positionsSection();
   h += `<section class="section"><div class="section-head"><h2>Performance</h2><span class="meta">Your real fills, after fees</span></div>
@@ -744,14 +751,14 @@ function positionsSection() {
 function viewAlerts() {
   const st = settings(), f = funds(), res = toResolve(), ex = exitAlerts();
   const live = S.alerts.filter(entryLive).sort((a, b) => (num(a.rank) ?? 99) - (num(b.rank) ?? 99));
-  const feat = live, held = live.filter((a) => a.also_qualified).length;
+  const feat = live.filter((a) => !optionalTrade(a)), extra = live.filter(optionalTrade);
   const sc = S.scans.find((x) => x.mode === "close");
   let h = res.length ? `<section class="section"><div class="section-head"><h2>Orders past their window</h2><span class="meta">Cancel what did not fill, record what did</span></div><div class="grid">${res.map(resolveCard).join("")}</div></section>` : "";
   h += `<section class="section"><div class="section-head"><h2>Action needed on open positions</h2><span class="meta">Sell, confirm a fill or raise a stop</span></div>
     ${ex.length ? `<div class="grid">${ex.map(exitCard).join("")}</div>` : `<div class="empty">No open position needs action right now. Every scan re-checks each position against its stop, target, exit signal and time limit.</div>`}</section>
-  <section class="section"><div class="section-head"><h2>New A+ opportunities</h2><span class="meta">${feat.length ? `${feat.length} served · ` : ""}${Math.max(0, st.max_open_positions - f.open.length)} of ${esc(st.max_open_positions)} slots free · ${money(f.cash)} cash</span></div>
-    ${held ? `<div class="banner info" style="margin-bottom:12px">All ${feat.length} A+ setups are shown, best first. The account can fund ${feat.length - held} of them right now; the ${held} with a dashed border ${held === 1 ? "is" : "are"} just as valid, so take ${held === 1 ? "it" : "one"} if you skip a higher-ranked setup or a position closes.</div>` : ""}
-    ${feat.length ? `<div class="grid g-tickets">${feat.map(ticket).join("")}</div>` : `<div class="empty"><b>No open A+ setups.</b> ${sc ? `The ${dtPT(sc.started_at)} daily-close scan found none that clear the bar in a ${esc((sc.market?.label || "").toLowerCase())}.` : ""} New setups land right after each daily close, ready to place as limit orders. If a day has none, the radar on the Overview shows what is closest.</div>`}
+  <section class="section"><div class="section-head"><h2>New A+ opportunities</h2><span class="meta">${feat.length ? `${feat.length} to place or placed · ` : ""}${extra.length ? `${extra.length} optional · ` : ""}${Math.max(0, st.max_open_positions - f.open.length)} of ${esc(st.max_open_positions)} slots free · ${money(f.cash)} cash</span></div>
+    ${feat.length ? `<div class="grid g-tickets">${feat.map(ticket).join("")}</div>` : extra.length ? `<div class="empty">Every open A+ setup is optional right now: the account's slots or cash were taken when they were sent. They are listed below.</div>` : `<div class="empty"><b>No open A+ setups.</b> ${sc ? `The ${dtPT(sc.started_at)} daily-close scan found none that clear the bar in a ${esc((sc.market?.label || "").toLowerCase())}.` : ""} New setups land right after each daily close, ready to place as limit orders. If a day has none, the radar on the Overview shows what is closest.</div>`}
+    ${extra.length ? `<details class="panel optional"><summary>Optional additional trades (${extra.length}): A+, but no free slot or cash when sent</summary><p class="small muted" style="margin:10px 0">Just as valid as the setups above, best first. Take one only if you skip a higher-ranked setup or a slot frees up; once you press Order placed it moves up with your orders.</p><div class="grid g-tickets">${extra.map(ticket).join("")}</div></details>` : ""}
     ${sc?.watchlist?.length ? `<details class="panel"><summary>Watchlist (${sc.watchlist.length}): grade A setups, not sent as alerts</summary><div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Coin</th><th>Strategy</th><th class="n">Win est.</th><th class="n">Entry</th><th class="n">Stop</th><th class="n">Target</th><th class="n">R:R</th></tr></thead><tbody>
       ${sc.watchlist.map((x) => `<tr><td><span class="t">${esc(x.ticker)}</span>${tierTag(x)}${x.zone_blocked ? ` <span class="tag">danger zone</span>` : ""}</td><td class="small">${esc(x.strategy_label)}</td><td class="n">${pct(x.win_pct, 0)}</td><td class="n">${fp(x.entry)}</td><td class="n">${fp(x.stop)}</td><td class="n">${fp(x.target)}</td><td class="n">${esc(x.rr)}</td></tr>`).join("")}</tbody></table></div><p class="small muted">Grade A means 58%+ in this market condition but short of the A+ bar. They are not sent as alerts: when tested as top-ups for slow weeks, setups at this grade lost money.</p></details>` : ""}
   </section>` + positionsSection();
