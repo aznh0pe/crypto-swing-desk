@@ -484,12 +484,18 @@ def apply_zones(g: pd.DataFrame, ind: dict, P: dict) -> tuple[pd.DataFrame, dict
                "rule": f"A zone is blocked when A+ setups there make no real edge (an average trade under +{100 * R['avg']:.1f}% that either loses money or wins under {100 * R['win']:.0f}%), in the training years and on unseen data alike, on {R['min_n']}+ trades over {R['min_days']}+ days. The record is read three ways (all trades, settled trades, and settled trades without their best tenth of signal days) and the strictest answer wins, so one bounce day cannot reopen a zone. A strategy still trades a blocked zone on a coin tier where its own record there clears the full A+ bar (40+ trades on 15+ days, both periods). Re-tested at every calibration."}
 
 
-BREADTH_BANDS = ((1, 4), (4, 6), (6, 9), (9, 13))      # coins with an A+ setup on the same signal day: [from, under)
-# Measured every night and never applied (4 Dec 2026): the bands above the search. On the live book the first number
-# came out at 13, the top of the search (on the smaller rehearsal book it was 4), and a number at the top of its range
-# is a limit of the search, not a finding. The report shows what the days above it look like, and what the account
-# gets at each number (BREADTH_SWEEP), before the search is ever widened.
-BREADTH_BEYOND = ((13, 17), (17, 21), (21, 31))
+# Coins with an A+ setup on the same signal day: [from, under). 5 Dec 2026: widened by one band, 13 to 16. The first
+# live figures (journal 2026-12-05-figures-0042) held 13 at the top of the search, and the account replay at 17 won more
+# often than at 13 in both periods with more money at the end in both (unseen data 71.6% against 70.9%, $9,897 against
+# $9,797; training years 79.4% against 77.9%, $10,463 against $8,640, worst drop 6.4% against 17.5%), the test set on
+# 4 Dec for widening. The search grows one band at a time and only on that evidence: the account at the next band's
+# number has to win more often than at the number in force in both periods, with no less money at the end in both
+# (on 5 Dec, 21 against 17 failed it: 77.6% against 79.4% in the training years).
+BREADTH_BANDS = ((1, 4), (4, 6), (6, 9), (9, 13), (13, 17))
+# Measured every night and never applied (4 Dec 2026): the bands above the search. A number at the top of its range is
+# a limit of the search, not a finding, so the report shows what the days above it look like and what the account gets
+# at each number (BREADTH_SWEEP) before the search is ever widened.
+BREADTH_BEYOND = ((17, 21), (21, 31))
 BREADTH_SWEEP = (0, 4, 6, 9, 13, 17, 21, 31)           # quiet-day numbers the account replay is shown at (0 = no rule)
 
 

@@ -367,8 +367,16 @@ def main():
     stq = w / "state_quiet"
     (stq / "strategy").mkdir(parents=True)
     (stq / "strategy" / "params.json").write_text(json.dumps({**S.load_params(None), "breadth": {"min_coins": 10 ** 6, "exempt": {}}}, default=str))
-    huq = HU.hunt(w / "data", stq, top=3, which="fast", log=lambda *_: None, holdout=hold_day)
-    seen_q = [c for lst in ("novel", "all_weather", "today", "current_condition", "near_misses") for c in huq[lst]]
+    # the synthetic prices move with the calendar day, and on some days (5 Dec 2026) the fast hunt finds no lead at all on
+    # them: the check needs leads to look at, so it takes the first of a few seeds whose prices give some
+    for sd in (7, 11, 19, 23, 31):
+        dq = w / "data" if sd == 7 else w / f"data_q{sd}"                   # make() seeds 7 by default: the data above
+        if sd != 7:
+            make(dq, seed=sd)
+        huq = HU.hunt(dq, stq, top=3, which="fast", log=lambda *_: None, holdout=hold_day)
+        seen_q = [c for lst in ("novel", "all_weather", "today", "current_condition", "near_misses") for c in huq[lst]]
+        if seen_q:
+            break
     assert seen_q and all(c["quiet_days"]["min_coins"] == 10 ** 6 and c["quiet_days"]["share"] == 1.0 for c in seen_q)          # every day is a quiet day under such a number
     for c in seen_q:
         if c["quiet_days"]["own_record"]:
@@ -1051,6 +1059,84 @@ def main():
     deep38 = RS38.fill_report(spec38, {"k": 6.0}, [], cells38, {}, ind38, P38, b38)               # a bid six ATR under the close: a standing order
     assert near38["signals"] > 50 and abs(near38["signals"] - deep38["signals"]) < 0.01 * near38["signals"] and near38["fill_rate"] >= RS38.MIN_FILL_RATE > deep38["fill_rate"], (near38, deep38)
     assert RS38.fill_report(spec38, {"k": 0.3}, [], {}, {}, ind38, P38, b38)["fill_rate"] is None  # no A+ cell: nothing it would send
+    # 39. an order an earlier scan sent for the same window holds its slot and its cash (5 Dec 2026). The daily-close scan
+    # of 5 Dec funded six new tickets on top of the six funded pre-close orders still resting (fourteen orders for eight
+    # slots), because funds() counts filled trades only; and it listed six A+ tickets sent with no free slot as orders
+    # that "should have filled". Only a ticket funded when sent, or marked placed, is the owner's order.
+    w39 = pathlib.Path(tempfile.mkdtemp())
+    make(w39 / "data")
+    wl39 = D.load_daily(w39 / "data")[0]
+    vf39 = wl39["close"].index[-1] + pd.Timedelta(days=1)
+    now39 = vf39 + pd.Timedelta(minutes=12)
+    st39 = w39 / "state"
+    for c_ in ("strategy", "alerts", "trades"):
+        (st39 / c_).mkdir(parents=True)
+    last39 = lambda tk: float(wl39["close"][tk].iloc[-1])
+    real_find39 = SC.find_entries
+    new39 = [f"C{i:02d}" for i in range(6)]
+    SC.find_entries = lambda ind, P, uni, cond, paused: ([entry(tk, 90 - i, price=0.6 * last39(tk)) for i, tk in enumerate(new39)], [])
+    iso39 = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def ticket39(tk, funded=True, status="new", until=None, limit=None):
+        return {"id": f"{vf39.strftime('%Y%m%d')}-{tk}-PRE", "type": "entry", "ticker": tk, "strategy": "PRE", "status": status, "funded": funded,
+                "also_qualified": not funded, "preclose": True, "entry": limit or 0.6 * last39(tk), "stop": 0.3 * last39(tk), "target": 3 * last39(tk),
+                "qty": 1.0, "total_cost": 100.0, "entry_kind": "limit_next", "valid_from": iso39(vf39), "valid_until": iso39(until or vf39 + pd.Timedelta(days=1))}
+    for tk in ("C20", "C21"):                                                      # two positions already open
+        (st39 / "trades" / f"t{tk}.json").write_text(json.dumps({"id": f"t{tk}", "ticker": tk, "status": "open", "entry_price": last39(tk), "qty": 1.0,
+                                                                  "stop": 0.5 * last39(tk), "target": 3 * last39(tk), "hold_max_days": 6, "dyn_exit": "none",
+                                                                  "entry_at": iso39(vf39 - pd.Timedelta(days=1)), "strategy": "PRE"}))
+    resting39 = [f"C{i:02d}" for i in range(10, 16)]
+    for tk in resting39:                                                           # six funded pre-close orders, still resting
+        (st39 / "alerts" / f"{tk}.json").write_text(json.dumps(ticket39(tk)))
+    (st39 / "alerts" / "old.json").write_text(json.dumps({**ticket39("C16", until=vf39), "id": "old"}))          # yesterday's window: holds nothing
+    (st39 / "alerts" / "C17.json").write_text(json.dumps(ticket39("C17", funded=False, limit=2.0 * last39("C17"))))  # extras that traded through
+    (st39 / "alerts" / "C18.json").write_text(json.dumps(ticket39("C18", funded=False, limit=2.0 * last39("C18"))))
+    try:
+        SC.run("close", w39 / "data", st39, w39 / "o1", now39)
+        j39 = json.loads((w39 / "o1" / "scan.json").read_text())
+        assert len(j39["entries"]) == 6 and not any(e["funded"] for e in j39["entries"]), [e["funded"] for e in j39["entries"]]
+        assert j39["scan"]["funds"]["held_orders"]["count"] == 6 and j39["scan"]["funds"]["held_orders"]["cost"] == 600.0
+        assert any("still rest in this window" in n_ for n_ in j39["scan"]["notes"])
+        dg39 = j39["scan"]["digest"]
+        assert j39["scan"]["counts"]["fills_likely"] == 0 and "likely filled" not in j39["scan"]["headline"]
+        your39 = dg39.split("YOUR OTHER ORDERS", 1)[1].split("\n\n", 1)[0] if "YOUR OTHER ORDERS" in dg39 else ""
+        assert "C17" not in your39 and "C18" not in your39 and "C10" in your39, your39
+        assert "EXTRA A+ TICKETS, NOT YOUR ORDERS: 2 tickets" in dg39 and "C17, C18" in dg39, dg39
+        # three of the resting orders skipped by the owner: their slots come back, in rank order
+        for tk in resting39[:3]:
+            (st39 / "alerts" / f"{tk}.json").write_text(json.dumps({**ticket39(tk), "status": "skipped"}))
+        # an extra the owner did place is the owner's order: its fill is reported
+        (st39 / "alerts" / "C17.json").write_text(json.dumps(ticket39("C17", funded=False, status="placed", limit=2.0 * last39("C17"))))
+        SC.run("close", w39 / "data", st39, w39 / "o2", now39)
+        j39 = json.loads((w39 / "o2" / "scan.json").read_text())
+        assert [e["ticker"] for e in j39["entries"] if e["funded"]] == new39[:2], [(e["ticker"], e["funded"]) for e in j39["entries"]]   # 8 - 2 open - 3 resting - C17 placed
+        assert j39["scan"]["funds"]["held_orders"]["count"] == 4 and j39["scan"]["counts"]["fills_likely"] == 1
+        assert "EXTRA A+ TICKETS, NOT YOUR ORDERS: 1 ticket" in j39["scan"]["digest"]
+    finally:
+        SC.find_entries = real_find39
+    # 40. the quiet-day search covers 13 to 16 coins too (5 Dec 2026): the account at 17 beat 13 in both periods with more
+    # money at the end in both, the test set on 4 Dec for widening the search one band at a time
+    import engine.calibrate as CAL40
+    assert CAL40.BREADTH_BANDS[-1] == (13, 17) and CAL40.BREADTH_BEYOND == ((17, 21), (21, 31)) and 17 in CAL40.BREADTH_SWEEP and 21 in CAL40.BREADTH_SWEEP
+    rng40 = np.random.default_rng(40)
+    rows40 = []
+    for k, d in enumerate(pd.bdate_range("2021-01-04", periods=600, freq="2B")):
+        n_, p_ = ((2, 0.45), (5, 0.45), (7, 0.45), (10, 0.45), (14, 0.45), (24, 0.85))[k % 6]   # every band to 16 coins loses; broad days win
+        rows40 += [{"signal_date": d, "ticker": f"C{i}", "strategy": "S40", "tier": "core", "grade": "A+", "filled": True, "reason": "target",
+                    "ret": (0.03 if rng40.random() < p_ else -0.06)} for i in range(n_)]
+    g40 = pd.DataFrame(rows40)
+    o40, i40 = CAL40.apply_breadth(g40, {"split": "2023-01-01", "grading": S.DEFAULT_PARAMS["grading"]})
+    assert i40["min_coins"] == 17 and i40["top_of_search"] and len(i40["bands"]) == 5 and all(b_["quiet"] for b_ in i40["bands"]), [b_["coins"] for b_ in i40["bands"]]
+    assert [r["coins"] for r in i40["beyond"]] == ["17 to 20", "21 to 30"]
+    nd40 = g40["signal_date"].map(CAL40.day_coins(g40))
+    assert (o40.loc[nd40 < 17, "grade"] == "A").all() and (o40.loc[nd40 >= 17, "grade"] == "A+").all()
+    sw40 = [{"min_coins": 0, "unseen": {"win_rate": 0.640, "end_capital": 5479}, "training": {"win_rate": 0.735, "end_capital": 8970}},
+            {"min_coins": 13, "unseen": {"win_rate": 0.709, "end_capital": 9797}, "training": {"win_rate": 0.779, "end_capital": 8640}},
+            {"min_coins": 17, "unseen": {"win_rate": 0.716, "end_capital": 9897}, "training": {"win_rate": 0.794, "end_capital": 10463}}]   # the live figures of 5 Dec
+    assert CAL40.account_check(sw40, 17) == {"from_bands": 17, "stands": 17, "passed": True}
+    sw40b = sw40[:2] + [{**sw40[2], "training": {"win_rate": 0.730, "end_capital": 10463}}]          # 17 no better than no rule in training
+    c40 = CAL40.account_check(sw40b, 17)
+    assert c40["passed"] is False and c40["stands"] == 13 and "13 is the highest" in c40["note"], c40
     print("regression tests passed")
 
 

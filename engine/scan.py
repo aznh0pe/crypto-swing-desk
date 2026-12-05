@@ -512,8 +512,10 @@ def check_order(a: dict, w, part, hourly, px: dict, now: pd.Timestamp, feed_at: 
     tk, lim = a.get("ticker"), float(a.get("entry") or 0)
     over = now >= vu
     placed = (a.get("status") or "new") == "placed"
+    # 5 Dec 2026: an A+ ticket sent with no free slot or cash ("also qualified") is not one of the owner's orders unless
+    # the owner marked it placed. The daily-close scan of 5 Dec listed six of them as orders that "should have filled".
     out = {"alert_id": a.get("id"), "ticker": tk, "limit": lim, "window_over": bool(over), "last": px.get(tk),
-           "status": a.get("status") or "new", "valid_until": iso(vu)}
+           "status": a.get("status") or "new", "valid_until": iso(vu), "yours": bool(placed or a.get("funded"))}
     if not over:
         ex = extremes_since(tk, vf, w, part, hourly)
         out.update({"low": ex["low"], "high": ex["high"]})
@@ -755,9 +757,23 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
             except Exception as e:
                 errors.append(f"radar: {e}"[:160])
             near["coins"] = [r for r in near["coins"] if r["ticker"] not in {e["ticker"] for e in found if e["grade"] == "A+"}]
-            slots = max(0, int(settings.get("max_open_positions", P["risk"].get("max_open_positions", 4))) - fund["open_count"])
+            # 5 Dec 2026: an order sent by an earlier scan for the same window holds its slot and its cash on Coinbase until
+            # it fills, expires or is skipped. funds() counts filled trades only, so the daily-close scan of 5 Dec funded six
+            # new tickets on top of the six funded pre-close orders still resting: fourteen orders for eight slots. A ticket
+            # holds its place while it is funded or marked placed, not withdrawn, not yet a trade, and its window runs past
+            # the start of the new tickets' window (yesterday's tickets, which end as these begin, hold nothing).
+            open_tk = {t.get("ticker") for t in state["trades"].values() if t.get("status") == "open"}
+            held = [a for a in state["alerts"].values() if a.get("type") == "entry" and a.get("status") in ("new", "placed") and not a.get("withdrawn")
+                    and (a.get("funded") or a.get("status") == "placed") and a.get("ticker") not in open_tk
+                    and (_naive(a.get("valid_until")) or pd.Timestamp(0)) > vf]
+            held_cost = round(sum(float(a.get("total_cost") or float(a.get("qty") or 0) * float(a.get("entry") or 0)) for a in held), 2)
+            fund["held_orders"] = {"count": len(held), "cost": held_cost, "tickers": sorted({str(a.get("ticker")) for a in held})}
+            if held:
+                notes.append(f"{len(held)} order{'s' if len(held) != 1 else ''} from an earlier scan still rest{'s' if len(held) == 1 else ''} in this window ("
+                             + ", ".join(fund["held_orders"]["tickers"]) + f", about ${held_cost:,.2f}): they hold their slots and cash, so new tickets are funded from what is left.")
+            slots = max(0, int(settings.get("max_open_positions", P["risk"].get("max_open_positions", 4))) - fund["open_count"] - len(held))
             min_order = float(P["risk"].get("min_order_usd", 25.0))
-            cash, rank, confirmed = fund["cash"], 0, []
+            cash, rank, confirmed = max(0.0, fund["cash"] - held_cost), 0, []
             target_now = min(min_week, vf.weekday() + 1)
             aplus = [e for e in found if e["grade"] == "A+" and e["ticker"] not in live_tickers]
             tu = P.get("topup") or {}
@@ -775,6 +791,11 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                 if e["grade"] == "A":
                     watch.append({k: e.get(k) for k in ("ticker", "strategy_label", "score", "win_pct", "entry", "stop", "target", "rr", "hold_max_days", "cell_n", "tier", "zone_blocked")})
             for e in aplus + topups:
+                aid = f"{vf.strftime('%Y%m%d')}-{e['ticker']}-{e['strategy']}"
+                if aid in state["alerts"] and (catch_up or state["alerts"][aid].get("preclose")):
+                    if state["alerts"][aid].get("preclose"):
+                        confirmed.append(e["ticker"])
+                    continue                      # already served by an earlier scan: its ticket and order check carry on as they are
                 rank += 1
                 is_top = e in topups
                 funded = slots > 0 and cash >= min_order
@@ -784,12 +805,6 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                     cash -= sz["total_cost"]
                     slots -= 1
                 vu = vf + pd.Timedelta(days=e["valid_days"])
-                aid = f"{vf.strftime('%Y%m%d')}-{e['ticker']}-{e['strategy']}"
-                if aid in state["alerts"] and (catch_up or state["alerts"][aid].get("preclose")):
-                    rank -= 1
-                    if state["alerts"][aid].get("preclose"):
-                        confirmed.append(e["ticker"])
-                    continue                      # already served by an earlier scan: its ticket and order check carry on as they are
                 order = (f"Buy {sz['qty']:g} {e['ticker']} at market now (about ${sz['total_cost']:,.2f})" if e["entry_kind"] == "open_next" else
                          f"Place now, before the daily close at 00:00 UTC: buy limit {sz['qty']:g} {e['ticker']} at {e['entry']:.6g} (about ${sz['total_cost']:,.2f}); it rests through the close, cancel if unfilled by {iso(vu)[:16].replace('T', ' ')} UTC" if mode == "preclose" else
                          f"Buy limit {sz['qty']:g} {e['ticker']} at {e['entry']:.6g} (about ${sz['total_cost']:,.2f}), post-only if offered and the price is above the limit; cancel if unfilled by {iso(vu)[:16].replace('T', ' ')} UTC")
@@ -840,7 +855,7 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
                                                            "two research runs a day hunt for them, strategies for every market condition first, then today's market.")}
     counts = {"aplus": len([e for e in entries if not e["topup"]]), "funded": len([e for e in entries if e["funded"]]), "also_qualified": len([e for e in entries if e["also_qualified"]]),
               "topups": len([e for e in entries if e["topup"]]), "watchlist": len(watch), "radar": len(near["coins"]) + near["more"], "exit_alerts": len(exit_alerts), "open_positions": len(positions),
-              "orders_checked": len(fill_checks), "fills_likely": len([f for f in fill_checks if f.get("filled")]),
+              "orders_checked": len([f for f in fill_checks if f.get("yours", True)]), "fills_likely": len([f for f in fill_checks if f.get("filled") and f.get("yours", True)]),
               "orders_to_cancel": len([f for f in fill_checks if f["status"] == "placed" and (f.get("action") in ("cancel", "check") and f.get("window_over") or f.get("withdraw"))])}
     active = [sid for sid, r in P["strategies"].items() if r.get("enabled") and sid not in paused and (not r.get("market_conditions") or mkt["condition"] in r["market_conditions"])]
     scan = {"id": scan_id, "mode": mode, "started_at": iso(now), "status": "ok" if not errors else "partial", "data": {**health, "prices_as_of": asof, "tradable": len(scanned)},
@@ -913,11 +928,16 @@ def digest(scan, entries, exit_alerts) -> str:
             L += ["", "ORDERS TO CANCEL OR CHECK ON COINBASE"]
             for f in todo:
                 L.append(f"- {f['ticker']} buy limit {f['limit']:.6g}: {f.get('withdraw') or f['text']}")
-        rest = [f for f in fl if f not in todo]
+        rest = [f for f in fl if f not in todo and f.get("yours", True)]
         if rest:
             L += ["", "YOUR OTHER ORDERS"]
             for f in rest:
                 L.append(f"- {f['ticker']}: {f.get('withdraw') or f['text']}")
+        extra = [f for f in fl if f not in todo and not f.get("yours", True)]
+        if extra:
+            thru = sorted({f["ticker"] for f in extra if f.get("filled")})
+            L += ["", f"EXTRA A+ TICKETS, NOT YOUR ORDERS: {len(extra)} ticket{'s' if len(extra) != 1 else ''} sent with no free slot or cash are still in their window. Nothing to do unless you placed one yourself"
+                  + (f"; these traded below their limit, so if you placed one of them it filled and should be recorded: {', '.join(thru)}." if thru else ".")]
     if scan["mode"] in ("close", "preclose"):
         u, pc, rd = scan["universe"], scan["pace"], scan["radar"]
         L += ["", f"{'NEW A+ SETUPS, PLACE BEFORE 00:00 UTC' if scan['mode'] == 'preclose' else 'NEW A+ SETUPS'} ({len(entries)}) from {u['scanned']} Coinbase coins scanned ({u['core']} core, {u['wide']} wider list)"]
