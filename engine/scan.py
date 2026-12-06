@@ -644,6 +644,11 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
     except Exception:
         feed_at = None
     live_tickers = {t.get("ticker") for t in state["trades"].values() if t.get("status") == "open"}
+    # 6 Dec 2026: the window the new tickets would start (the day after the newest bar, forming or closed). A ticket that
+    # ends as that window begins no longer stands in the way of a new ticket for the same coin unless the owner placed it
+    # (a placed order can still fill before the close). The pre-close scan of 5 Dec sent 2 setups instead of 31 because
+    # the coins' tickets of 4 Dec were still open until the close; the other 29 came an hour later, after the close.
+    vf_next = w["close"].index[-1] + pd.Timedelta(days=1)
     for a in state["alerts"].values():
         if a.get("type") != "entry" or a.get("status") not in ("new", "placed") or a.get("withdrawn"):
             continue
@@ -662,7 +667,8 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
             alert_updates[a["id"]] = {"expiry": exp, "checked_at": iso(now)}
             continue
         fill_checks.append(fc)
-        live_tickers.add(a.get("ticker"))
+        if a.get("status") == "placed" or (_naive(a.get("valid_until")) or vf_next) > vf_next:
+            live_tickers.add(a.get("ticker"))
         last = px.get(a.get("ticker"))
         alert_updates[a["id"]] = {"last": last, "to_entry_pct": None if not last else round(100 * (float(a["entry"]) / last - 1), 2), "checked_at": iso(now),
                                   **({"withdrawn": True, "withdrawn_reason": fc["withdraw"]} if fc.get("withdraw") else {})}

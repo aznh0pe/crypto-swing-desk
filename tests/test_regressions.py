@@ -1082,7 +1082,7 @@ def main():
                 "also_qualified": not funded, "preclose": True, "entry": limit or 0.6 * last39(tk), "stop": 0.3 * last39(tk), "target": 3 * last39(tk),
                 "qty": 1.0, "total_cost": 100.0, "entry_kind": "limit_next", "valid_from": iso39(vf39), "valid_until": iso39(until or vf39 + pd.Timedelta(days=1))}
     for tk in ("C20", "C21"):                                                      # two positions already open
-        (st39 / "trades" / f"t{tk}.json").write_text(json.dumps({"id": f"t{tk}", "ticker": tk, "status": "open", "entry_price": last39(tk), "qty": 1.0,
+        (st39 / "trades" / f"t{tk}.json").write_text(json.dumps({"id": f"t{tk}", "ticker": tk, "status": "open", "entry_price": last39(tk), "qty": 100.0 / last39(tk),   # $100 each, whatever the day's prices
                                                                   "stop": 0.5 * last39(tk), "target": 3 * last39(tk), "hold_max_days": 6, "dyn_exit": "none",
                                                                   "entry_at": iso39(vf39 - pd.Timedelta(days=1)), "strategy": "PRE"}))
     resting39 = [f"C{i:02d}" for i in range(10, 16)]
@@ -1137,6 +1137,38 @@ def main():
     sw40b = sw40[:2] + [{**sw40[2], "training": {"win_rate": 0.730, "end_capital": 10463}}]          # 17 no better than no rule in training
     c40 = CAL40.account_check(sw40b, 17)
     assert c40["passed"] is False and c40["stands"] == 13 and "13 is the highest" in c40["note"], c40
+    # 41. a ticket that ends as the new window begins does not block the coin's next pre-close ticket, unless the owner
+    # placed it (6 Dec 2026): the pre-close scan of 5 Dec sent 2 setups instead of 31, because the coins' 4 Dec tickets
+    # were still open until the close; the other 29 came after the close.
+    w41 = pathlib.Path(tempfile.mkdtemp())
+    make(w41 / "data")
+    now41 = pd.Timestamp.now().normalize() + pd.Timedelta(hours=23, minutes=8)
+    mj41 = json.loads((w41 / "data" / "meta.json").read_text())
+    mj41["generated_utc"] = (now41 - pd.Timedelta(minutes=6)).tz_localize("UTC").isoformat()
+    (w41 / "data" / "meta.json").write_text(json.dumps(mj41))
+    wf41 = D.load_daily(w41 / "data", drop_partial=False)[0]
+    vf41 = wf41["close"].index[-1] + pd.Timedelta(days=1)
+    st41 = w41 / "state"
+    for c_ in ("strategy", "alerts"):
+        (st41 / c_).mkdir(parents=True)
+    l41 = lambda tk: float(wf41["close"][tk].iloc[-1])
+    i41 = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+    def old41(tk, status="new", funded=True, until=vf41):
+        return {"id": f"old-{tk}", "type": "entry", "ticker": tk, "strategy": "OLD", "status": status, "funded": funded, "also_qualified": not funded,
+                "entry": 0.5 * l41(tk), "stop": 0.25 * l41(tk), "target": 3 * l41(tk), "qty": 1.0, "total_cost": 50.0, "entry_kind": "limit_next",
+                "valid_from": i41(vf41 - pd.Timedelta(days=1)), "valid_until": i41(until)}
+    for a_ in (old41("C00"), old41("C01", status="placed"), old41("C02", funded=False), old41("C03", until=vf41 + pd.Timedelta(days=1))):
+        (st41 / "alerts" / f"{a_['id']}.json").write_text(json.dumps(a_))
+    real_find41 = SC.find_entries
+    SC.find_entries = lambda ind, P, uni, cond, paused: ([entry(f"C0{i}", 90 - i, price=0.6 * l41(f"C0{i}")) for i in range(5)], [])
+    try:
+        SC.run("check", w41 / "data", st41, w41 / "o", now41)                    # the 23:00 UTC check run is the pre-close scan
+        j41 = json.loads((w41 / "o" / "scan.json").read_text())
+        assert j41["scan"]["mode"] == "preclose", j41["scan"]["mode"]
+        assert sorted(e["ticker"] for e in j41["entries"]) == ["C00", "C02", "C04"], [e["ticker"] for e in j41["entries"]]
+        assert j41["scan"]["funds"]["held_orders"]["count"] == 1                 # C03 still rests into the new window; C00 and C01 end at the close
+    finally:
+        SC.find_entries = real_find41
     print("regression tests passed")
 
 
