@@ -1091,6 +1091,8 @@ def main():
     (st39 / "alerts" / "old.json").write_text(json.dumps({**ticket39("C16", until=vf39), "id": "old"}))          # yesterday's window: holds nothing
     (st39 / "alerts" / "C17.json").write_text(json.dumps(ticket39("C17", funded=False, limit=2.0 * last39("C17"))))  # extras that traded through
     (st39 / "alerts" / "C18.json").write_text(json.dumps(ticket39("C18", funded=False, limit=2.0 * last39("C18"))))
+    (st39 / "alerts" / "C19.json").write_text(json.dumps({**ticket39("C19", funded=False, limit=2.0 * last39("C19"), until=vf39),   # an extra whose window
+                                                          "id": "C19-old", "valid_from": iso39(vf39 - pd.Timedelta(days=1))}))       # ended at the close: not counted (7 Dec)
     try:
         SC.run("close", w39 / "data", st39, w39 / "o1", now39)
         j39 = json.loads((w39 / "o1" / "scan.json").read_text())
@@ -1142,7 +1144,7 @@ def main():
     # were still open until the close; the other 29 came after the close.
     w41 = pathlib.Path(tempfile.mkdtemp())
     make(w41 / "data")
-    now41 = pd.Timestamp.now().normalize() + pd.Timedelta(hours=23, minutes=8)
+    now41 = pd.Timestamp.now(tz="UTC").tz_localize(None).normalize() + pd.Timedelta(hours=23, minutes=8)   # UTC: this machine runs on Pacific time
     mj41 = json.loads((w41 / "data" / "meta.json").read_text())
     mj41["generated_utc"] = (now41 - pd.Timedelta(minutes=6)).tz_localize("UTC").isoformat()
     (w41 / "data" / "meta.json").write_text(json.dumps(mj41))
@@ -1169,6 +1171,24 @@ def main():
         assert j41["scan"]["funds"]["held_orders"]["count"] == 1                 # C03 still rests into the new window; C00 and C01 end at the close
     finally:
         SC.find_entries = real_find41
+    # 42. part documents are sent from files whose names hold only letters, digits, '.', '_' and '-' (7 Dec 2026: the
+    # platform refused the night's recalibration write as coming from files with "an unusually spelled path"; the part
+    # files were named after their ids, which carry '~'). The ids in writes.json are unchanged.
+    import re
+    import engine.book as BK42
+    s42 = pathlib.Path(tempfile.mkdtemp())
+    big42 = {"strategies": {f"R_{i:04d}": {"label": "x" * 400, "grid": list(range(60))} for i in range(400)}, "grading": {"a": 1}}
+    w42 = BK42.write_docs(s42 / "o", [("strategy", "params", big42)])
+    assert len(w42) > 1 and any("~" in x["doc_id"] for x in w42) and w42[-1]["doc_id"] == "params"
+    assert all(re.fullmatch(r"[A-Za-z0-9._-]+\.json", pathlib.Path(x["file_path"]).name) for x in w42), [pathlib.Path(x["file_path"]).name for x in w42]
+    assert len({x["file_path"] for x in w42}) == len(w42)                                   # one file per document
+    db42 = s42 / "db"
+    for x in w42:                                                                            # sent as the task sends them: by doc_id, from file_path
+        (db42 / x["collection"]).mkdir(parents=True, exist_ok=True)
+        shutil.copy(x["file_path"], db42 / x["collection"] / f"{x['doc_id']}.json")
+    BK42.STORED_IN_PARTS.clear()
+    assert json.dumps(PF.load_state(db42)["params"]) == json.dumps(big42)
+    BK42.STORED_IN_PARTS.clear()
     print("regression tests passed")
 
 

@@ -939,7 +939,9 @@ def digest(scan, entries, exit_alerts) -> str:
             L += ["", "YOUR OTHER ORDERS"]
             for f in rest:
                 L.append(f"- {f['ticker']}: {f.get('withdraw') or f['text']}")
-        extra = [f for f in fl if f not in todo and not f.get("yours", True)]
+        # 7 Dec 2026: only extras still in their window; an expired extra was never the owner's order and needs nothing
+        # (the 6 Dec pre-close digest counted 135, most of them 4 Dec tickets whose window had ended the day before)
+        extra = [f for f in fl if f not in todo and not f.get("yours", True) and not f.get("window_over")]
         if extra:
             thru = sorted({f["ticker"] for f in extra if f.get("filled")})
             L += ["", f"EXTRA A+ TICKETS, NOT YOUR ORDERS: {len(extra)} ticket{'s' if len(extra) != 1 else ''} sent with no free slot or cash are still in their window. Nothing to do unless you placed one yourself"

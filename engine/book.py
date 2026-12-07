@@ -205,6 +205,15 @@ def in_parts(coll: str, did: str, doc) -> bool:
     return f"{coll}/{did}" in STORED_IN_PARTS or kb(doc) > SPLIT_AT_KB
 
 
+def file_name(did: str) -> str:
+    """The name of the file a document is sent from: letters, digits, '.', '_' and '-' only (7 Dec 2026). The platform
+    refused the 7 Dec 00:40 UTC recalibration's whole write of 19 documents as coming from files with "an unusually
+    spelled path"; the 16 part files were named after their ids, which carry '~'. The document id in writes.json is
+    unchanged; only the file on disk is named this way ('~' becomes '.')."""
+    import re
+    return re.sub(r"[^A-Za-z0-9._-]", "_", str(did).replace("~", "."))
+
+
 def write_docs(out, docs: list, clean=None) -> list:
     """docs = [(collection, doc_id, data)]. Writes the list of database writes as out/writes.json.
 
@@ -224,7 +233,7 @@ def write_docs(out, docs: list, clean=None) -> list:
             continue
         packed = pack(coll, did, doc)
         for c2, d2, x in packed:
-            g = out / "db" / c2 / f"{d2}.json"
+            g = out / "db" / c2 / f"{file_name(d2)}.json"
             g.parent.mkdir(parents=True, exist_ok=True)
             g.write_text(json.dumps(x, separators=(",", ":"), default=str))
             writes.append({"op": "set", "collection": c2, "doc_id": d2, "file_path": str(g.resolve())})
