@@ -739,8 +739,13 @@ def account_verdict(base: dict, trial: dict, tol: float = ACCOUNT_WIN_TOL) -> tu
     lost = [lbl for k, lbl in per if wt[k] < wb[k] - tol]
     if lost:
         return False, f"the account replay wins less often with it on {' and '.join(lost)} ({fig})"
-    if all(wt[k] >= wb[k] + tol for k, _ in per) or all(ct[k] >= cb[k] for k, _ in per):
+    # 8 Dec 2026: no less end capital in both periods earns a place only with more in at least one of them (0.1% or
+    # more). A tie is not a reason: R_OWN1207B_BTC_SLIDE_NO_RELIEF was promoted on 7 Dec with the replay identical with
+    # and without it, because the zone blocked all but one new coin-day of its record.
+    if all(wt[k] >= wb[k] + tol for k, _ in per) or (all(ct[k] >= cb[k] for k, _ in per) and any(ct[k] >= cb[k] * 1.001 for k, _ in per)):
         return True, f"the account replay is no worse with it ({fig})"
+    if all(abs(ct[k] - cb[k]) < 0.001 * max(cb[k], 1.0) and abs(wt[k] - wb[k]) < tol for k, _ in per):
+        return False, f"the account replay is the same with and without it: it adds no trade the account would take ({fig})"
     return False, f"the account replay is no better with it in either period ({fig})"
 
 

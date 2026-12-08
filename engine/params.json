@@ -759,7 +759,9 @@
   }
  },
  "retired": {
-  "R_DEEP_FLUSH": "Superseded by Flush With The Market: a coin flushing alone in a selloff won 25-67% in testing, the same flush with at least a third of the market flushing won about 90%."
+  "R_DEEP_FLUSH": "Superseded by Flush With The Market: a coin flushing alone in a selloff won 25-67% in testing, the same flush with at least a third of the market flushing won about 90%.",
+  "R_OWN1208_EIGHT_CLOSE_SLIDE_DANGER_ZONE": "Retired 8 Dec 2026 by the desk: promoted 7 Dec on an unseen record that is not a fresh test. The eight-close length was first read with both periods in view (lesson 166); the same idea with seven closes, picked on the training years alone (95% of 102), won 71% of 166 on unseen data and was held back by the account check. A one-step change in the length moves the unseen win rate from 71% to 91%, and its slide-zone exemption of 8 Dec rests on the same record. A form of it can be proposed again under a new id once it is tested on prices after 7 Dec 2026 that no design choice has seen.",
+  "R_OWN1207B_BTC_SLIDE_NO_RELIEF": "Retired 8 Dec 2026 by the desk: promoted 7 Dec on a tie. The account replay was identical with and without it (training 79.37% and $10,463, unseen 71.78% and $10,611): of its record only 37 trades would have been sent, all on 21 and 22 May 2021, and one coin-day is new; the danger zone blocks the rest and it has no record of its own there. Since 8 Dec a tie holds a candidate back (research.account_verdict)."
  },
  "grade_table": {
   "DIP_UPTREND": {

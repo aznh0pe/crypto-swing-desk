@@ -459,6 +459,8 @@ def main():
     hq2 = {"low": pd.DataFrame({"X": lo2}, index=hx), "high": hq["high"]}
     fc = SC.check_order(al, wd, None, hq2, {"X": 10.5}, T("2026-03-04 13:20"), feed_at=T("2026-03-04 13:11"))
     assert fc["action"] == "check" and fc["filled"] is False and "CANCEL THIS ORDER NOW" in fc["text"] and "late" in fc["text"], fc
+    fc = SC.check_order({**al, "status": "new"}, wd, None, hq2, {"X": 10.5}, T("2026-03-04 13:20"), feed_at=T("2026-03-04 13:11"))   # 8 Dec 2026:
+    assert fc["action"] == "check" and fc["text"].startswith("Only if you placed this order") and "CANCEL THIS ORDER NOW" not in fc["text"], fc   # never marked placed
     lo3 = lo.copy(); lo3[30] = 9.9                                             # traded under the limit inside the window
     fc = SC.check_order(al, wd, None, {"low": pd.DataFrame({"X": lo3}, index=hx), "high": hq["high"]}, {"X": 10.5}, late, feed_at=late)
     assert fc["action"] == "record_fill" and fc["filled"] is True, fc
@@ -1189,6 +1191,24 @@ def main():
     BK42.STORED_IN_PARTS.clear()
     assert json.dumps(PF.load_state(db42)["params"]) == json.dumps(big42)
     BK42.STORED_IN_PARTS.clear()
+    # 43. a tie in the account replay does not earn a place, and the two promotions of 7 Dec are retired with the engine
+    # (8 Dec 2026): R_OWN1207B_BTC_SLIDE_NO_RELIEF joined on an identical replay; R_OWN1208_EIGHT_CLOSE_SLIDE_DANGER_ZONE on an
+    # unseen record read before its length was chosen
+    import engine.research as RS43
+    rp43 = lambda w1, c1, w2, c2: {"training_only": {"win_rate": w1, "end_capital": c1}, "unseen_only": {"win_rate": w2, "end_capital": c2}}
+    b43 = rp43(0.7937, 10463, 0.7178, 10611)
+    ok43, why43 = RS43.account_verdict(b43, rp43(0.7937, 10463, 0.7178, 10611))
+    assert ok43 is False and "same with and without it" in why43, why43
+    assert RS43.account_verdict(b43, rp43(0.7937, 10463, 0.7178, 10640))[0] is True                 # more money in one period, no less in the other
+    assert RS43.account_verdict(b43, rp43(0.7937, 10463, 0.7178, 10612))[0] is False                # $1 is not more money
+    assert RS43.account_verdict(b43, rp43(0.7955, 11413, 0.7190, 11035))[0] is True                 # 7 Dec's eight-close design passed on money
+    shipped43 = json.loads((ROOT / "engine" / "params.json").read_text())["retired"]
+    assert {"R_OWN1208_EIGHT_CLOSE_SLIDE_DANGER_ZONE", "R_OWN1207B_BTC_SLIDE_NO_RELIEF"} <= set(shipped43)
+    from engine import strategies as S43
+    P43 = S43.load_params({"custom": {"R_OWN1207B_BTC_SLIDE_NO_RELIEF": {"spec": {"id": "R_OWN1207B_BTC_SLIDE_NO_RELIEF"}}},   # the live book of 8 Dec:
+                           "strategies": {"R_OWN1207B_BTC_SLIDE_NO_RELIEF": {"enabled": True}}})                                 # no retired list of its own
+    assert "R_OWN1207B_BTC_SLIDE_NO_RELIEF" in P43["retired"] and "R_OWN1207B_BTC_SLIDE_NO_RELIEF" not in S43.all_specs(P43)          # stops at the next scan
+    assert S43.build("R_OWN1207B_BTC_SLIDE_NO_RELIEF", {}, P43) is None
     print("regression tests passed")
 
 

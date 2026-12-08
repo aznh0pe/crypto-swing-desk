@@ -552,7 +552,11 @@ def check_order(a: dict, w, part, hourly, px: dict, now: pd.Timestamp, feed_at: 
                     "text": f"The order's window ended {ended}. The low so far recorded for it is {wl['win']:.6g}, above your limit {lim:.6g}, but the price feed has not yet covered the window's last minutes. Open Coinbase now: if the order still shows as open it did not fill, so cancel it. The next scan confirms the low."})
     elif wl["after"] is not None and wl["after"] <= lim:
         out.update({"filled": False, "action": "check",
-                    "text": f"CANCEL THIS ORDER NOW AND CHECK IT: inside its window (ended {ended}) the low was {wl['win']:.6g}, never down to your limit {lim:.6g}, so it did not fill in time. After the window price fell to {wl['after']:.6g}{_when(wl['after_at'])}, at or below your limit. If the order was still resting on Coinbase it may have filled late: if it did, record the fill and the desk manages it with the same stop and target; if not, cancel it."})
+                    # 8 Dec 2026: an order not marked placed gets the 'if you placed it' wording, as the other expired branches do
+                    # (the 7 Dec position check told the owner CANCEL THIS ORDER NOW about a LIGHTER ticket never marked placed)
+                    "text": ("CANCEL THIS ORDER NOW AND CHECK IT: " if placed else "Only if you placed this order: ")
+                            + f"inside its window (ended {ended}) the low was {wl['win']:.6g}, never down to your limit {lim:.6g}, so it did not fill in time. After the window price fell to {wl['after']:.6g}{_when(wl['after_at'])}, at or below your limit. If the order was still resting on Coinbase it may have filled late: if it did, record the fill and the desk manages it with the same stop and target; if not, cancel it."
+                            + ("" if placed else " If you never placed it, nothing to do.")})
     else:
         out.update({"filled": False, "action": "cancel", "confirmed": True,
                     "text": (f"CANCEL THIS ORDER: confirmed unfilled. " if placed else "Expired unfilled. ")

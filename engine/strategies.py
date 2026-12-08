@@ -52,7 +52,13 @@ def params_with_defaults(p: dict | None) -> dict:
 def load_params(state_params: dict | None = None) -> dict:
     """Live parameters: the dashboard's strategy/params document if given, else the copy shipped with the engine."""
     if state_params and state_params.get("strategies"):
-        return params_with_defaults(state_params)
+        P = params_with_defaults(state_params)
+        # 8 Dec 2026: a strategy retired with the engine stops at the next scan, not at the next recalibration
+        f = HERE / "params.json"
+        shipped = (json.loads(f.read_text()).get("retired") or {}) if f.exists() else {}
+        if shipped:
+            P["retired"] = {**shipped, **(P.get("retired") or {})}
+        return P
     f = HERE / "params.json"
     return params_with_defaults(json.loads(f.read_text()) if f.exists() else None)
 
