@@ -1199,8 +1199,11 @@ def main():
     b43 = rp43(0.7937, 10463, 0.7178, 10611)
     ok43, why43 = RS43.account_verdict(b43, rp43(0.7937, 10463, 0.7178, 10611))
     assert ok43 is False and "same with and without it" in why43, why43
-    assert RS43.account_verdict(b43, rp43(0.7937, 10463, 0.7178, 10640))[0] is True                 # more money in one period, no less in the other
+    assert RS43.account_verdict(b43, rp43(0.7937, 10463, 0.7178, 10720))[0] is True                 # 1%+ more money in one period, no less in the other (9 Dec: was 0.1%)
     assert RS43.account_verdict(b43, rp43(0.7937, 10463, 0.7178, 10612))[0] is False                # $1 is not more money
+    ok43b, why43b = RS43.account_verdict(rp43(0.8091, 10808, 0.7188, 11240), rp43(0.8091, 10808, 0.7188, 11268))   # 9 Dec: R_OWN1208B_FEAR_PERSISTS_WASHED_CORE's
+    assert ok43b is False and "barely better" in why43b, why43b                                       # +0.25% on unseen data alone is a near-tie
+    assert RS43.account_verdict(rp43(0.8081, 10517, 0.7181, 10982), rp43(0.8091, 10808, 0.7188, 11240))[0] is True   # the 8 Dec tuned weekend dip still passes
     assert RS43.account_verdict(b43, rp43(0.7955, 11413, 0.7190, 11035))[0] is True                 # 7 Dec's eight-close design passed on money
     shipped43 = json.loads((ROOT / "engine" / "params.json").read_text())["retired"]
     assert {"R_OWN1208_EIGHT_CLOSE_SLIDE_DANGER_ZONE", "R_OWN1207B_BTC_SLIDE_NO_RELIEF"} <= set(shipped43)

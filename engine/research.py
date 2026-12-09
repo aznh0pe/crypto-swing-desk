@@ -699,6 +699,7 @@ def strip_bars(spec: dict, zone_bars: list | None) -> dict:
 
 MIN_FILL_RATE = 0.20       # a candidate's A+ bids must fill at least this often (4 Dec 2026; the live book's lowest is about 30%)
 ACCOUNT_WIN_TOL = 0.0025   # the account check forgives a win-rate change this small (about two trades in 800)
+ACCOUNT_GAIN_MIN = 0.01    # passing on money needs this much more end capital in at least one period (9 Dec 2026; 0.1% on 8 Dec)
 
 
 def fill_report(spec: dict, params: dict, market_conditions: list, cells: dict, cells_w: dict, ind: dict, P: dict, b: dict) -> dict:
@@ -739,13 +740,18 @@ def account_verdict(base: dict, trial: dict, tol: float = ACCOUNT_WIN_TOL) -> tu
     lost = [lbl for k, lbl in per if wt[k] < wb[k] - tol]
     if lost:
         return False, f"the account replay wins less often with it on {' and '.join(lost)} ({fig})"
-    # 8 Dec 2026: no less end capital in both periods earns a place only with more in at least one of them (0.1% or
-    # more). A tie is not a reason: R_OWN1207B_BTC_SLIDE_NO_RELIEF was promoted on 7 Dec with the replay identical with
-    # and without it, because the zone blocked all but one new coin-day of its record.
-    if all(wt[k] >= wb[k] + tol for k, _ in per) or (all(ct[k] >= cb[k] for k, _ in per) and any(ct[k] >= cb[k] * 1.001 for k, _ in per)):
+    # 8 Dec 2026: no less end capital in both periods earns a place only with more in at least one of them. A tie is
+    # not a reason: R_OWN1207B_BTC_SLIDE_NO_RELIEF was promoted on 7 Dec with the replay identical with and without it,
+    # because the zone blocked all but one new coin-day of its record. 9 Dec 2026: "more" is ACCOUNT_GAIN_MIN (1%), not
+    # 0.1%: R_OWN1208B_FEAR_PERSISTS_WASHED_CORE passed on 8 Dec with the training years identical to the dollar and
+    # $28 (+0.25%) more on unseen data at the same win rate, less than one trade's worth: a near-tie adds only size and noise.
+    if all(wt[k] >= wb[k] + tol for k, _ in per) or (all(ct[k] >= cb[k] for k, _ in per) and any(ct[k] >= cb[k] * (1 + ACCOUNT_GAIN_MIN) for k, _ in per)):
         return True, f"the account replay is no worse with it ({fig})"
     if all(abs(ct[k] - cb[k]) < 0.001 * max(cb[k], 1.0) and abs(wt[k] - wb[k]) < tol for k, _ in per):
         return False, f"the account replay is the same with and without it: it adds no trade the account would take ({fig})"
+    if all(ct[k] >= cb[k] for k, _ in per):
+        return False, (f"the account replay is barely better with it: under {100 * ACCOUNT_GAIN_MIN:.0f}% more end capital in either period and no higher win rate in both, "
+                       f"less than a trade's worth ({fig})")
     return False, f"the account replay is no better with it in either period ({fig})"
 
 
