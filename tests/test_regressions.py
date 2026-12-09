@@ -1271,6 +1271,18 @@ def main():
         CA45.bt.portfolio = real_port45
     src45 = (ROOT / "engine" / "calibrate.py").read_text()
     assert 'grading["zone_what_if"] = zone_what_if(g0, ind, P, zones, table, table_w, breadth)' in src45 and "as_served_matches" in src45
+
+    # 46. no task may ever retype a database document (9 Dec 2026): the platform has begun replacing Artifact and
+    # ArtifactData with tools that pass every document through the conversation (a db_list of the strategy book came
+    # back as about 1 MB of inline text, saved nowhere). Every task prompt opens with the safe-mode guard, and the old
+    # fallback ("what db_list / db_query / db_get return you save yourself as ...") is gone for good.
+    gen46 = ROOT / "ops" / "generated"
+    for name46 in ("scan.md", "learning.md", "weekly.md", "research.md", "maintain.md", "monthly.md"):
+        t46 = (gen46 / name46).read_text()
+        assert "SAFE MODE" in t46 and "never copy text out of a tool result" in t46, name46
+        assert "save yourself as" not in t46 and "takes the document's JSON inline" not in t46, name46
+        assert t46.index("SAFE MODE") < t46.index("1. Setup"), name46                 # the guard comes before any step
+        assert "-safemode" in t46 and "PushNotification" in t46, name46
     print("regression tests passed")
 
 
