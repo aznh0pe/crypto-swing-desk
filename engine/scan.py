@@ -297,8 +297,8 @@ def find_entries(ind, P, uni, cond, paused: dict) -> tuple[list, list]:
     if zone in blocked_zones:
         held = sorted(e["ticker"] for e in best.values() if e.get("zone_blocked"))
         row = (zs.get("table") or {}).get(zone) or {}
-        ex = sorted((zs.get("exempt") or {}).get(zone) or {})
-        names = [f"{specs[k.split('|')[0]]['label']} on {'core' if k.endswith('|core') else 'wider-list'} coins" for k in ex if k.split("|")[0] in specs]
+        ex = S.live_exemptions(P, zone)
+        names =[f"{specs[k.split('|')[0]]['label']} on {'core' if k.endswith('|core') else 'wider-list'} coins" for k in ex if k.split("|")[0] in specs]
         notes.append(f"Danger zone: {I.ZONE_LABEL[zone]}. A+ setups in this zone won {100 * row['train']['win_rate']:.0f}% in the training years and {100 * row['unseen']['win_rate']:.0f}% on unseen data "
                      f"({row['all']['trades']} trades, {row['all']['days']} days), so only strategies with their own A+ record in this zone are sent"
                      + (f": {'; '.join(names)}" if names else " (none has one yet)") + (f". Moved to the watchlist: {', '.join(held)}." if held else "."))
@@ -606,7 +606,7 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
         zr = ((P.get("zones") or {}).get("table") or {}).get(mkt["zone"]) or {}
         mkt["zone_note"] = (f"Danger zone: {mkt['zone_label']}. A+ setups here won {100 * zr['train']['win_rate']:.0f}% in training and {100 * zr['unseen']['win_rate']:.0f}% on unseen data, "
                             "so alerts are sent only for strategies with their own A+ record in this zone"
-                            + (": " + ", ".join(f"{(S.all_specs(P).get(k.split('|')[0]) or {}).get('label', k.split('|')[0])} ({'core coins' if k.endswith('|core') else 'wider list'})" for k in sorted(((P.get("zones") or {}).get("exempt") or {}).get(mkt["zone"]) or {})) + "." if ((P.get("zones") or {}).get("exempt") or {}).get(mkt["zone"]) else " (none yet).")) if zr else "Danger zone."
+                            + (": " + ", ".join(f"{(S.all_specs(P).get(k.split('|')[0]) or {}).get('label', k.split('|')[0])} ({'core coins' if k.endswith('|core') else 'wider list'})" for k in S.live_exemptions(P, mkt["zone"])) + "." if S.live_exemptions(P, mkt["zone"]) else " (none yet).")) if zr else "Danger zone."
     writes, notes, errors = [], list(health["notes"]), []
     if pre_note:
         notes.append(pre_note)
@@ -867,7 +867,8 @@ def run(mode: str, data_dir, state_dir, out_dir, now=None) -> dict:
               "topups": len([e for e in entries if e["topup"]]), "watchlist": len(watch), "radar": len(near["coins"]) + near["more"], "exit_alerts": len(exit_alerts), "open_positions": len(positions),
               "orders_checked": len([f for f in fill_checks if f.get("yours", True)]), "fills_likely": len([f for f in fill_checks if f.get("filled") and f.get("yours", True)]),
               "orders_to_cancel": len([f for f in fill_checks if f["status"] == "placed" and (f.get("action") in ("cancel", "check") and f.get("window_over") or f.get("withdraw"))])}
-    active = [sid for sid, r in P["strategies"].items() if r.get("enabled") and sid not in paused and (not r.get("market_conditions") or mkt["condition"] in r["market_conditions"])]
+    gone = S.retired_ids(P)
+    active = [sid for sid, r in P["strategies"].items() if r.get("enabled") and sid not in paused and sid not in gone and (not r.get("market_conditions") or mkt["condition"] in r["market_conditions"])]
     scan = {"id": scan_id, "mode": mode, "started_at": iso(now), "status": "ok" if not errors else "partial", "data": {**health, "prices_as_of": asof, "tradable": len(scanned)},
             "market": mkt, "counts": counts, "positions": positions, "fill_checks": fill_checks, "alert_updates": alert_updates, "watchlist": watch[:20],
             "radar": near, "pace": pace, "universe": universe, "catch_up": catch_up, "skipped_setups": skipped_setups, "book": book,

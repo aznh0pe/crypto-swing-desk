@@ -25,6 +25,11 @@ def main():
         assert fig["insights"] and [r["min_coins"] for r in rep["grading"]["breadth"]["sweep"]] == [0, 4, 6, 9, 13, 17, 21, 31]
         assert rep["grading"]["breadth"]["account_check"]["stands"] == rep["grading"]["breadth"]["min_coins"] and "topup_what_if" in rep["pace"]
         assert fig["figures"]["breadth"]["sweep"] == rep["grading"]["breadth"]["sweep"]
+    # every danger zone through the account (9 Dec 2026, roadmap 25): the replay it starts from is the night's own
+    zw = rep["grading"].get("zone_what_if")
+    assert isinstance(zw, list) and not any("error" in r for r in zw), zw
+    assert all(r.get("as_served_matches") for r in zw), [(r["zone"], r.get("as_served_matches")) for r in zw]
+    assert len(fig["figures"]["zone_what_if"]) == len(zw)
     (w / "state" / "strategy").mkdir(parents=True)
     shutil.copy(w / "bt" / "params.json", w / "state" / "strategy" / "params.json")
     # a retired strategy never returns, even when the research log still lists it as a candidate

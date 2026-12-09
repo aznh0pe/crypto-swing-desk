@@ -119,7 +119,7 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
                   f"{pace.get('short_weeks', 0)} of the last {pace.get('weeks', 4)} weeks fell short." + (" The desk needs more genuine A+ setups in quiet weeks: prefer triggers that fire on days when the live book is silent." if pace.get("short_weeks") else ""))
     br = P.get("breadth") or {}
     if br.get("min_coins"):       # 4 Dec 2026: with a quiet-day number in force, only one kind of idea adds setups in a quiet week
-        own_q = sorted({lab(k.split("|")[0]) for k in (br.get("exempt") or {})})
+        own_q = sorted({lab(k.split("|")[0]) for k in (br.get("exempt") or {}) if k.split("|")[0] not in S.retired_ids(P)})
         focus += (f" The quiet-day rule: a setup is sent only on a day when {int(br['min_coins'])} or more coins have an A+ setup, because on quieter days the account does better keeping its slots; "
                   f"on such days only strategies with a quiet-day record of their own are sent ({', '.join(own_q) or 'none yet'}). So a new idea adds setups in a quiet week only if its own record "
                   "on quiet days clears the A+ bar: the test reports it (quiet_days.own_record) and counts overlap only on the trades the rule would let the idea send, and the hunt lists leads "
@@ -128,7 +128,7 @@ def cmd_next(state_dir, out_dir, data_dir=None) -> dict:
     zs = P.get("zones") or {}
     if zs.get("blocked"):
         focus += (" Danger zones (where the A+ book as a whole loses, so only strategies with their own A+ record there are sent): "
-                  + "; ".join(f"{I.ZONE_LABEL[z]} (open there: {', '.join(sorted((zs.get('exempt') or {}).get(z) or {})) or 'nothing yet'})" for z in zs["blocked"])
+                  + "; ".join(f"{I.ZONE_LABEL[z]} (open there: {', '.join(S.live_exemptions(P, z)) or 'nothing yet'})" for z in zs["blocked"])
                   + ". A strategy written for such a zone (put the zone in its conditions with btc_dist200) earns its place automatically at the next calibration if it clears the A+ bar there on 40+ trades over 15+ days in both periods; "
                     "on 2026-11-17 some 170 entry, exit and coin-state combinations were screened for the 10-35% zone and none won 60% in both periods except deep market-wide flushes on core coins, so look for a different kind of trigger, and test core and wider-list coins apart. ")
     focus += (" What is already known (see lessons): dip-buying only clears the bar in stressed markets or when Bitcoin is surging; plain dips, range lows, deep resting bids, streaks and rebound-confirmation entries all failed in calm bull and quiet bear markets at 0.5%/0.9% fees. "

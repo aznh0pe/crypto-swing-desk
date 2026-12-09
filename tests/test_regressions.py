@@ -1209,6 +1209,65 @@ def main():
                            "strategies": {"R_OWN1207B_BTC_SLIDE_NO_RELIEF": {"enabled": True}}})                                 # no retired list of its own
     assert "R_OWN1207B_BTC_SLIDE_NO_RELIEF" in P43["retired"] and "R_OWN1207B_BTC_SLIDE_NO_RELIEF" not in S43.all_specs(P43)          # stops at the next scan
     assert S43.build("R_OWN1207B_BTC_SLIDE_NO_RELIEF", {}, P43) is None
+
+    # 44. a retired strategy still in the stored book is never counted as able to alert (9 Dec 2026: the 8 Dec review's
+    # cover list named R_OWN1208_EIGHT_CLOSE_SLIDE_DANGER_ZONE among three strategies able to alert where two could, and the
+    # close scan's zone note listed it as exempt), and the four promotions of 8 Dec judged by plan rule 23 are retired
+    shipped44 = json.loads((ROOT / "engine" / "params.json").read_text())["retired"]
+    gone44 = {"R_OWN1208B_FEAR_SEVEN_CLOSES_WASHED_CORE", "R_OWN1208B_FEAR_PERSISTS_WASHED_CORE",
+              "R_OWN1208B_WIDE_EIGHT_CLOSE_SLIDE", "R_HUNT1208_WIDE_2WK_DROP_BEATS_BTC_FEAR"}
+    assert gone44 <= set(shipped44) and all("plan rule 23" in shipped44[k] for k in gone44)
+    assert "R_TUNED_HUNT_WEEKEND_DIP_ABOVE_20D__OPH5" not in shipped44                       # held on a holdout no choice saw (85% of 39): kept
+    cell44 = {"bear_stress": {"grade": "A+", "p": 0.9}}
+    P44 = S43.load_params({"strategies": {"R_OWN1208B_FEAR_SEVEN_CLOSES_WASHED_CORE": {"enabled": True}, "R_FLUSH_WITH_MARKET": {"enabled": True},
+                                          "R_RUNNER_WEEK_CRASH_ABOVE_LOWS": {"enabled": True, "market_conditions": ["bear_stress"]}},
+                           "grade_table": {"R_OWN1208B_FEAR_SEVEN_CLOSES_WASHED_CORE": cell44, "R_FLUSH_WITH_MARKET": cell44, "R_RUNNER_WEEK_CRASH_ABOVE_LOWS": cell44},
+                           "zones": {"blocked": ["slide"], "exempt": {"slide": {"R_OWN1208B_FEAR_SEVEN_CLOSES_WASHED_CORE|core": {}, "R_RUNNER_WEEK_CRASH_ABOVE_LOWS|core": {}}}}})
+    cov44 = I.alert_cover(P44, "bear_stress", "slide")
+    assert set(cov44["can_alert"]) == {"R_RUNNER_WEEK_CRASH_ABOVE_LOWS"}, cov44["can_alert"]
+    assert set(cov44["benched_by_zone"]) == {"R_FLUSH_WITH_MARKET"}, cov44["benched_by_zone"]
+    assert "R_OWN1208B_FEAR_SEVEN_CLOSES_WASHED_CORE" not in cov44["aplus_conditions_by_strategy"]
+    assert S43.live_exemptions(P44, "slide") == ["R_RUNNER_WEEK_CRASH_ABOVE_LOWS|core"]
+    assert S43.retired_ids(P44) >= gone44 and S43.retired_ids(None) == set()
+    src44 = (ROOT / "engine" / "scan.py").read_text()
+    assert "sid not in gone" in src44 and src44.count("S.live_exemptions(P,") >= 2           # the active list and both zone notes read through it
+
+    # 45. every danger zone through the account, as served and flipped (roadmap 25, 9 Dec 2026): a report the nightly
+    # figures carry, never a decision. The serve rules run in the calibration's order: zones (exemptions kept), the
+    # payoff and calm-coin rules, then the quiet-day number in force with its exemptions, coins counted after the zones
+    import engine.calibrate as CA45
+    T45 = pd.Timestamp
+    rows45 = [("2023-03-01", "A", "X1", 0.12), ("2023-03-01", "EX", "X2", 0.12), ("2023-03-02", "A", "X3", 0.12),
+              ("2025-03-01", "A", "X4", 0.12), ("2025-03-01", "A", "X5", 0.12), ("2025-03-01", "EX", "X6", 0.12),
+              ("2025-03-02", "A", "X7", 0.12), ("2025-03-02", "A", "X8", 0.03)]                     # X8: a calm coin, never A+
+    g45 = pd.DataFrame([{"signal_date": T45(d), "strategy": s, "ticker": t, "atr_pct": a, "tier": "core", "grade": "A+", "condition": "bear_stress",
+                         "filled": True, "ret": 0.05, "score": 1.0, "p": 0.8} for d, s, t, a in rows45])
+    ind45 = {"market": pd.DataFrame({"btc_dist200": [-0.2, 0.1, -0.2, 0.1]}, index=pd.to_datetime(["2023-03-01", "2023-03-02", "2025-03-01", "2025-03-02"]))}
+    P45 = {"grading": {"min_atr_pct": 0.08}, "risk": {"max_open_positions": 8, "risk_pct": 2.0, "max_position_pct": 30.0}, "split": "2024-01-01"}
+    z45 = {"blocked": ["slide"], "exempt": {"slide": {"EX|core": {}}}}
+    tab45 = {"A": {"bear_stress": {"grade": "A+"}}, "EX": {"bear_stress": {"grade": "A+"}}}
+    real_port45 = CA45.bt.portfolio
+    CA45.bt.portfolio = lambda x, *a, **k: {"trades": int(len(x)), "win_rate": 1.0 if len(x) else None, "end_capital": 1500.0 + 100 * len(x), "cagr": 0.0, "max_dd": 0.0}
+    try:
+        n45 = lambda a: (a["training"]["trades"], a["unseen"]["trades"])
+        zw45 = {r["zone"]: r for r in CA45.zone_what_if(g45, ind45, P45, z45, tab45, {}, {"min_coins": None})}
+        assert set(zw45) == {"slide", "bull"}                                          # zones with no A+ setups are left out
+        assert n45(zw45["slide"]["as_served"]) == (2, 2) and n45(zw45["slide"]["opened"]) == (3, 4)     # the exempt strategy kept, the calm coin never counted
+        assert n45(zw45["bull"]["closed"]) == (1, 1) and "opened" not in zw45["bull"] and zw45["slide"]["exempt"] == 1
+        so45 = zw45["slide"]["zone_setups_open"]
+        assert (so45["training"]["trades"], so45["training"]["days"], so45["unseen"]["trades"]) == (2, 1, 3)
+        assert (zw45["slide"]["zone_setups_served"]["training"]["trades"], zw45["slide"]["zone_setups_served"]["unseen"]["trades"]) == (1, 1)
+        q45 = {r["zone"]: r for r in CA45.zone_what_if(g45, ind45, P45, z45, tab45, {}, {"min_coins": 2, "exempt": {"EX|core": {}}})}
+        assert n45(q45["slide"]["as_served"]) == (1, 1) and n45(q45["slide"]["opened"]) == (2, 3)     # opening the zone turns quiet days busy
+        fig45 = CA45.figures_doc({"grading": {"zone_what_if": list(zw45.values())}}, {})[2]
+        line45 = [l for l in fig45["insights"] if l.startswith("Danger zones through the account")]
+        assert line45 and "opened to every strategy" in line45[0] and "closed to all" in line45[0] and fig45["figures"]["zone_what_if"]
+        fail45 = CA45.figures_doc({"grading": {"zone_what_if": [{"error": "ValueError: x"}]}}, {})[2]
+        assert any("the report failed tonight" in l for l in fail45["insights"])
+    finally:
+        CA45.bt.portfolio = real_port45
+    src45 = (ROOT / "engine" / "calibrate.py").read_text()
+    assert 'grading["zone_what_if"] = zone_what_if(g0, ind, P, zones, table, table_w, breadth)' in src45 and "as_served_matches" in src45
     print("regression tests passed")
 
 

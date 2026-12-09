@@ -39,6 +39,19 @@ def all_specs(P: dict | None = None) -> dict:
     return out
 
 
+def retired_ids(P: dict | None) -> set:
+    """Strategies retired by the desk (9 Dec 2026). Between a retirement shipped with the engine and the next
+    recalibration the stored book still lists them in strategies, grade tables and zone exemptions: every list of what
+    can alert reads through this, so a retired strategy is never counted as able to alert."""
+    return set(((P or {}).get("retired") or {}).keys())
+
+
+def live_exemptions(P: dict | None, zone: str) -> list:
+    """The strategy|tier keys exempt from a blocked zone, retired strategies left out."""
+    gone = retired_ids(P)
+    return sorted(k for k in ((((P or {}).get("zones") or {}).get("exempt") or {}).get(zone) or {}) if k.split("|")[0] not in gone)
+
+
 def params_with_defaults(p: dict | None) -> dict:
     P = json.loads(json.dumps(DEFAULT_PARAMS))
     for k, v in (p or {}).items():

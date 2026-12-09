@@ -677,6 +677,62 @@ def account_check(sweep: list, k: int | None) -> dict:
                      + (f"; {max(lower)} is the highest number that does." if lower else "; no number does, so no number is in force."))}
 
 
+def zone_what_if(g0: pd.DataFrame, ind: dict, P: dict, zones: dict, table: dict, table_w: dict, breadth: dict) -> list:
+    """Each danger zone through the account (roadmap 25, 9 Dec 2026). A report, never a decision: the zone test judges
+    setups, and only the part of each zone left after the strategies with a zone record of their own are taken out,
+    while the desk is judged by the account. For every zone with A+ setups: the account replay as the book serves it
+    and with that one zone flipped (a blocked zone opened to every strategy; an open zone, such as the deep zone,
+    closed to all), in the training years and on unseen data, and the zone's own A+ setups by period and signal day.
+    The serve rules run as the calibration runs them (zones, then the payoff and calm-coin rules, then the quiet-day
+    number in force with its exemptions, coins counted after the zones). `g0` is the graded frame before the zones,
+    `table`/`table_w` the grade tables after the payoff rule. "as_served_matches" checks the replay against the
+    night's own account replay."""
+    if not len(g0):
+        return []
+    G, rk, cut = P["grading"], P["risk"], pd.Timestamp(P["split"])
+    d = ind["market"]["btc_dist200"].reindex(pd.to_datetime(g0["signal_date"])).values
+    zcol = pd.Series([I.zone_of(x) for x in d], index=g0.index)
+    key = pd.Series([f"{s}|{t_}" for s, t_ in zip(g0["strategy"], g0["tier"])], index=g0.index)
+    blocked, ex = set(zones.get("blocked") or []), zones.get("exempt") or {}
+    K, exq = breadth.get("min_coins"), set(breadth.get("exempt") or {})
+    keep = ("trades", "win_rate", "end_capital", "cagr", "max_dd")
+    port = lambda x: {k: v for k, v in bt.portfolio(x, 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"]).items() if k in keep}
+
+    def served(closed: set) -> pd.DataFrame:
+        g = g0.copy()
+        for z in closed:
+            g.loc[(g["grade"] == "A+") & (zcol == z) & ~key.isin(set(ex.get(z) or {}) if z in blocked else set()), "grade"] = "A"
+        g = regrade(g, table, table_w, G)
+        if K:
+            nd = g["signal_date"].map(day_coins(g)).fillna(0)
+            g.loc[(g["grade"] == "A+") & (nd < K) & ~key.isin(exq), "grade"] = "A"
+        dn = bt.done(g)
+        return dn[dn["grade"] == "A+"]
+
+    def both(x):
+        return {"training": port(x[x["signal_date"] < cut]), "unseen": port(x[x["signal_date"] >= cut])}
+
+    def setups(x):
+        st = lambda y: {"trades": int(len(y)), "days": int(y["signal_date"].nunique()) if len(y) else 0,
+                        "win_rate": round(float((y["ret"] > 0).mean()), 3) if len(y) else None, "avg_ret": round(float(y["ret"].mean()), 4) if len(y) else None}
+        return {"training": st(x[x["signal_date"] < cut]), "unseen": st(x[x["signal_date"] >= cut])}
+
+    base = served(blocked)
+    base_acc = both(base)
+    rows = []
+    for name, lo, hi, label in I.ZONES:
+        flip = blocked - {name} if name in blocked else blocked | {name}
+        alt = served(flip)
+        opened = alt if name in blocked else base          # the book with this zone open
+        inz = opened[zcol.reindex(opened.index) == name]
+        if not len(inz):
+            continue
+        rows.append({"zone": name, "label": label, "blocked": name in blocked, "exempt": len(ex.get(name) or {}) if name in blocked else 0,
+                     "as_served": base_acc, ("opened" if name in blocked else "closed"): both(alt),
+                     "zone_setups_open": setups(inz), "zone_setups_served": setups(base[zcol.reindex(base.index) == name])})
+    return rows
+
+
 def breadth_sweep(g: pd.DataFrame, P: dict, min_week: int, in_force: int | None = None) -> list:
     """What the account gets at each quiet-day number (4 Dec 2026): `g` is the graded frame BEFORE the rule. For each
     number in BREADTH_SWEEP (0 = no rule) the setups it would move to the watchlist, with the exemptions that number
@@ -964,6 +1020,10 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
         breadth["sweep"], breadth["account_check"] = sweep, chk
         del g_pre
         P["breadth"] = {k: breadth.get(k) for k in ("min_coins", "exempt", "rule")}
+        try:                                             # roadmap 25: each zone through the account (a report; a failure here never stops the night's book)
+            grading["zone_what_if"] = zone_what_if(g0, ind, P, zones, table, table_w, breadth)
+        except Exception as e:
+            grading["zone_what_if"] = [{"error": f"{type(e).__name__}: {str(e)[:200]}"}]
         g["held_back"] = was_aplus.reindex(g.index).fillna(False) & (g["grade"] != "A+")      # A+ by its record, held back by a zone or a serve rule
         done_g = bt.done(g)
         ap = done_g[done_g["grade"] == "A+"]
@@ -1024,6 +1084,9 @@ def run_backtest(data_dir, state_params: dict | None = None, extra_specs: list |
                                      "full_history": bt.portfolio(ap, 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"]),
                                      "unseen_only": bt.portfolio(ap[ap["signal_date"] >= cutp], 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"]),
                                      "training_only": bt.portfolio(ap[ap["signal_date"] < cutp], 1500.0, rk["max_open_positions"], rk["risk_pct"], rk["max_position_pct"])}
+        for r in grading.get("zone_what_if") or []:      # the replay above must be the one the zones report starts from
+            if r.get("as_served"):
+                r["as_served_matches"] = abs(float((r["as_served"]["unseen"] or {}).get("end_capital") or 0) - float(grading["account_replay"]["unseen_only"].get("end_capital") or 0)) < 0.01
         grading["sizing"] = [{"risk_pct": rp, **{k: bt.portfolio(x, 1500.0, rk["max_open_positions"], rp, rk["max_position_pct"]) for k, x in (("full_history", ap), ("unseen_only", ap[ap["signal_date"] >= cutp]))}}
                              for rp in (1.0, 2.0, 3.0, 5.0)]
         grading["slots"] = [{"slots": n, **bt.portfolio(ap[ap["signal_date"] >= cutp], 1500.0, n, rk["risk_pct"], rk["max_position_pct"])} for n in (4, 6, 8, 12)]
@@ -1146,6 +1209,23 @@ def figures_doc(report: dict, P: dict) -> tuple:
         f_, u_ = ar.get("full_history") or {}, ar.get("unseen_only") or {}
         lines.append(f"Account replay: unseen data {usd(u_.get('end_capital'))}, {pc(u_.get('cagr'), 1)} a year, worst drop {pc(u_.get('max_dd'), 1)}, {pc(u_.get('win_rate'), 1)} wins over {u_.get('trades', 0):,} trades; "
                      f"full history {usd(f_.get('end_capital'))}, worst drop {pc(f_.get('max_dd'), 1)}, {pc(f_.get('win_rate'), 1)} wins.")
+    zw = [r for r in (g.get("zone_what_if") or []) if r.get("zone")]
+    if zw:
+        acc = lambda a: (f"unseen {pc((a.get('unseen') or {}).get('win_rate'), 1)} of {(a.get('unseen') or {}).get('trades', 0):,}, {usd((a.get('unseen') or {}).get('end_capital'))}, drop {pc((a.get('unseen') or {}).get('max_dd'), 1)}"
+                         f"; training {pc((a.get('training') or {}).get('win_rate'), 1)} of {(a.get('training') or {}).get('trades', 0):,}, {usd((a.get('training') or {}).get('end_capital'))}, drop {pc((a.get('training') or {}).get('max_dd'), 1)}")
+        zs_ = lambda s: f"training {rec(s.get('training'))} on {(s.get('training') or {}).get('days', 0)} days, unseen {rec(s.get('unseen'))} on {(s.get('unseen') or {}).get('days', 0)} days"
+
+        def zrow(r):
+            flip = r.get("opened") or r.get("closed") or {}
+            return (f"{r['label']} ({'blocked, ' + str(r.get('exempt', 0)) + ' strategy lists exempt' if r['blocked'] else 'open'}): "
+                    + (f"opened to every strategy {acc(flip)}" if r["blocked"] else f"closed to all {acc(flip)}")
+                    + f"; its A+ setups with the zone open {zs_(r.get('zone_setups_open') or {})}"
+                    + (f", as served {zs_(r.get('zone_setups_served') or {})}" if r["blocked"] else ""))
+        lines.append("Danger zones through the account (a report, not a decision; $1,500 start in each period). As served: " + acc(zw[0].get("as_served") or {})
+                     + ("" if zw[0].get("as_served_matches", True) else " (does NOT match the night's account replay: read the zone figures with care)")
+                     + ". " + " | ".join(zrow(r) for r in zw) + ".")
+    elif g.get("zone_what_if"):
+        lines.append("Danger zones through the account: the report failed tonight (" + str((g["zone_what_if"][0] or {}).get("error")) + "); the book is unaffected.")
     pa, p52 = pace.get("aplus_only") or {}, pace.get("last_52_weeks") or {}
     if pa:
         lines.append(f"Weekly pace on A+ setups alone: {pa.get('per_week')} a week since {pa.get('since')}, {pc(pa.get('weeks_at_min'))} of weeks with {pa.get('min_week')}+; "
@@ -1173,6 +1253,7 @@ def figures_doc(report: dict, P: dict) -> tuple:
                "account_replay": {k: ar.get(k) for k in ("full_history", "unseen_only")},
                "pace": {"aplus_only": pa, "last_52_weeks": p52, "topup": {k: tu.get(k) for k in ("ok", "floor", "trades", "win_rate", "avg_ret", "tried")}, "topup_what_if": wi},
                "zones": {"blocked": zs.get("blocked"), "exempt": {z: len(v or {}) for z, v in (zs.get("exempt") or {}).items()}},
+               "zone_what_if": g.get("zone_what_if") or [],
                "payoff": {"cells_dropped": len(pay.get("cells_dropped") or []), "avg_r": pay.get("avg_r"), "calm_setups_dropped": (pay.get("calm_coins") or {}).get("setups_dropped")},
                "universe": {k: (report.get("universe") or {}).get(k) for k in ("min_dv", "scanned_today", "core_today", "wide_today")}}
     did = f"{stamp[:10]}-figures-{stamp[11:13]}{stamp[14:16]}"

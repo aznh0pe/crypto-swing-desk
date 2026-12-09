@@ -188,7 +188,8 @@ def alert_cover(P: dict, cond: str, zone: str) -> dict:
     zs = P.get("zones") or {}
     blocked, ex = zone in (zs.get("blocked") or []), (zs.get("exempt") or {}).get(zone) or {}
     tabs = {"core": P.get("grade_table") or {}, "wide": P.get("grade_table_wide") or {}}
-    live = lambda s, c: (P.get("strategies") or {}).get(s, {}).get("enabled") and (not P["strategies"][s].get("market_conditions") or c in P["strategies"][s]["market_conditions"])
+    gone = set((P.get("retired") or {}).keys())      # 9 Dec 2026: a retired strategy still in the stored book until the next recalibration is not live
+    live = lambda s, c: s not in gone and (P.get("strategies") or {}).get(s, {}).get("enabled") and (not P["strategies"][s].get("market_conditions") or c in P["strategies"][s]["market_conditions"])
     can, benched = {}, {}
     for tier, tab in tabs.items():
         for s, t in tab.items():
