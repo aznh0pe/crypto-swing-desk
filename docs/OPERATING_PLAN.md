@@ -1,6 +1,6 @@
 # Crypto Swing Desk - Long-Term Operating Plan
 
-How the desk runs, learns and keeps its records with no end date. Written 29 Nov 2026; storage plan rewritten on measured growth 2 Dec 2026. This is the first document a new session should read, followed by "Mistakes and Standing Rules" (both volumes, the newer first). The Playbook holds the trading rules and was rewritten on 1 Dec 2026 to match this plan.
+How the desk runs, learns and keeps its records with no end date. Written 29 Nov 2026; storage plan rewritten on measured growth 2 Dec 2026. This is the first document a new session should read, followed by "Mistakes and Standing Rules" (every volume, the newest first). The Playbook holds the trading rules and was rewritten on 1 Dec 2026 to match this plan.
 
 ## 1. What the desk is for
 
@@ -140,13 +140,13 @@ If the check-in chain stops, open the Crypto Swing Desk chat and say "restart th
 - **Code:** GitHub `aznh0pe/crypto-swing-desk` (branch `main`); prices on `data`, hourly history on `data-hourly`.
 - **Engine the runs use:** published with the dashboard (`engine/*.py.txt`, fingerprint in every scan).
 - **Records:** dashboard database: `trades`, `ledger`, `alerts`, `scans` (all kept), `inbox` (every ask for the owner or the desk and how it was settled, kept), `journal` and `research` (each with `_archive-YYYY-MM` documents), `research_results`, `learning` (`lessons`, `principles`, `stats`, `adjust`, `capacity_log`, `desk_lessons`, `desk_checkin`), `strategy` (`params`, `backtest`; with `learning/lessons` each stored as a main document plus `~` part documents, `engine/book.py`), `vault` (complete originals of everything packed away, `engine/vault.py`). Study data: `research_notes/` in the repo. Hourly prices: each refresh of `data-hourly` is first pinned as a branch `archive/hourly-YYYY-MM-DD`.
-- **Project docs:** this plan, Mistakes and Standing Rules (in volumes: the first runs to 3 Dec 2026, volume 2 from 4 Dec 2026; a project document can only be replaced whole, so a new volume starts at about 25 KB and none is ever rewritten in full to add an entry), Journal by month, Performance by month, Playbook.
+- **Project docs:** this plan, Mistakes and Standing Rules (in volumes: the first runs to 3 Dec 2026, volume 2 from 4 Dec 2026, volume 3 from 9 Dec 2026; a project document can only be replaced whole, so a new volume starts at about 25 KB and none is ever rewritten in full to add an entry), Journal by month, Performance by month, Playbook.
 
 ## 9. Roadmap
 
 The working list is `docs/ROADMAP.md` in the repo. In order:
 
-0. The danger zones by the same account check as the quiet-day number, the deep zone's thin unseen record included (roadmap item 25, due 9 Dec). The quiet-day search was widened to 16 coins on 5 Dec on the first live figures (item 23); it widens again only on the account's evidence (item 26).
+0. The danger zones by the same account check as the quiet-day number, the deep zone's thin unseen record included (roadmap item 25: since 9 Dec every zone goes through the account replay in the nightly figures, first read 10 Dec; the early exit re-tested by entry zone is due 12 Dec). Own designs judged on a fresh holdout (item 27, due 15 Dec), and until then every new promotion read by the daily check-in on rule 23. The quiet-day search was widened to 16 coins on 5 Dec on the first live figures (item 23); it widens again only on the account's evidence (item 26).
 1. The index of every idea tested (due 16 Dec) and cold storage (due 31 Dec): section 4. (The strategy book and lessons in parts, exports past 1,000 and keeping every scan were done on 3 Dec.)
 2. Exit upgrades for A+ strategies found by the tuner, and the weekly-pace figure for every promotion.
 3. Walk-forward audit: replay past promotion decisions and measure what the promoted strategies did afterwards, so the win odds can be corrected for ideas that passed by luck.
