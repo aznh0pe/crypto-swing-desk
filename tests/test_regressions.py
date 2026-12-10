@@ -1283,6 +1283,30 @@ def main():
         assert "save yourself as" not in t46 and "takes the document's JSON inline" not in t46, name46
         assert t46.index("SAFE MODE") < t46.index("1. Setup"), name46                 # the guard comes before any step
         assert "-safemode" in t46 and "PushNotification" in t46, name46
+
+    # 47. (10 Dec 2026) the states screen shows the training years only, and promotion refuses a candidate that brings a
+    # retired strategy's signal back under a new id (R_OWN1209B_SENTIMENT_PINNED_WASHED_CORE passed the check twice).
+    import engine.research as RS47
+    import pandas as pd47
+    xa47 = pd47.DataFrame({"ret": [0.05, -0.02, 0.03], "signal_date": pd47.to_datetime(["2024-01-01", "2024-01-02", "2024-01-02"])})
+    row47 = RS47.states_row("s", "x > 1", xa47, xa47.groupby("signal_date")["ret"].mean())
+    assert not any(k.startswith("oos") or "unseen" in k for k in row47), row47
+    assert "unseen data is hidden" in RS47.STATES_HOW_TO_READ
+    st47 = RS47.states_standouts([{**row47, "train_win": 0.7, "train_avg": 0.01, "train_day_win": 0.6, "train_days": 20},
+                                  {**row47, "state": "few days", "train_win": 0.9, "train_avg": 0.02, "train_day_win": 0.9, "train_days": 3}])
+    assert [r["train_days"] for r in st47] == [20]                                   # a state on a few days is not a standout
+    src47 = (ROOT / "engine" / "research.py").read_text()
+    body47 = src47[src47.index("def cmd_states("):src47.index("BOOK_MAX_KB = ")]
+    assert "oos_win" not in body47 and '"oos"' not in body47 and "unseen_hidden" in body47
+    ret47 = {"OLD": {(f"C{i}", i) for i in range(30)}, "TINY": {("Z", 1)}}
+    assert RS47.revives_retired({(f"C{i}", i) for i in range(40)}, ret47) == ("OLD", 1.0)      # a superset of a retired signal
+    assert RS47.revives_retired({(f"C{i}", i) for i in range(20)}, ret47) is None              # two thirds of it is not
+    assert RS47.revives_retired({("Z", 1)}, ret47) is None                                     # too few signals to judge
+    assert "rev = revives_retired(" in src47 and src47.index("rev = revives_retired(") < src47.index("acct_trial = rep_bt")
+    assert 'trial["confluence_groups"] = dict(P_bt.get("confluence_groups") or {})' in src47
+    import json as json47
+    ret_ids47 = json47.loads((ROOT / "engine" / "params.json").read_text())["retired"]
+    assert "R_OWN1209B_SENTIMENT_PINNED_WASHED_CORE" in ret_ids47
     print("regression tests passed")
 
 

@@ -501,8 +501,41 @@ def cmd_test(spec_file, data_dir, state_dir, out_dir) -> dict:
     return res
 
 
+STATES_HOW_TO_READ = ("Training years only: unseen data is hidden so a design built from this screen still gets a fresh test. A state is worth "
+                      "a design only if it wins by trade AND by signal day on many separate days. Write the design down (the 'rule' text as a "
+                      "condition) before you test it, test it once, and do not reshape it after reading its unseen result.")
+
+
+def states_row(name: str, rule: str, xa: pd.DataFrame, da: pd.Series) -> dict:
+    """One state's training-years record (no unseen field, ever: regression test 47)."""
+    return {"state": name, "rule": rule, "train_n": int(len(xa)), "train_win": round(float((xa["ret"] > 0).mean()), 3), "train_avg": round(float(xa["ret"].mean()), 4),
+            "train_days": int(len(da)), "train_day_win": round(float((da > 0).mean()), 3)}
+
+
+def states_standouts(rows: list) -> list:
+    """States that win in the training years by trade and by signal day, on 15+ separate days."""
+    return sorted([r for r in rows if r["train_win"] >= 0.64 and r["train_avg"] > 0.004 and r["train_day_win"] >= 0.58 and r["train_days"] >= 15],
+                  key=lambda r: (-r["train_win"], -r["train_days"]))
+
+
+def revives_retired(cand_sigs: set, retired_sigs: dict, share: float = 0.9, min_n: int = 20):
+    """A candidate that holds 90%+ of a retired strategy's (coin, day) signals brings that signal back under a new id
+    (10 Dec 2026: R_OWN1209B_SENTIMENT_PINNED_WASHED_CORE held every signal of the retired
+    R_OWN1208B_FEAR_SEVEN_CLOSES_WASHED_CORE and passed the promotion check twice). Returns (retired id, share) or None."""
+    best = None
+    for rid, rs in retired_sigs.items():
+        if len(rs) < min_n:
+            continue
+        sh = len(cand_sigs & rs) / len(rs)
+        if sh >= share and (best is None or sh > best[1]):
+            best = (rid, round(sh, 3))
+    return best
+
+
 def cmd_states(spec_file, data_dir, out_dir) -> dict:
-    """Bucket a simple trade's results by market and coin state, training and unseen side by side."""
+    """Bucket a simple trade's results by market and coin state, in the TRAINING YEARS ONLY (10 Dec 2026, lessons 178
+    and 186: a design read from a screen that showed unseen results has no fresh unseen record, and three strategies
+    built that way were retired on 9 Dec). Unseen data is never shown here; the design meets it once, in the test."""
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     spec = json.loads(pathlib.Path(spec_file).read_text())
@@ -521,19 +554,16 @@ def cmd_states(spec_file, data_dir, out_dir) -> dict:
     a, o = t[t["signal_date"] < cut], t[t["signal_date"] >= cut]
     rows = []
 
-    def add(name, rule, ma, mo):
-        xa, xo = a[ma], o[mo]
-        if len(xa) < 25 or len(xo) < 10:
+    def add(name, rule, ma, mo=None):
+        xa = a[ma]
+        if len(xa) < 25:
             return
-        da, do_ = xa.groupby("signal_date")["ret"].mean(), xo.groupby("signal_date")["ret"].mean()
-        rows.append({"state": name, "rule": rule, "train_n": int(len(xa)), "train_win": round(float((xa["ret"] > 0).mean()), 3), "train_avg": round(float(xa["ret"].mean()), 4),
-                     "train_days": int(len(da)), "train_day_win": round(float((da > 0).mean()), 3),
-                     "oos_n": int(len(xo)), "oos_win": round(float((xo["ret"] > 0).mean()), 3), "oos_avg": round(float(xo["ret"].mean()), 4),
-                     "oos_days": int(len(do_)), "oos_day_win": round(float((do_ > 0).mean()), 3)})
+        da = xa.groupby("signal_date")["ret"].mean()
+        rows.append(states_row(name, rule, xa, da))
     for c in I.CONDITIONS:
-        add(I.CONDITION_LABEL[c], f'market_conditions: ["{c}"]', a["condition"] == c, o["condition"] == c)
-    add("Core list coins", "is_core > 0.5", a["tier"] == "core", o["tier"] == "core")
-    add("Wider list coins", "is_core < 0.5", a["tier"] == "wide", o["tier"] == "wide")
+        add(I.CONDITION_LABEL[c], f'market_conditions: ["{c}"]', a["condition"] == c)
+    add("Core list coins", "is_core > 0.5", a["tier"] == "core")
+    add("Wider list coins", "is_core < 0.5", a["tier"] == "wide")
     for f in STATE_FEATURES:
         if f not in t or t[f].notna().sum() < 60:
             continue
@@ -542,12 +572,11 @@ def cmd_states(spec_file, data_dir, out_dir) -> dict:
         for lo, hi in zip(edges[:-1], edges[1:]):
             name = f"{f} " + (f"<= {hi:.4g}" if not np.isfinite(lo) else f"> {lo:.4g}" if not np.isfinite(hi) else f"{lo:.4g} to {hi:.4g}")
             rule = (f"{f} <= {hi:.4g}" if not np.isfinite(lo) else f"{f} > {lo:.4g}" if not np.isfinite(hi) else f"{f} > {lo:.4g} and {f} <= {hi:.4g}")
-            add(name, rule, (a[f] > lo) & (a[f] <= hi), (o[f] > lo) & (o[f] <= hi))
-    base = {"train": bt.stats(a), "oos": bt.stats(o)}
-    stand = sorted([r for r in rows if r["train_win"] >= 0.64 and r["oos_win"] >= 0.62 and r["train_avg"] > 0.004 and r["oos_avg"] > 0.004 and r["train_day_win"] >= 0.58 and r["oos_day_win"] >= 0.55],
-                   key=lambda r: -(r["train_win"] + r["oos_win"]))
-    res = {"ok": True, "base": base, "standouts": stand[:15], "states": rows,
-           "how_to_read": "A state must win in BOTH periods, by trade and by signal day, to be more than noise. Turn the most convincing one into a condition (the 'rule' text) and test it as a new idea."}
+            add(name, rule, (a[f] > lo) & (a[f] <= hi))
+    base = {"train": bt.stats(a), "unseen": "hidden: the design meets unseen data once, in the test"}
+    stand = states_standouts(rows)
+    res = {"ok": True, "base": base, "standouts": stand[:15], "states": rows, "unseen_hidden": True,
+           "how_to_read": STATES_HOW_TO_READ}
     (out / "states.json").write_text(json.dumps(C.clean(res), indent=1))
     print(json.dumps(C.clean({"base": {k: {x: v.get(x) for x in ("trades", "win_rate", "avg_ret", "profit_factor")} for k, v in base.items()}, "standouts": stand[:15], "n_states": len(rows)}), indent=1))
     return res
@@ -772,6 +801,7 @@ def cmd_promote(data_dir, state_dir, out_dir, account_check: bool = True) -> dic
     now = I.regime_now(ind)
     held_docs = []
     acct = {"base": None} if account_check else None      # the account replay without the candidate, worked out once
+    ret_sigs = None                                        # retired strategies' signals, worked out once (revives_retired)
     for r in sorted(cands, key=lambda r: (today_rank(r, now), str(r.get('tested_at')))):
         if len(promoted) >= 3:
             break
@@ -820,6 +850,27 @@ def cmd_promote(data_dir, state_dir, out_dir, account_check: bool = True) -> dic
             notes.append(f"{r['id']}: held back, {crowd}, so it would drag that record down for the whole book; set to watch, so it is re-tested at the weekly recalibration and never blocks the queue.")
             held_docs.append(("research", r["id"], {**r, "verdict": "watch", "promotion_hold": crowd, "promotion_hold_at": C.now_iso()}))
             continue
+        if ret_sigs is None:
+            ret_sigs = {}
+            for rid in (P.get("retired") or {}):
+                spec_r = ((st["research"].get(rid) or {}).get("spec") or ((P.get("custom") or {}).get(rid) or {}).get("spec"))
+                if not spec_r:
+                    continue
+                try:
+                    evr = C.evaluate(spec_r, ind, P, b)
+                    trr = evr.pop("_trades")
+                    if evr.get("market_conditions") and len(trr):
+                        trr = trr[trr["condition"].isin(evr["market_conditions"])]
+                    ret_sigs[rid] = set(zip(trr["ticker"], trr["signal_date"])) if len(trr) else set()
+                except Exception:
+                    continue
+        rev = revives_retired(set(zip(tr["ticker"], tr["signal_date"])), ret_sigs)
+        if rev:
+            why = (f"its signals hold {100 * rev[1]:.0f}% of the retired {rev[0]}'s, so promoting it would bring a retired signal back under a new id "
+                   "(a fresh form needs prices no design choice has seen, plan rule 23)")
+            notes.append(f"{r['id']}: held back, {why}; set to watch.")
+            held_docs.append(("research", r["id"], {**r, "verdict": "watch", "promotion_hold": why, "promotion_hold_at": C.now_iso(), "revives": rev[0]}))
+            continue
         fr = fill_report(r["spec"], ev["params"], ev["market_conditions"], cells, cells_w, ind, P, b)
         if fr["fill_rate"] is not None and fr["fill_rate"] < MIN_FILL_RATE:
             why = (f"its A+ bids fill {100 * fr['fill_rate']:.0f}% of the time ({fr['signals']} signals, a median {fr['per_day_median']:g} coins a signal day), under "
@@ -835,7 +886,11 @@ def cmd_promote(data_dir, state_dir, out_dir, account_check: bool = True) -> dic
         if acct is not None:
             if acct.get("base") is None:
                 acct["base"] = C.run_backtest(data_dir, P)[1].get("grading", {}).get("account_replay")
-            acct_trial = C.run_backtest(data_dir, trial)[1].get("grading", {}).get("account_replay")
+            P_bt, rep_bt = C.run_backtest(data_dir, trial)
+            acct_trial = rep_bt.get("grading", {}).get("account_replay")
+            # the replay regroups agreeing strategies (calibrate.nested_groups); the promoted book carries the same groups,
+            # so a candidate nested in a live strategy never earns the two-strategy bonus before the next recalibration
+            trial["confluence_groups"] = dict(P_bt.get("confluence_groups") or {})
             ok_acct, why_acct = account_verdict(acct["base"] or {}, acct_trial or {})
             if not ok_acct:
                 notes.append(f"{r['id']}: held back, {why_acct}; set to watch.")
