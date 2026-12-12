@@ -1,0 +1,21 @@
+{
+ "generated_utc": "2026-12-12T21:30:45.364743+00:00",
+ "finished_utc": "2026-12-12T21:32:27.837337+00:00",
+ "source": "Coinbase Exchange public API",
+ "mode": "quick",
+ "history_built": "2026-12-08T03:20:46.304070+00:00",
+ "last_daily_bar": "2026-12-11",
+ "partial_day": "2026-12-12",
+ "pairs": 474,
+ "listed": 374,
+ "tradable": 159,
+ "core": 31,
+ "new_coins": [
+  "GAL"
+ ],
+ "rows": 575290,
+ "first_bar": "2017-01-01",
+ "daily_rewritten": true,
+ "hourly_last": "2026-12-12T21:00Z",
+ "problems": []
+}
